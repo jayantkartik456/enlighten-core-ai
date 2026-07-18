@@ -85,7 +85,7 @@ function CourseDetail() {
     }
     const { error } = await supabase.from("lesson_progress").insert({ user_id: userId, lesson_id: active.id });
     if (error) return toast.error(error.message);
-    await supabase.rpc("update_updated_at_column").throwOnError().catch(() => {});
+    
     // XP bump
     const { data: prof } = await supabase.from("profiles").select("xp").eq("id", userId).maybeSingle();
     await supabase.from("profiles").update({ xp: (prof?.xp ?? 0) + 10 }).eq("id", userId);
