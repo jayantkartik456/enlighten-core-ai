@@ -246,7 +246,7 @@ export type Database = {
           explanation: string | null
           id: string
           language: string | null
-          options: Json
+          options: Json | null
           pairs: Json | null
           question: string
           question_type: string
@@ -261,7 +261,7 @@ export type Database = {
           explanation?: string | null
           id?: string
           language?: string | null
-          options: Json
+          options?: Json | null
           pairs?: Json | null
           question: string
           question_type?: string
@@ -276,7 +276,7 @@ export type Database = {
           explanation?: string | null
           id?: string
           language?: string | null
-          options?: Json
+          options?: Json | null
           pairs?: Json | null
           question?: string
           question_type?: string
