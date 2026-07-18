@@ -204,7 +204,7 @@ function QuizPage() {
       score: finalScore,
       total,
       time_taken_seconds: timeTaken,
-      answers: answers as unknown as Record<string, unknown>,
+      answers: JSON.parse(JSON.stringify(answers)),
     });
     const pct = finalScore / total;
     const earnedXp = Math.round(quiz.xp_reward * pct);
