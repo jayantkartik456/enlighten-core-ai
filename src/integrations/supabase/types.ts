@@ -199,26 +199,32 @@ export type Database = {
       }
       quiz_attempts: {
         Row: {
+          answers: Json | null
           created_at: string
           id: string
           quiz_id: string
           score: number
+          time_taken_seconds: number | null
           total: number
           user_id: string
         }
         Insert: {
+          answers?: Json | null
           created_at?: string
           id?: string
           quiz_id: string
           score: number
+          time_taken_seconds?: number | null
           total: number
           user_id: string
         }
         Update: {
+          answers?: Json | null
           created_at?: string
           id?: string
           quiz_id?: string
           score?: number
+          time_taken_seconds?: number | null
           total?: number
           user_id?: string
         }
@@ -234,31 +240,49 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
-          correct_index: number
+          blanks: Json | null
+          correct_answer: Json | null
+          correct_index: number | null
           explanation: string | null
           id: string
-          options: Json
+          language: string | null
+          options: Json | null
+          pairs: Json | null
           question: string
+          question_type: string
           quiz_id: string
           sort_order: number
+          starter_code: string | null
         }
         Insert: {
-          correct_index: number
+          blanks?: Json | null
+          correct_answer?: Json | null
+          correct_index?: number | null
           explanation?: string | null
           id?: string
-          options: Json
+          language?: string | null
+          options?: Json | null
+          pairs?: Json | null
           question: string
+          question_type?: string
           quiz_id: string
           sort_order?: number
+          starter_code?: string | null
         }
         Update: {
-          correct_index?: number
+          blanks?: Json | null
+          correct_answer?: Json | null
+          correct_index?: number | null
           explanation?: string | null
           id?: string
-          options?: Json
+          language?: string | null
+          options?: Json | null
+          pairs?: Json | null
           question?: string
+          question_type?: string
           quiz_id?: string
           sort_order?: number
+          starter_code?: string | null
         }
         Relationships: [
           {
@@ -272,28 +296,37 @@ export type Database = {
       }
       quizzes: {
         Row: {
+          coin_reward: number
           course_id: string
           created_at: string
           description: string | null
           id: string
           sort_order: number
+          time_limit_seconds: number
           title: string
+          xp_reward: number
         }
         Insert: {
+          coin_reward?: number
           course_id: string
           created_at?: string
           description?: string | null
           id?: string
           sort_order?: number
+          time_limit_seconds?: number
           title: string
+          xp_reward?: number
         }
         Update: {
+          coin_reward?: number
           course_id?: string
           created_at?: string
           description?: string | null
           id?: string
           sort_order?: number
+          time_limit_seconds?: number
           title?: string
+          xp_reward?: number
         }
         Relationships: [
           {
@@ -310,7 +343,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_leaderboard: {
+        Args: { _limit?: number; _quiz_id?: string }
+        Returns: {
+          attempts_count: number
+          avatar_url: string
+          best_score_pct: number
+          display_name: string
+          streak: number
+          total_xp: number
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
