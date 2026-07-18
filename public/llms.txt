@@ -1,0 +1,10 @@
+# EduNova AI
+
+> AI-powered learning platform with a personal AI tutor, interactive courses, quizzes, and gamified progress.
+
+EduNova AI helps learners master coding, AI, mathematics, sciences and more through
+lessons, streaming AI tutoring, and adaptive quizzes.
+
+## Pages
+- [Home](/): Landing page with product overview
+- [Sign in](/auth): Account access
