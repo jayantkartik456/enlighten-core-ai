@@ -2,11 +2,12 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { LogoMark } from "./LogoMark";
-import { Menu, X, LogOut, LayoutDashboard, BookOpen, Sparkles, User } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard, BookOpen, Sparkles, User, Trophy } from "lucide-react";
 
 const links = [
   { to: "/courses", label: "Courses", icon: BookOpen },
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];
 
