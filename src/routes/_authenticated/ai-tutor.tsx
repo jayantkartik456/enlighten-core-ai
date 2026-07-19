@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { Send, Sparkles, Bot, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
