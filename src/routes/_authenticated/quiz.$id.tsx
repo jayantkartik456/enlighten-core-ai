@@ -103,6 +103,8 @@ function QuizPage() {
   const [remaining, setRemaining] = useState<number>(0);
   const [aiExpl, setAiExpl] = useState<Record<string, string>>({});
   const [aiLoading, setAiLoading] = useState<string | null>(null);
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const startTs = useRef<number>(0);
 
   useEffect(() => {
@@ -131,16 +133,31 @@ function QuizPage() {
   });
 
   const { data: questions } = useQuery({
-    queryKey: ["quiz_questions", id],
+    queryKey: ["quiz_questions_safe", id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("quiz_questions")
+      // Read from the safe view — answer columns are not exposed to the client.
+      const { data } = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (col: string, val: string) => {
+              order: (col: string) => Promise<{ data: unknown[] | null }>;
+            };
+          };
+        };
+      })
+        .from("quiz_questions_safe")
         .select("*")
         .eq("quiz_id", id)
         .order("sort_order");
       return (data ?? []) as unknown as Question[];
     },
   });
+
+  const revealMap = useMemo(() => {
+    const m: Record<string, Reveal> = {};
+    result?.results.forEach((r) => (m[r.question_id] = r));
+    return m;
+  }, [result]);
 
   // Timer
   useEffect(() => {
@@ -159,11 +176,6 @@ function QuizPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, quiz?.id]);
 
-  const score = useMemo(
-    () => (questions ?? []).reduce((s, q) => s + (grade(q, answers[q.id]) ? 1 : 0), 0),
-    [questions, answers],
-  );
-
   if (!quiz || !questions) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -173,61 +185,64 @@ function QuizPage() {
   }
 
   const total = questions.length;
+  const score = result?.score ?? 0;
 
   const startQuiz = () => {
     setAnswers({});
     setCurrent(0);
     setAiExpl({});
+    setResult(null);
     setRemaining(quiz.time_limit_seconds);
     startTs.current = Date.now();
     setPhase("playing");
   };
 
   const submit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     setPhase("review");
-    if (!userId) return;
+    if (!userId) {
+      setSubmitting(false);
+      return;
+    }
     const timeTaken = Math.round((Date.now() - startTs.current) / 1000);
-    const finalScore = questions.reduce(
-      (s, q) => s + (grade(q, answers[q.id]) ? 1 : 0),
-      0,
-    );
-    await supabase.from("quiz_attempts").insert({
-      user_id: userId,
-      quiz_id: id,
-      score: finalScore,
-      total,
-      time_taken_seconds: timeTaken,
-      answers: JSON.parse(JSON.stringify(answers)),
+    // Server computes score, XP, and coins — the client never writes these values.
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ data: SubmitResult | null; error: { message: string } | null }>
+    )("submit_quiz_attempt", {
+      _quiz_id: id,
+      _answers: JSON.parse(JSON.stringify(answers)),
+      _time_taken_seconds: timeTaken,
     });
-    const pct = finalScore / total;
-    const earnedXp = Math.round(quiz.xp_reward * pct);
-    const earnedCoins = Math.round(quiz.coin_reward * pct);
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("xp, coins")
-      .eq("id", userId)
-      .maybeSingle();
-    await supabase
-      .from("profiles")
-      .update({
-        xp: (prof?.xp ?? 0) + earnedXp,
-        coins: (prof?.coins ?? 0) + earnedCoins,
-      })
-      .eq("id", userId);
-    toast.success(`+${earnedXp} XP · +${earnedCoins} coins`);
+    setSubmitting(false);
+    if (error || !data) {
+      toast.error(error?.message ?? "Could not submit quiz");
+      return;
+    }
+    setResult(data);
+    toast.success(`+${data.earned_xp} XP · +${data.earned_coins} coins`);
   };
 
   const askAi = async (q: Question) => {
     setAiLoading(q.id);
     try {
+      const reveal = revealMap[q.id];
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch("/api/quiz-explain", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(sess.session ? { Authorization: `Bearer ${sess.session.access_token}` } : {}),
+        },
         body: JSON.stringify({
           question: q.question,
           user_answer: humanAnswer(q, answers[q.id]),
-          correct_answer: correctHuman(q),
-          was_correct: grade(q, answers[q.id]),
+          correct_answer: correctHuman(q, reveal),
+          was_correct: reveal?.is_correct ?? false,
+
         }),
       });
       const data = (await res.json()) as { explanation?: string };
