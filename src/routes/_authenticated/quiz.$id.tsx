@@ -35,12 +35,30 @@ interface Question {
   question: string;
   question_type: QType;
   options: string[] | null;
+  // Non-answer metadata only (from quiz_questions_safe view):
+  pairs: Array<{ left: string }> | null;
+  match_options: string[] | null;
+  starter_code: string | null;
+  language: string | null;
+}
+
+// Per-question reveal returned by the server after submit
+interface Reveal {
+  question_id: string;
+  is_correct: boolean;
   correct_index: number | null;
   correct_answer: { answers?: string[]; expected_output?: string } | null;
   pairs: Array<{ left: string; right: string }> | null;
-  starter_code: string | null;
-  language: string | null;
   explanation: string | null;
+}
+
+interface SubmitResult {
+  attempt_id: string;
+  score: number;
+  total: number;
+  earned_xp: number;
+  earned_coins: number;
+  results: Reveal[];
 }
 
 type Answer =
@@ -49,33 +67,7 @@ type Answer =
   | { type: "match_pairs"; mapping: Record<string, string> } // left -> right
   | { type: "code"; code: string };
 
-// ---------- Grading ----------
-function grade(q: Question, a: Answer | undefined): boolean {
-  if (!a) return false;
-  switch (q.question_type) {
-    case "mcq":
-    case "true_false":
-      return a.type !== "match_pairs" && a.type !== "fill_blank" && a.type !== "code"
-        ? a.index === q.correct_index
-        : false;
-    case "fill_blank": {
-      if (a.type !== "fill_blank") return false;
-      const accepted = (q.correct_answer?.answers ?? []).map((s) => s.trim().toLowerCase());
-      return accepted.includes(a.text.trim().toLowerCase());
-    }
-    case "match_pairs": {
-      if (a.type !== "match_pairs" || !q.pairs) return false;
-      return q.pairs.every((p) => a.mapping[p.left] === p.right);
-    }
-    case "code": {
-      if (a.type !== "code") return false;
-      const expected = (q.correct_answer?.expected_output ?? "").trim();
-      // simulate: user "runs" it — we accept if their code contains the expected output as a literal
-      return expected.length > 0 && a.code.includes(expected);
-    }
-  }
-}
-
+// ---------- Display helpers (post-submit, uses server-provided reveal) ----------
 function humanAnswer(q: Question, a: Answer | undefined): string {
   if (!a) return "(no answer)";
   if (a.type === "mcq" || a.type === "true_false") {
@@ -88,14 +80,15 @@ function humanAnswer(q: Question, a: Answer | undefined): string {
   return "";
 }
 
-function correctHuman(q: Question): string {
+function correctHuman(q: Question, r: Reveal | undefined): string {
+  if (!r) return "";
   if (q.question_type === "mcq" || q.question_type === "true_false") {
-    return q.options?.[q.correct_index ?? 0] ?? "";
+    return q.options?.[r.correct_index ?? 0] ?? "";
   }
-  if (q.question_type === "fill_blank") return (q.correct_answer?.answers ?? []).join(" / ");
+  if (q.question_type === "fill_blank") return (r.correct_answer?.answers ?? []).join(" / ");
   if (q.question_type === "match_pairs")
-    return (q.pairs ?? []).map((p) => `${p.left} → ${p.right}`).join(", ");
-  if (q.question_type === "code") return q.correct_answer?.expected_output ?? "";
+    return (r.pairs ?? []).map((p) => `${p.left} → ${p.right}`).join(", ");
+  if (q.question_type === "code") return r.correct_answer?.expected_output ?? "";
   return "";
 }
 
