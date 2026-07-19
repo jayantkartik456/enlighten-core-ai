@@ -35,12 +35,30 @@ interface Question {
   question: string;
   question_type: QType;
   options: string[] | null;
+  // Non-answer metadata only (from quiz_questions_safe view):
+  pairs: Array<{ left: string }> | null;
+  match_options: string[] | null;
+  starter_code: string | null;
+  language: string | null;
+}
+
+// Per-question reveal returned by the server after submit
+interface Reveal {
+  question_id: string;
+  is_correct: boolean;
   correct_index: number | null;
   correct_answer: { answers?: string[]; expected_output?: string } | null;
   pairs: Array<{ left: string; right: string }> | null;
-  starter_code: string | null;
-  language: string | null;
   explanation: string | null;
+}
+
+interface SubmitResult {
+  attempt_id: string;
+  score: number;
+  total: number;
+  earned_xp: number;
+  earned_coins: number;
+  results: Reveal[];
 }
 
 type Answer =
@@ -49,33 +67,7 @@ type Answer =
   | { type: "match_pairs"; mapping: Record<string, string> } // left -> right
   | { type: "code"; code: string };
 
-// ---------- Grading ----------
-function grade(q: Question, a: Answer | undefined): boolean {
-  if (!a) return false;
-  switch (q.question_type) {
-    case "mcq":
-    case "true_false":
-      return a.type !== "match_pairs" && a.type !== "fill_blank" && a.type !== "code"
-        ? a.index === q.correct_index
-        : false;
-    case "fill_blank": {
-      if (a.type !== "fill_blank") return false;
-      const accepted = (q.correct_answer?.answers ?? []).map((s) => s.trim().toLowerCase());
-      return accepted.includes(a.text.trim().toLowerCase());
-    }
-    case "match_pairs": {
-      if (a.type !== "match_pairs" || !q.pairs) return false;
-      return q.pairs.every((p) => a.mapping[p.left] === p.right);
-    }
-    case "code": {
-      if (a.type !== "code") return false;
-      const expected = (q.correct_answer?.expected_output ?? "").trim();
-      // simulate: user "runs" it — we accept if their code contains the expected output as a literal
-      return expected.length > 0 && a.code.includes(expected);
-    }
-  }
-}
-
+// ---------- Display helpers (post-submit, uses server-provided reveal) ----------
 function humanAnswer(q: Question, a: Answer | undefined): string {
   if (!a) return "(no answer)";
   if (a.type === "mcq" || a.type === "true_false") {
@@ -88,14 +80,15 @@ function humanAnswer(q: Question, a: Answer | undefined): string {
   return "";
 }
 
-function correctHuman(q: Question): string {
+function correctHuman(q: Question, r: Reveal | undefined): string {
+  if (!r) return "";
   if (q.question_type === "mcq" || q.question_type === "true_false") {
-    return q.options?.[q.correct_index ?? 0] ?? "";
+    return q.options?.[r.correct_index ?? 0] ?? "";
   }
-  if (q.question_type === "fill_blank") return (q.correct_answer?.answers ?? []).join(" / ");
+  if (q.question_type === "fill_blank") return (r.correct_answer?.answers ?? []).join(" / ");
   if (q.question_type === "match_pairs")
-    return (q.pairs ?? []).map((p) => `${p.left} → ${p.right}`).join(", ");
-  if (q.question_type === "code") return q.correct_answer?.expected_output ?? "";
+    return (r.pairs ?? []).map((p) => `${p.left} → ${p.right}`).join(", ");
+  if (q.question_type === "code") return r.correct_answer?.expected_output ?? "";
   return "";
 }
 
@@ -110,6 +103,8 @@ function QuizPage() {
   const [remaining, setRemaining] = useState<number>(0);
   const [aiExpl, setAiExpl] = useState<Record<string, string>>({});
   const [aiLoading, setAiLoading] = useState<string | null>(null);
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const startTs = useRef<number>(0);
 
   useEffect(() => {
@@ -138,16 +133,31 @@ function QuizPage() {
   });
 
   const { data: questions } = useQuery({
-    queryKey: ["quiz_questions", id],
+    queryKey: ["quiz_questions_safe", id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("quiz_questions")
+      // Read from the safe view — answer columns are not exposed to the client.
+      const { data } = await (supabase as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (col: string, val: string) => {
+              order: (col: string) => Promise<{ data: unknown[] | null }>;
+            };
+          };
+        };
+      })
+        .from("quiz_questions_safe")
         .select("*")
         .eq("quiz_id", id)
         .order("sort_order");
       return (data ?? []) as unknown as Question[];
     },
   });
+
+  const revealMap = useMemo(() => {
+    const m: Record<string, Reveal> = {};
+    result?.results.forEach((r) => (m[r.question_id] = r));
+    return m;
+  }, [result]);
 
   // Timer
   useEffect(() => {
@@ -166,11 +176,6 @@ function QuizPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, quiz?.id]);
 
-  const score = useMemo(
-    () => (questions ?? []).reduce((s, q) => s + (grade(q, answers[q.id]) ? 1 : 0), 0),
-    [questions, answers],
-  );
-
   if (!quiz || !questions) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -180,61 +185,64 @@ function QuizPage() {
   }
 
   const total = questions.length;
+  const score = result?.score ?? 0;
 
   const startQuiz = () => {
     setAnswers({});
     setCurrent(0);
     setAiExpl({});
+    setResult(null);
     setRemaining(quiz.time_limit_seconds);
     startTs.current = Date.now();
     setPhase("playing");
   };
 
   const submit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     setPhase("review");
-    if (!userId) return;
+    if (!userId) {
+      setSubmitting(false);
+      return;
+    }
     const timeTaken = Math.round((Date.now() - startTs.current) / 1000);
-    const finalScore = questions.reduce(
-      (s, q) => s + (grade(q, answers[q.id]) ? 1 : 0),
-      0,
-    );
-    await supabase.from("quiz_attempts").insert({
-      user_id: userId,
-      quiz_id: id,
-      score: finalScore,
-      total,
-      time_taken_seconds: timeTaken,
-      answers: JSON.parse(JSON.stringify(answers)),
+    // Server computes score, XP, and coins — the client never writes these values.
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ data: SubmitResult | null; error: { message: string } | null }>
+    )("submit_quiz_attempt", {
+      _quiz_id: id,
+      _answers: JSON.parse(JSON.stringify(answers)),
+      _time_taken_seconds: timeTaken,
     });
-    const pct = finalScore / total;
-    const earnedXp = Math.round(quiz.xp_reward * pct);
-    const earnedCoins = Math.round(quiz.coin_reward * pct);
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("xp, coins")
-      .eq("id", userId)
-      .maybeSingle();
-    await supabase
-      .from("profiles")
-      .update({
-        xp: (prof?.xp ?? 0) + earnedXp,
-        coins: (prof?.coins ?? 0) + earnedCoins,
-      })
-      .eq("id", userId);
-    toast.success(`+${earnedXp} XP · +${earnedCoins} coins`);
+    setSubmitting(false);
+    if (error || !data) {
+      toast.error(error?.message ?? "Could not submit quiz");
+      return;
+    }
+    setResult(data);
+    toast.success(`+${data.earned_xp} XP · +${data.earned_coins} coins`);
   };
 
   const askAi = async (q: Question) => {
     setAiLoading(q.id);
     try {
+      const reveal = revealMap[q.id];
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch("/api/quiz-explain", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(sess.session ? { Authorization: `Bearer ${sess.session.access_token}` } : {}),
+        },
         body: JSON.stringify({
           question: q.question,
           user_answer: humanAnswer(q, answers[q.id]),
-          correct_answer: correctHuman(q),
-          was_correct: grade(q, answers[q.id]),
+          correct_answer: correctHuman(q, reveal),
+          was_correct: reveal?.is_correct ?? false,
+
         }),
       });
       const data = (await res.json()) as { explanation?: string };
@@ -343,7 +351,8 @@ function QuizPage() {
         {/* Review each question */}
         <div className="space-y-4">
           {questions.map((q, i) => {
-            const ok = grade(q, answers[q.id]);
+            const reveal = revealMap[q.id];
+            const ok = reveal?.is_correct ?? false;
             return (
               <div key={q.id} className="glass rounded-2xl p-5">
                 <div className="flex items-start gap-3">
@@ -368,13 +377,13 @@ function QuizPage() {
                       </div>
                       {!ok && (
                         <div className="text-muted-foreground">
-                          Correct: <span className="text-emerald-400">{correctHuman(q)}</span>
+                          Correct: <span className="text-emerald-400">{correctHuman(q, reveal)}</span>
                         </div>
                       )}
                     </div>
-                    {q.explanation && (
+                    {reveal?.explanation && (
                       <div className="mt-3 rounded-lg border border-nova/25 bg-nova/10 p-3 text-xs">
-                        {q.explanation}
+                        {reveal.explanation}
                       </div>
                     )}
                     {aiExpl[q.id] ? (
@@ -555,7 +564,7 @@ function QuestionInput({
 
   if (q.question_type === "match_pairs") {
     const pairs = q.pairs ?? [];
-    const rights = [...new Set(pairs.map((p) => p.right))].sort();
+    const rights = q.match_options ?? [];
     const mapping = answer?.type === "match_pairs" ? answer.mapping : {};
     return (
       <div className="space-y-2">
@@ -597,12 +606,6 @@ function QuestionInput({
           <span className="rounded-md bg-secondary px-2 py-0.5 font-mono uppercase tracking-wide text-muted-foreground">
             {q.language ?? "code"}
           </span>
-          <span className="text-muted-foreground">
-            Expected output:{" "}
-            <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-foreground">
-              {q.correct_answer?.expected_output}
-            </code>
-          </span>
         </div>
         <textarea
           value={val}
@@ -612,7 +615,7 @@ function QuestionInput({
           spellCheck={false}
         />
         <p className="mt-2 text-xs text-muted-foreground">
-          Type your code. We check that the expected output appears in your code.
+          Write your solution. We grade it on submission.
         </p>
       </div>
     );

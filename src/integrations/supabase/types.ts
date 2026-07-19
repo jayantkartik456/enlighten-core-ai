@@ -340,7 +340,53 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      quiz_questions_safe: {
+        Row: {
+          id: string | null
+          language: string | null
+          match_options: Json | null
+          options: Json | null
+          pairs: Json | null
+          question: string | null
+          question_type: string | null
+          quiz_id: string | null
+          sort_order: number | null
+          starter_code: string | null
+        }
+        Insert: {
+          id?: string | null
+          language?: string | null
+          match_options?: never
+          options?: Json | null
+          pairs?: never
+          question?: string | null
+          question_type?: string | null
+          quiz_id?: string | null
+          sort_order?: number | null
+          starter_code?: string | null
+        }
+        Update: {
+          id?: string | null
+          language?: string | null
+          match_options?: never
+          options?: Json | null
+          pairs?: never
+          question?: string | null
+          question_type?: string | null
+          quiz_id?: string | null
+          sort_order?: number | null
+          starter_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       get_leaderboard: {
@@ -354,6 +400,10 @@ export type Database = {
           total_xp: number
           user_id: string
         }[]
+      }
+      submit_quiz_attempt: {
+        Args: { _answers: Json; _quiz_id: string; _time_taken_seconds: number }
+        Returns: Json
       }
     }
     Enums: {
