@@ -351,7 +351,8 @@ function QuizPage() {
         {/* Review each question */}
         <div className="space-y-4">
           {questions.map((q, i) => {
-            const ok = grade(q, answers[q.id]);
+            const reveal = revealMap[q.id];
+            const ok = reveal?.is_correct ?? false;
             return (
               <div key={q.id} className="glass rounded-2xl p-5">
                 <div className="flex items-start gap-3">
@@ -376,13 +377,13 @@ function QuizPage() {
                       </div>
                       {!ok && (
                         <div className="text-muted-foreground">
-                          Correct: <span className="text-emerald-400">{correctHuman(q)}</span>
+                          Correct: <span className="text-emerald-400">{correctHuman(q, reveal)}</span>
                         </div>
                       )}
                     </div>
-                    {q.explanation && (
+                    {reveal?.explanation && (
                       <div className="mt-3 rounded-lg border border-nova/25 bg-nova/10 p-3 text-xs">
-                        {q.explanation}
+                        {reveal.explanation}
                       </div>
                     )}
                     {aiExpl[q.id] ? (
