@@ -47,9 +47,13 @@ function AiTutor() {
     setMessages(nextMsgs);
     setLoading(true);
     try {
+      const { data: sess } = await supabase.auth.getSession();
       const res = await fetch("/api/ai-tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(sess.session ? { Authorization: `Bearer ${sess.session.access_token}` } : {}),
+        },
         body: JSON.stringify({ messages: nextMsgs }),
       });
       if (!res.ok || !res.body) {
