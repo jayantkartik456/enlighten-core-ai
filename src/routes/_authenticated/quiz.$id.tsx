@@ -564,7 +564,7 @@ function QuestionInput({
 
   if (q.question_type === "match_pairs") {
     const pairs = q.pairs ?? [];
-    const rights = [...new Set(pairs.map((p) => p.right))].sort();
+    const rights = q.match_options ?? [];
     const mapping = answer?.type === "match_pairs" ? answer.mapping : {};
     return (
       <div className="space-y-2">
@@ -606,12 +606,6 @@ function QuestionInput({
           <span className="rounded-md bg-secondary px-2 py-0.5 font-mono uppercase tracking-wide text-muted-foreground">
             {q.language ?? "code"}
           </span>
-          <span className="text-muted-foreground">
-            Expected output:{" "}
-            <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-foreground">
-              {q.correct_answer?.expected_output}
-            </code>
-          </span>
         </div>
         <textarea
           value={val}
@@ -621,7 +615,7 @@ function QuestionInput({
           spellCheck={false}
         />
         <p className="mt-2 text-xs text-muted-foreground">
-          Type your code. We check that the expected output appears in your code.
+          Write your solution. We grade it on submission.
         </p>
       </div>
     );
