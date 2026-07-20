@@ -169,9 +169,9 @@ function Dashboard() {
     queryFn: async () => {
       const { data } = await supabase
         .from("quiz_attempts")
-        .select("score, total_questions, completed_at")
+        .select("score, total, created_at")
         .eq("user_id", userId!)
-        .order("completed_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(20);
       return data ?? [];
     },
