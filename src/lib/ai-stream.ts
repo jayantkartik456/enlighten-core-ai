@@ -11,9 +11,8 @@ export async function readAiTextStream(
   let acc = "";
   while (true) {
     const { value, done } = await reader.read();
-    const chunk = value ? decoder.decode(value, { stream: !done }) : "";
     if (done) break;
-    buffer += value;
+    buffer += decoder.decode(value, { stream: true });
     const events = buffer.split("\n\n");
     buffer = events.pop() ?? "";
     for (const evt of events) {
