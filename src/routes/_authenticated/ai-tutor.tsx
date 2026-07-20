@@ -63,35 +63,14 @@ function AiTutor() {
         if (res.status === 402) throw new Error("AI credits exhausted for this workspace.");
         throw new Error(await res.text().catch(() => "AI request failed"));
       }
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let assistant = "";
       setMessages((m) => [...m, { role: "assistant", content: "" }]);
-      let buffer = "";
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += value;
-        const parts = buffer.split("\n\n");
-        buffer = parts.pop() ?? "";
-        for (const evt of parts) {
-          const line = evt.split("\n").find((l) => l.startsWith("data:"));
-          if (!line) continue;
-          const data = line.slice(5).trim();
-          if (data === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(data);
-            const delta = parsed.choices?.[0]?.delta?.content ?? "";
-            if (delta) {
-              assistant += delta;
-              setMessages((m) => {
-                const copy = [...m];
-                copy[copy.length - 1] = { role: "assistant", content: assistant };
-                return copy;
-              });
-            }
-          } catch { /* ignore */ }
-        }
-      }
+      await readAiTextStream(res.body, (text) => {
+        setMessages((m) => {
+          const copy = [...m];
+          copy[copy.length - 1] = { role: "assistant", content: text };
+          return copy;
+        });
+      });
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
       setMessages((m) => m.slice(0, -1));
