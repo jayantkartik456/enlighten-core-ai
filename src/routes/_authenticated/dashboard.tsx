@@ -601,7 +601,7 @@ function Dashboard() {
                         {row.display_name ?? "Learner"}
                         {isMe && <span className="ml-1 text-[10px] font-bold text-accent">YOU</span>}
                       </span>
-                      <span className="text-xs font-bold tabular-nums text-accent">{row.xp} XP</span>
+                      <span className="text-xs font-bold tabular-nums text-accent">{row.total_xp} XP</span>
                     </li>
                   );
                 })}
