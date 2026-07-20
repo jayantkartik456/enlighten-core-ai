@@ -158,7 +158,7 @@ function Dashboard() {
   const { data: leaderboard } = useQuery({
     queryKey: ["dashboard-leaderboard"],
     queryFn: async () => {
-      const { data } = await supabase.rpc("get_leaderboard", { limit_count: 5 });
+      const { data } = await supabase.rpc("get_leaderboard", { _limit: 5 });
       return data ?? [];
     },
   });
