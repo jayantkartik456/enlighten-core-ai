@@ -188,7 +188,7 @@ function Dashboard() {
   const avgQuiz =
     quizStats && quizStats.length > 0
       ? Math.round(
-          (quizStats.reduce((s, a) => s + (a.total_questions ? a.score / a.total_questions : 0), 0) /
+          (quizStats.reduce((s, a) => s + (a.total ? a.score / a.total : 0), 0) /
             quizStats.length) *
             100,
         )
@@ -220,13 +220,12 @@ function Dashboard() {
           .from("lesson_progress")
           .select("completed_at")
           .eq("user_id", userId!)
-          .eq("completed", true)
           .gte("completed_at", since.toISOString()),
         supabase
           .from("quiz_attempts")
-          .select("completed_at")
+          .select("created_at")
           .eq("user_id", userId!)
-          .gte("completed_at", since.toISOString()),
+          .gte("created_at", since.toISOString()),
       ]);
       const buckets = Array(7).fill(0);
       const key = (d: string) => {
@@ -235,7 +234,7 @@ function Dashboard() {
         return Math.max(0, Math.min(6, diff));
       };
       (lp ?? []).forEach((r) => r.completed_at && buckets[key(r.completed_at)]++);
-      (qa ?? []).forEach((r) => r.completed_at && buckets[key(r.completed_at)]++);
+      (qa ?? []).forEach((r) => r.created_at && buckets[key(r.created_at)]++);
       return buckets;
     },
   });
@@ -587,7 +586,7 @@ function Dashboard() {
                 </Link>
               </div>
               <ol className="space-y-2">
-                {leaderboard.map((row: { user_id: string; display_name: string | null; xp: number }, i: number) => {
+                {leaderboard.map((row: { user_id: string; display_name: string | null; total_xp: number }, i: number) => {
                   const isMe = row.user_id === userId;
                   const medals = ["🥇", "🥈", "🥉"];
                   return (
