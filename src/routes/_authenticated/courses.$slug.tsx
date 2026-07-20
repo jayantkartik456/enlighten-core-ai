@@ -10,6 +10,7 @@ import {
   Clock, Award, Users, GraduationCap, ListChecks, FileText,
   MessageSquare, Download, Layers, Trash2, Volume2, Maximize2,
 } from "lucide-react";
+import { readAiTextStream } from "@/lib/ai-stream";
 
 export const Route = createFileRoute("/_authenticated/courses/$slug")({
   head: ({ params }) => ({
