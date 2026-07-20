@@ -5,11 +5,13 @@ export async function readAiTextStream(
   body: ReadableStream<Uint8Array>,
   onText: (fullText: string) => void,
 ): Promise<string> {
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
   let buffer = "";
   let acc = "";
   while (true) {
     const { value, done } = await reader.read();
+    const chunk = value ? decoder.decode(value, { stream: !done }) : "";
     if (done) break;
     buffer += value;
     const events = buffer.split("\n\n");
