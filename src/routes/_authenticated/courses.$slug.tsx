@@ -232,15 +232,7 @@ function CourseDetail() {
         body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
       });
       if (!res.ok || !res.body) throw new Error(`AI request failed (${res.status})`);
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let acc = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        acc += decoder.decode(value, { stream: true });
-        setAiAnswer(acc);
-      }
+      await readAiTextStream(res.body, (text) => setAiAnswer(text));
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Failed to get explanation";
       toast.error(msg);
