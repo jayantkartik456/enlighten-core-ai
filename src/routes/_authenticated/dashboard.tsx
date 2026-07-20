@@ -127,8 +127,7 @@ function Dashboard() {
       const { data: done } = await supabase
         .from("lesson_progress")
         .select("lesson_id")
-        .eq("user_id", userId!)
-        .eq("completed", true);
+        .eq("user_id", userId!);
       const doneSet = new Set((done ?? []).map((d) => d.lesson_id));
       const byCourse = new Map<string, { id: string; title: string; course_id: string }>();
       for (const l of lessons ?? []) {
