@@ -8,9 +8,10 @@ import {
   CheckCircle2, Circle, BookOpen, Sparkles, Trophy, Loader2,
   Play, Pause, Bookmark, StickyNote, ChevronLeft, ChevronRight,
   Clock, Award, Users, GraduationCap, ListChecks, FileText,
-  MessageSquare, Download, Layers, Trash2, Volume2, Maximize2,
+  MessageSquare, Download, Layers, Trash2, Volume2, Maximize2, Network,
 } from "lucide-react";
 import { readAiTextStream } from "@/lib/ai-stream";
+import { MindMapPanel } from "@/components/MindMap";
 
 export const Route = createFileRoute("/_authenticated/courses/$slug")({
   head: ({ params }) => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/courses/$slug")({
   component: CourseDetail,
 });
 
-type Tab = "lesson" | "chapters" | "notes" | "bookmarks" | "outcomes" | "resources" | "discussion";
+type Tab = "lesson" | "chapters" | "notes" | "bookmarks" | "mindmap" | "outcomes" | "resources" | "discussion";
 
 function fmtTime(s: number) {
   if (!isFinite(s) || s < 0) s = 0;
@@ -388,6 +389,7 @@ function CourseDetail() {
               ["chapters", "Chapters", Layers],
               ["notes", "Notes", StickyNote],
               ["bookmarks", "Bookmarks", Bookmark],
+              ["mindmap", "Mind Map", Network],
               ["outcomes", "Outcomes", ListChecks],
               ["resources", "Resources", Download],
               ["discussion", "Discussion", MessageSquare],
@@ -681,6 +683,15 @@ function CourseDetail() {
                 ))}
               </div>
             </div>
+          )}
+
+          {tab === "mindmap" && (
+            <MindMapPanel
+              userId={userId}
+              courseId={course.id}
+              lessonId={active?.id ?? null}
+              defaultTopic={active?.title ?? course.title}
+            />
           )}
 
           {tab === "resources" && (

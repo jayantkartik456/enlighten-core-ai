@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
+import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -44,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApiQuizExplainRoute = ApiQuizExplainRouteImport.update({
   id: '/api/quiz-explain',
   path: '/api/quiz-explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMindMapRoute = ApiMindMapRouteImport.update({
+  id: '/api/mind-map',
+  path: '/api/mind-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAiTutorRoute = ApiAiTutorRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
+  '/api/mind-map': typeof ApiMindMapRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
+  '/api/mind-map': typeof ApiMindMapRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
+  '/api/mind-map': typeof ApiMindMapRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/_authenticated/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leaderboard'
     | '/api/ai-tutor'
+    | '/api/mind-map'
     | '/api/quiz-explain'
     | '/courses/$slug'
     | '/quiz/$id'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leaderboard'
     | '/api/ai-tutor'
+    | '/api/mind-map'
     | '/api/quiz-explain'
     | '/courses/$slug'
     | '/quiz/$id'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/leaderboard'
     | '/api/ai-tutor'
+    | '/api/mind-map'
     | '/api/quiz-explain'
     | '/_authenticated/courses/$slug'
     | '/_authenticated/quiz/$id'
@@ -175,6 +187,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAiTutorRoute: typeof ApiAiTutorRoute
+  ApiMindMapRoute: typeof ApiMindMapRoute
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
 }
 
@@ -213,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/api/quiz-explain'
       fullPath: '/api/quiz-explain'
       preLoaderRoute: typeof ApiQuizExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mind-map': {
+      id: '/api/mind-map'
+      path: '/api/mind-map'
+      fullPath: '/api/mind-map'
+      preLoaderRoute: typeof ApiMindMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ai-tutor': {
@@ -295,18 +315,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAiTutorRoute: ApiAiTutorRoute,
+  ApiMindMapRoute: ApiMindMapRoute,
   ApiQuizExplainRoute: ApiQuizExplainRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
