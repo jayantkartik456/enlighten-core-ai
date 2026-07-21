@@ -260,7 +260,7 @@ export function MindMapPanel({
         lesson_id: lessonId ?? null,
         title: payload.title || topic || "Mind map",
         topic: topic || payload.title || "",
-        data: payload as unknown as Record<string, unknown>,
+        data: payload as never,
       })
       .select("id")
       .single();
