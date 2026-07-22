@@ -17,6 +17,7 @@ import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
 import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
 import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
+import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAiTutorRouteImport } from './routes/_authenticated/ai-tutor'
@@ -63,6 +64,11 @@ const ApiAiTutorRoute = ApiAiTutorRouteImport.update({
   path: '/api/ai-tutor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
+  id: '/notebook',
+  path: '/notebook',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/notebook': typeof AuthenticatedNotebookRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/notebook': typeof AuthenticatedNotebookRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_authenticated/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/_authenticated/notebook': typeof AuthenticatedNotebookRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/ai-tutor'
     | '/dashboard'
     | '/leaderboard'
+    | '/notebook'
     | '/api/ai-tutor'
     | '/api/mind-map'
     | '/api/notebook-ai'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/ai-tutor'
     | '/dashboard'
     | '/leaderboard'
+    | '/notebook'
     | '/api/ai-tutor'
     | '/api/mind-map'
     | '/api/notebook-ai'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ai-tutor'
     | '/_authenticated/dashboard'
     | '/_authenticated/leaderboard'
+    | '/_authenticated/notebook'
     | '/api/ai-tutor'
     | '/api/mind-map'
     | '/api/notebook-ai'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiTutorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/notebook': {
+      id: '/_authenticated/notebook'
+      path: '/notebook'
+      fullPath: '/notebook'
+      preLoaderRoute: typeof AuthenticatedNotebookRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/leaderboard': {
       id: '/_authenticated/leaderboard'
       path: '/leaderboard'
@@ -311,6 +330,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAiTutorRoute: typeof AuthenticatedAiTutorRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
+  AuthenticatedNotebookRoute: typeof AuthenticatedNotebookRoute
   AuthenticatedCoursesSlugRoute: typeof AuthenticatedCoursesSlugRoute
   AuthenticatedQuizIdRoute: typeof AuthenticatedQuizIdRoute
   AuthenticatedCoursesIndexRoute: typeof AuthenticatedCoursesIndexRoute
@@ -320,6 +340,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAiTutorRoute: AuthenticatedAiTutorRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
+  AuthenticatedNotebookRoute: AuthenticatedNotebookRoute,
   AuthenticatedCoursesSlugRoute: AuthenticatedCoursesSlugRoute,
   AuthenticatedQuizIdRoute: AuthenticatedQuizIdRoute,
   AuthenticatedCoursesIndexRoute: AuthenticatedCoursesIndexRoute,
