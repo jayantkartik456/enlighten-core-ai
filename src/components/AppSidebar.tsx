@@ -28,6 +28,9 @@ import {
   LogOut,
   ChevronsUpDown,
   Rocket,
+  BookMarked,
+  PenSquare,
+
 } from "lucide-react";
 import { LogoMark } from "./LogoMark";
 
