@@ -595,7 +595,12 @@ export type Database = {
         }[]
       }
       submit_quiz_attempt: {
-        Args: { _answers: Json; _quiz_id: string; _time_taken_seconds: number }
+        Args: {
+          _answers: Json
+          _quiz_id: string
+          _time_taken_seconds: number
+          _user_id: string
+        }
         Returns: Json
       }
     }

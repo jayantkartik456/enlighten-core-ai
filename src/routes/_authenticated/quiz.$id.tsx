@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { submitQuizAttempt } from "@/lib/quiz.functions";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -19,6 +21,7 @@ import {
   Zap,
   Award,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/quiz/$id")({
   head: () => ({
@@ -197,6 +200,7 @@ function QuizPage() {
     setPhase("playing");
   };
 
+  const submitQuizAttemptFn = useServerFn(submitQuizAttempt);
   const submit = async () => {
     if (submitting) return;
     setSubmitting(true);
@@ -206,25 +210,23 @@ function QuizPage() {
       return;
     }
     const timeTaken = Math.round((Date.now() - startTs.current) / 1000);
-    // Server computes score, XP, and coins — the client never writes these values.
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: Record<string, unknown>,
-      ) => Promise<{ data: SubmitResult | null; error: { message: string } | null }>
-    )("submit_quiz_attempt", {
-      _quiz_id: id,
-      _answers: JSON.parse(JSON.stringify(answers)),
-      _time_taken_seconds: timeTaken,
-    });
-    setSubmitting(false);
-    if (error || !data) {
-      toast.error(error?.message ?? "Could not submit quiz");
-      return;
+    try {
+      const data = await submitQuizAttemptFn({
+        data: {
+          quizId: id,
+          answers: JSON.parse(JSON.stringify(answers)),
+          timeTakenSeconds: timeTaken,
+        },
+      });
+      setResult(data as unknown as SubmitResult);
+      toast.success(`+${data.earned_xp} XP · +${data.earned_coins} coins`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not submit quiz");
+    } finally {
+      setSubmitting(false);
     }
-    setResult(data);
-    toast.success(`+${data.earned_xp} XP · +${data.earned_coins} coins`);
   };
+
 
   const askAi = async (q: Question) => {
     setAiLoading(q.id);

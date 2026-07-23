@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getLeaderboard } from "@/lib/quiz.functions";
+
 import { motion } from "motion/react";
 import {
   Flame,
@@ -155,13 +158,15 @@ function Dashboard() {
     },
   });
 
+  const getLeaderboardFn = useServerFn(getLeaderboard);
   const { data: leaderboard } = useQuery({
     queryKey: ["dashboard-leaderboard"],
     queryFn: async () => {
-      const { data } = await supabase.rpc("get_leaderboard", { _limit: 5 });
-      return data ?? [];
+      const rows = await getLeaderboardFn({ data: { limit: 5 } });
+      return rows ?? [];
     },
   });
+
 
   const { data: quizStats } = useQuery({
     queryKey: ["quiz-stats", userId],

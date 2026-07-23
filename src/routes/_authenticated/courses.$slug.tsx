@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { readAiTextStream } from "@/lib/ai-stream";
 import { MindMapPanel } from "@/components/MindMap";
+import { useServerFn } from "@tanstack/react-start";
+import { awardLessonComplete } from "@/lib/rewards.functions";
+
 
 export const Route = createFileRoute("/_authenticated/courses/$slug")({
   head: ({ params }) => ({
@@ -33,6 +36,8 @@ function CourseDetail() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const awardLessonCompleteFn = useServerFn(awardLessonComplete);
+
   const [userId, setUserId] = useState<string | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("lesson");
@@ -153,22 +158,22 @@ function CourseDetail() {
   }, [course]);
 
   async function markComplete() {
-    if (!userId || !active) return;
+    if (!userId || !active || !course) return;
     if (completedIds.has(active.id)) return toast.info("Already completed");
-    const { error } = await supabase.from("lesson_progress")
-      .insert({ user_id: userId, lesson_id: active.id });
-    if (error) return toast.error(error.message);
-    const { data: prof } = await supabase.from("profiles").select("xp").eq("id", userId).maybeSingle();
-    await supabase.from("profiles").update({ xp: (prof?.xp ?? 0) + 10 }).eq("id", userId);
-    if (course && lessons) {
-      const newPct = Math.round(((completedIds.size + 1) / lessons.length) * 100);
-      await supabase.from("enrollments").update({ progress_percent: newPct })
-        .eq("user_id", userId).eq("course_id", course.id);
+    try {
+      const res = await awardLessonCompleteFn({
+        data: { lessonId: active.id, courseId: course.id },
+      });
+      qc.invalidateQueries({ queryKey: ["lesson_progress"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["enrollment"] });
+      if (res.alreadyCompleted) toast.info("Already completed");
+      else toast.success(`+${res.xpAwarded} XP earned!`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not mark complete");
     }
-    qc.invalidateQueries({ queryKey: ["lesson_progress"] });
-    qc.invalidateQueries({ queryKey: ["profile"] });
-    toast.success("+10 XP earned!");
   }
+
 
   async function addBookmark() {
     if (!userId || !active) return;
