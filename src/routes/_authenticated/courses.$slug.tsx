@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { readAiTextStream } from "@/lib/ai-stream";
 import { MindMapPanel } from "@/components/MindMap";
+import { useServerFn } from "@tanstack/react-start";
+import { awardLessonComplete } from "@/lib/rewards.functions";
+
 
 export const Route = createFileRoute("/_authenticated/courses/$slug")({
   head: ({ params }) => ({
