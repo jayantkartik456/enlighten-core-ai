@@ -31,7 +31,8 @@ import {
   BookMarked,
   PenSquare,
   Wand2,
-
+  GraduationCap,
+  Library,
 } from "lucide-react";
 import { LogoMark } from "./LogoMark";
 
@@ -39,11 +40,14 @@ const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/courses", label: "Courses", icon: BookOpen },
   { to: "/create", label: "Create Course", icon: Wand2 },
+  { to: "/school", label: "School", icon: GraduationCap },
+  { to: "/library", label: "Library", icon: Library },
   { to: "/notebook", label: "Notebook", icon: BookMarked },
   { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ] as const;
+
 
 
 export function AppSidebar() {
