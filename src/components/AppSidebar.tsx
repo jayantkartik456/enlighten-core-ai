@@ -30,6 +30,7 @@ import {
   Rocket,
   BookMarked,
   PenSquare,
+  Wand2,
 
 } from "lucide-react";
 import { LogoMark } from "./LogoMark";
@@ -37,6 +38,7 @@ import { LogoMark } from "./LogoMark";
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/courses", label: "Courses", icon: BookOpen },
+  { to: "/create", label: "Create Course", icon: Wand2 },
   { to: "/notebook", label: "Notebook", icon: BookMarked },
   { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
