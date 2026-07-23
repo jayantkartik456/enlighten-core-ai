@@ -48,9 +48,9 @@ export interface LeaderboardRow {
 
 export const getLeaderboard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { quizId?: string | null; limit?: number } | undefined) => {
+  .inputValidator((data: { quizId?: string; limit?: number } | undefined) => {
     const limit = Math.min(100, Math.max(1, Math.floor(data?.limit ?? 25)));
-    return { quizId: data?.quizId ?? null, limit };
+    return { quizId: data?.quizId, limit };
   })
   .handler(async ({ data }): Promise<LeaderboardRow[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -58,6 +58,7 @@ export const getLeaderboard = createServerFn({ method: "POST" })
       _quiz_id: data.quizId,
       _limit: data.limit,
     });
+
     if (error) throw new Error(error.message);
     return (rows ?? []) as unknown as LeaderboardRow[];
   });
