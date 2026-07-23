@@ -158,13 +158,15 @@ function Dashboard() {
     },
   });
 
+  const getLeaderboardFn = useServerFn(getLeaderboard);
   const { data: leaderboard } = useQuery({
     queryKey: ["dashboard-leaderboard"],
     queryFn: async () => {
-      const { data } = await supabase.rpc("get_leaderboard", { _limit: 5 });
-      return data ?? [];
+      const rows = await getLeaderboardFn({ data: { limit: 5 } });
+      return rows ?? [];
     },
   });
+
 
   const { data: quizStats } = useQuery({
     queryKey: ["quiz-stats", userId],
