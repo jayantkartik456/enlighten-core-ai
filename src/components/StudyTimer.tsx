@@ -92,24 +92,24 @@ export function StudyTimer({ userId }: { userId: string | null }) {
     };
   }, [running]);
 
-  // Award 5 XP every 25 minutes of focus in a single session (real backend write)
+  const awardFocusSessionFn = useServerFn(awardFocusSession);
+  // Award 25 XP + 10 coins every 25 minutes of focus in a single session
   useEffect(() => {
     if (session > 0 && session % 1500 === 0 && userId && !claimed.current) {
       claimed.current = true;
       (async () => {
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("xp, coins")
-          .eq("id", userId)
-          .maybeSingle();
-        const xp = (prof?.xp ?? 0) + 25;
-        const coins = (prof?.coins ?? 0) + 10;
-        await supabase.from("profiles").update({ xp, coins }).eq("id", userId);
-        toast.success("+25 XP · +10 coins — 25 min focus streak!");
-        setTimeout(() => (claimed.current = false), 5000);
+        try {
+          const res = await awardFocusSessionFn({ data: undefined });
+          if (res.awarded) toast.success("+25 XP · +10 coins — 25 min focus streak!");
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setTimeout(() => (claimed.current = false), 5000);
+        }
       })();
     }
-  }, [session, userId]);
+  }, [session, userId, awardFocusSessionFn]);
+
 
   const goalSec = state.weeklyGoalMinutes * 60;
   const goalPct = Math.min(100, Math.round((state.weekSeconds / Math.max(goalSec, 1)) * 100));
