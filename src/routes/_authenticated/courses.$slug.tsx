@@ -36,6 +36,8 @@ function CourseDetail() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const awardLessonCompleteFn = useServerFn(awardLessonComplete);
+
   const [userId, setUserId] = useState<string | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("lesson");
