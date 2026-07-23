@@ -19,6 +19,7 @@ export type Database = {
           category: string
           color: string | null
           created_at: string
+          created_by: string | null
           description: string
           duration_hours: number | null
           emoji: string | null
@@ -33,6 +34,7 @@ export type Database = {
           category: string
           color?: string | null
           created_at?: string
+          created_by?: string | null
           description: string
           duration_hours?: number | null
           emoji?: string | null
@@ -47,6 +49,7 @@ export type Database = {
           category?: string
           color?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string
           duration_hours?: number | null
           emoji?: string | null
