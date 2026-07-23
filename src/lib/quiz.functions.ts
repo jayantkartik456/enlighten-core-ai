@@ -7,15 +7,10 @@ export interface QuizSubmitResult {
   total: number;
   earned_xp: number;
   earned_coins: number;
-  results: Array<{
-    question_id: string;
-    is_correct: boolean;
-    correct_index: number | null;
-    correct_answer: unknown;
-    pairs: unknown;
-    explanation: string | null;
-  }>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  results: Array<Record<string, any>>;
 }
+
 
 export const submitQuizAttempt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
