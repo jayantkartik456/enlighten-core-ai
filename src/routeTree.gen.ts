@@ -20,6 +20,7 @@ import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creato
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
 import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
+import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
@@ -84,6 +85,11 @@ const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
   path: '/notebook',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/create': typeof AuthenticatedCreateRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/create': typeof AuthenticatedCreateRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/notebook': typeof AuthenticatedNotebookRoute
   '/_authenticated/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/dashboard'
     | '/leaderboard'
+    | '/library'
     | '/notebook'
     | '/whiteboard'
     | '/api/ai-tutor'
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/dashboard'
     | '/leaderboard'
+    | '/library'
     | '/notebook'
     | '/whiteboard'
     | '/api/ai-tutor'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/_authenticated/create'
     | '/_authenticated/dashboard'
     | '/_authenticated/leaderboard'
+    | '/_authenticated/library'
     | '/_authenticated/notebook'
     | '/_authenticated/whiteboard'
     | '/api/ai-tutor'
@@ -357,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotebookRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/library': {
+      id: '/_authenticated/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/leaderboard': {
       id: '/_authenticated/leaderboard'
       path: '/leaderboard'
@@ -428,6 +447,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCreateRoute: typeof AuthenticatedCreateRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedNotebookRoute: typeof AuthenticatedNotebookRoute
   AuthenticatedWhiteboardRoute: typeof AuthenticatedWhiteboardRoute
   AuthenticatedCoursesSlugRoute: typeof AuthenticatedCoursesSlugRoute
@@ -442,6 +462,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCreateRoute: AuthenticatedCreateRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
+  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedNotebookRoute: AuthenticatedNotebookRoute,
   AuthenticatedWhiteboardRoute: AuthenticatedWhiteboardRoute,
   AuthenticatedCoursesSlugRoute: AuthenticatedCoursesSlugRoute,
