@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { submitQuizAttempt } from "@/lib/quiz.functions";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -19,6 +21,7 @@ import {
   Zap,
   Award,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/quiz/$id")({
   head: () => ({
