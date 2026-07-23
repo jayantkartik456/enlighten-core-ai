@@ -27,14 +27,15 @@ interface Row {
 }
 
 function LeaderboardPage() {
+  const getLeaderboardFn = useServerFn(getLeaderboard);
   const { data, isLoading } = useQuery({
     queryKey: ["leaderboard"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_leaderboard", { _limit: 50 });
-      if (error) throw error;
-      return (data ?? []) as Row[];
+      const rows = await getLeaderboardFn({ data: { limit: 50 } });
+      return rows as unknown as Row[];
     },
   });
+
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
