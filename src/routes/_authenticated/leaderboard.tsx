@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getLeaderboard } from "@/lib/quiz.functions";
 import { motion } from "motion/react";
 import { Trophy, Flame, Zap, Loader2, Medal } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   head: () => ({
