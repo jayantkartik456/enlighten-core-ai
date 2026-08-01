@@ -13,9 +13,13 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
+import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
 import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
 import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
+import { Route as ApiHomeworkRouteImport } from './routes/api/homework'
+import { Route as ApiFlashcardsRouteImport } from './routes/api/flashcards'
 import { Route as ApiExplainRouteImport } from './routes/api/explain'
 import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creator'
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
@@ -51,6 +55,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
+  id: '/api/study-plan',
+  path: '/api/study-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRevisionNotesRoute = ApiRevisionNotesRouteImport.update({
+  id: '/api/revision-notes',
+  path: '/api/revision-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiQuizExplainRoute = ApiQuizExplainRouteImport.update({
   id: '/api/quiz-explain',
   path: '/api/quiz-explain',
@@ -64,6 +78,16 @@ const ApiNotebookAiRoute = ApiNotebookAiRouteImport.update({
 const ApiMindMapRoute = ApiMindMapRouteImport.update({
   id: '/api/mind-map',
   path: '/api/mind-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHomeworkRoute = ApiHomeworkRouteImport.update({
+  id: '/api/homework',
+  path: '/api/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlashcardsRoute = ApiFlashcardsRouteImport.update({
+  id: '/api/flashcards',
+  path: '/api/flashcards',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExplainRoute = ApiExplainRouteImport.update({
@@ -160,9 +184,13 @@ export interface FileRoutesByFullPath {
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
   '/api/explain': typeof ApiExplainRoute
+  '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/homework': typeof ApiHomeworkRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
+  '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/study-plan': typeof ApiStudyPlanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/school/$id': typeof AuthenticatedSchoolIdRoute
@@ -183,9 +211,13 @@ export interface FileRoutesByTo {
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
   '/api/explain': typeof ApiExplainRoute
+  '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/homework': typeof ApiHomeworkRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
+  '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/study-plan': typeof ApiStudyPlanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/school/$id': typeof AuthenticatedSchoolIdRoute
@@ -208,9 +240,13 @@ export interface FileRoutesById {
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
   '/api/explain': typeof ApiExplainRoute
+  '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/homework': typeof ApiHomeworkRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
+  '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/study-plan': typeof ApiStudyPlanRoute
   '/_authenticated/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRoute
@@ -233,9 +269,13 @@ export interface FileRouteTypes {
     | '/api/ai-tutor'
     | '/api/course-creator'
     | '/api/explain'
+    | '/api/flashcards'
+    | '/api/homework'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
+    | '/api/revision-notes'
+    | '/api/study-plan'
     | '/courses/$slug'
     | '/quiz/$id'
     | '/school/$id'
@@ -256,9 +296,13 @@ export interface FileRouteTypes {
     | '/api/ai-tutor'
     | '/api/course-creator'
     | '/api/explain'
+    | '/api/flashcards'
+    | '/api/homework'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
+    | '/api/revision-notes'
+    | '/api/study-plan'
     | '/courses/$slug'
     | '/quiz/$id'
     | '/school/$id'
@@ -280,9 +324,13 @@ export interface FileRouteTypes {
     | '/api/ai-tutor'
     | '/api/course-creator'
     | '/api/explain'
+    | '/api/flashcards'
+    | '/api/homework'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
+    | '/api/revision-notes'
+    | '/api/study-plan'
     | '/_authenticated/courses/$slug'
     | '/_authenticated/quiz/$id'
     | '/_authenticated/school/$id'
@@ -298,9 +346,13 @@ export interface RootRouteChildren {
   ApiAiTutorRoute: typeof ApiAiTutorRoute
   ApiCourseCreatorRoute: typeof ApiCourseCreatorRoute
   ApiExplainRoute: typeof ApiExplainRoute
+  ApiFlashcardsRoute: typeof ApiFlashcardsRoute
+  ApiHomeworkRoute: typeof ApiHomeworkRoute
   ApiMindMapRoute: typeof ApiMindMapRoute
   ApiNotebookAiRoute: typeof ApiNotebookAiRoute
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
+  ApiRevisionNotesRoute: typeof ApiRevisionNotesRoute
+  ApiStudyPlanRoute: typeof ApiStudyPlanRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -333,6 +385,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/study-plan': {
+      id: '/api/study-plan'
+      path: '/api/study-plan'
+      fullPath: '/api/study-plan'
+      preLoaderRoute: typeof ApiStudyPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/revision-notes': {
+      id: '/api/revision-notes'
+      path: '/api/revision-notes'
+      fullPath: '/api/revision-notes'
+      preLoaderRoute: typeof ApiRevisionNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/quiz-explain': {
       id: '/api/quiz-explain'
       path: '/api/quiz-explain'
@@ -352,6 +418,20 @@ declare module '@tanstack/react-router' {
       path: '/api/mind-map'
       fullPath: '/api/mind-map'
       preLoaderRoute: typeof ApiMindMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/homework': {
+      id: '/api/homework'
+      path: '/api/homework'
+      fullPath: '/api/homework'
+      preLoaderRoute: typeof ApiHomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/flashcards': {
+      id: '/api/flashcards'
+      path: '/api/flashcards'
+      fullPath: '/api/flashcards'
+      preLoaderRoute: typeof ApiFlashcardsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/explain': {
@@ -504,9 +584,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiTutorRoute: ApiAiTutorRoute,
   ApiCourseCreatorRoute: ApiCourseCreatorRoute,
   ApiExplainRoute: ApiExplainRoute,
+  ApiFlashcardsRoute: ApiFlashcardsRoute,
+  ApiHomeworkRoute: ApiHomeworkRoute,
   ApiMindMapRoute: ApiMindMapRoute,
   ApiNotebookAiRoute: ApiNotebookAiRoute,
   ApiQuizExplainRoute: ApiQuizExplainRoute,
+  ApiRevisionNotesRoute: ApiRevisionNotesRoute,
+  ApiStudyPlanRoute: ApiStudyPlanRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
