@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
 import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
 import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
+import { Route as ApiExplainRouteImport } from './routes/api/explain'
 import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creator'
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
@@ -63,6 +64,11 @@ const ApiNotebookAiRoute = ApiNotebookAiRouteImport.update({
 const ApiMindMapRoute = ApiMindMapRouteImport.update({
   id: '/api/mind-map',
   path: '/api/mind-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExplainRoute = ApiExplainRouteImport.update({
+  id: '/api/explain',
+  path: '/api/explain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCourseCreatorRoute = ApiCourseCreatorRouteImport.update({
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/explain': typeof ApiExplainRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/explain': typeof ApiExplainRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_authenticated/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/explain': typeof ApiExplainRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/explain'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/explain'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/explain'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
@@ -285,6 +297,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAiTutorRoute: typeof ApiAiTutorRoute
   ApiCourseCreatorRoute: typeof ApiCourseCreatorRoute
+  ApiExplainRoute: typeof ApiExplainRoute
   ApiMindMapRoute: typeof ApiMindMapRoute
   ApiNotebookAiRoute: typeof ApiNotebookAiRoute
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
@@ -339,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mind-map'
       fullPath: '/api/mind-map'
       preLoaderRoute: typeof ApiMindMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/explain': {
+      id: '/api/explain'
+      path: '/api/explain'
+      fullPath: '/api/explain'
+      preLoaderRoute: typeof ApiExplainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/course-creator': {
@@ -483,6 +503,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAiTutorRoute: ApiAiTutorRoute,
   ApiCourseCreatorRoute: ApiCourseCreatorRoute,
+  ApiExplainRoute: ApiExplainRoute,
   ApiMindMapRoute: ApiMindMapRoute,
   ApiNotebookAiRoute: ApiNotebookAiRoute,
   ApiQuizExplainRoute: ApiQuizExplainRoute,
