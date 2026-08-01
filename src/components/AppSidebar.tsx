@@ -33,13 +33,20 @@ import {
   Wand2,
   GraduationCap,
   Library,
+  CalendarDays,
+  ScanLine,
+  Layers,
 } from "lucide-react";
+
 import { LogoMark } from "./LogoMark";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/courses", label: "Courses", icon: BookOpen },
   { to: "/create", label: "Create Course", icon: Wand2 },
+  { to: "/planner", label: "Study Planner", icon: CalendarDays },
+  { to: "/homework", label: "Homework Solver", icon: ScanLine },
+  { to: "/flashcards", label: "Flashcards", icon: Layers },
   { to: "/school", label: "School", icon: GraduationCap },
   { to: "/library", label: "Library", icon: Library },
   { to: "/notebook", label: "Notebook", icon: BookMarked },
@@ -47,6 +54,7 @@ const nav = [
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ] as const;
+
 
 
 
