@@ -220,6 +220,200 @@ export type Database = {
           },
         ]
       }
+      explanations: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          lesson_id: string | null
+          style: string
+          topic: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          style: string
+          topic: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          style?: string
+          topic?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "explanations_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcard_decks: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          id: string
+          lesson_id: string | null
+          note_id: string | null
+          source: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          note_id?: string | null
+          source?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          note_id?: string | null
+          source?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_decks_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flashcard_decks_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flashcard_decks_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notebook_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcards: {
+        Row: {
+          back: string
+          correct_count: number
+          created_at: string
+          deck_id: string
+          due_date: string
+          ease: number
+          front: string
+          hint: string | null
+          id: string
+          interval_days: number
+          last_reviewed_at: string | null
+          sort_order: number
+          user_id: string
+          wrong_count: number
+        }
+        Insert: {
+          back: string
+          correct_count?: number
+          created_at?: string
+          deck_id: string
+          due_date?: string
+          ease?: number
+          front: string
+          hint?: string | null
+          id?: string
+          interval_days?: number
+          last_reviewed_at?: string | null
+          sort_order?: number
+          user_id: string
+          wrong_count?: number
+        }
+        Update: {
+          back?: string
+          correct_count?: number
+          created_at?: string
+          deck_id?: string
+          due_date?: string
+          ease?: number
+          front?: string
+          hint?: string | null
+          id?: string
+          interval_days?: number
+          last_reviewed_at?: string | null
+          sort_order?: number
+          user_id?: string
+          wrong_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcards_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "flashcard_decks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_solutions: {
+        Row: {
+          created_at: string
+          file_path: string | null
+          file_type: string | null
+          final_answer: string | null
+          id: string
+          question_text: string | null
+          solution_markdown: string
+          subject: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_path?: string | null
+          file_type?: string | null
+          final_answer?: string | null
+          id?: string
+          question_text?: string | null
+          solution_markdown?: string
+          subject?: string | null
+          title?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          file_path?: string | null
+          file_type?: string | null
+          final_answer?: string | null
+          id?: string
+          question_text?: string | null
+          solution_markdown?: string
+          subject?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lesson_bookmarks: {
         Row: {
           created_at: string
@@ -697,6 +891,158 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      revision_notes: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          exam_notes: string
+          formulas: Json
+          id: string
+          key_points: Json
+          lesson_id: string | null
+          summary: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          exam_notes?: string
+          formulas?: Json
+          id?: string
+          key_points?: Json
+          lesson_id?: string | null
+          summary?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          exam_notes?: string
+          formulas?: Json
+          id?: string
+          key_points?: Json
+          lesson_id?: string | null
+          summary?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revision_notes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revision_notes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_plans: {
+        Row: {
+          created_at: string
+          daily_minutes: number
+          exam_date: string | null
+          goal: string | null
+          id: string
+          is_active: boolean
+          study_days: number[]
+          subject: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_minutes?: number
+          exam_date?: string | null
+          goal?: string | null
+          id?: string
+          is_active?: boolean
+          study_days?: number[]
+          subject?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_minutes?: number
+          exam_date?: string | null
+          goal?: string | null
+          id?: string
+          is_active?: boolean
+          study_days?: number[]
+          subject?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          detail: string | null
+          estimated_minutes: number
+          id: string
+          plan_id: string
+          rescheduled_count: number
+          scheduled_date: string
+          sort_order: number
+          title: string
+          topic: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          detail?: string | null
+          estimated_minutes?: number
+          id?: string
+          plan_id: string
+          rescheduled_count?: number
+          scheduled_date: string
+          sort_order?: number
+          title: string
+          topic?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          detail?: string | null
+          estimated_minutes?: number
+          id?: string
+          plan_id?: string
+          rescheduled_count?: number
+          scheduled_date?: string
+          sort_order?: number
+          title?: string
+          topic?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_tasks_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "study_plans"
             referencedColumns: ["id"]
           },
         ]
