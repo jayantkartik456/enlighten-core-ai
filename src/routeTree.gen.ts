@@ -37,6 +37,7 @@ import { Route as AuthenticatedFlashcardsIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedCoursesIndexRouteImport } from './routes/_authenticated/courses.index'
 import { Route as AuthenticatedSchoolIdRouteImport } from './routes/_authenticated/school.$id'
 import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated/quiz.$id'
+import { Route as AuthenticatedLibraryIdRouteImport } from './routes/_authenticated/library.$id'
 import { Route as AuthenticatedFlashcardsIdRouteImport } from './routes/_authenticated/flashcards.$id'
 import { Route as AuthenticatedCoursesSlugRouteImport } from './routes/_authenticated/courses.$slug'
 
@@ -184,6 +185,11 @@ const AuthenticatedQuizIdRoute = AuthenticatedQuizIdRouteImport.update({
   path: '/quiz/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLibraryIdRoute = AuthenticatedLibraryIdRouteImport.update({
+  id: '/library/$id',
+  path: '/library/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedFlashcardsIdRoute =
   AuthenticatedFlashcardsIdRouteImport.update({
     id: '/flashcards/$id',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
+  '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/school/$id': typeof AuthenticatedSchoolIdRoute
   '/courses/': typeof AuthenticatedCoursesIndexRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
+  '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/school/$id': typeof AuthenticatedSchoolIdRoute
   '/courses': typeof AuthenticatedCoursesIndexRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/_authenticated/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/_authenticated/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
+  '/_authenticated/library/$id': typeof AuthenticatedLibraryIdRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
   '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRoute
   '/_authenticated/courses/': typeof AuthenticatedCoursesIndexRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/api/study-plan'
     | '/courses/$slug'
     | '/flashcards/$id'
+    | '/library/$id'
     | '/quiz/$id'
     | '/school/$id'
     | '/courses/'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/api/study-plan'
     | '/courses/$slug'
     | '/flashcards/$id'
+    | '/library/$id'
     | '/quiz/$id'
     | '/school/$id'
     | '/courses'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/api/study-plan'
     | '/_authenticated/courses/$slug'
     | '/_authenticated/flashcards/$id'
+    | '/_authenticated/library/$id'
     | '/_authenticated/quiz/$id'
     | '/_authenticated/school/$id'
     | '/_authenticated/courses/'
@@ -604,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/library/$id': {
+      id: '/_authenticated/library/$id'
+      path: '/library/$id'
+      fullPath: '/library/$id'
+      preLoaderRoute: typeof AuthenticatedLibraryIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/flashcards/$id': {
       id: '/_authenticated/flashcards/$id'
       path: '/flashcards/$id'
@@ -632,6 +651,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedWhiteboardRoute: typeof AuthenticatedWhiteboardRoute
   AuthenticatedCoursesSlugRoute: typeof AuthenticatedCoursesSlugRoute
   AuthenticatedFlashcardsIdRoute: typeof AuthenticatedFlashcardsIdRoute
+  AuthenticatedLibraryIdRoute: typeof AuthenticatedLibraryIdRoute
   AuthenticatedQuizIdRoute: typeof AuthenticatedQuizIdRoute
   AuthenticatedSchoolIdRoute: typeof AuthenticatedSchoolIdRoute
   AuthenticatedCoursesIndexRoute: typeof AuthenticatedCoursesIndexRoute
@@ -651,6 +671,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedWhiteboardRoute: AuthenticatedWhiteboardRoute,
   AuthenticatedCoursesSlugRoute: AuthenticatedCoursesSlugRoute,
   AuthenticatedFlashcardsIdRoute: AuthenticatedFlashcardsIdRoute,
+  AuthenticatedLibraryIdRoute: AuthenticatedLibraryIdRoute,
   AuthenticatedQuizIdRoute: AuthenticatedQuizIdRoute,
   AuthenticatedSchoolIdRoute: AuthenticatedSchoolIdRoute,
   AuthenticatedCoursesIndexRoute: AuthenticatedCoursesIndexRoute,
