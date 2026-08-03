@@ -7,7 +7,7 @@ import { Library as LibraryIcon, Search, Bookmark, BookmarkCheck, ExternalLink, 
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/library")({
+export const Route = createFileRoute("/_authenticated/library/")({
   component: LibraryPage,
   head: () => ({
     meta: [
