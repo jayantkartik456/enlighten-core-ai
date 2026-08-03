@@ -85,7 +85,7 @@ function TwinPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["twin"] }),
   });
 
-  const authHeader = async () => {
+  const authHeader = async (): Promise<Record<string, string>> => {
     const { data: sess } = await supabase.auth.getSession();
     return sess.session ? { Authorization: `Bearer ${sess.session.access_token}` } : {};
   };
