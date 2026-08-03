@@ -183,17 +183,32 @@ function LibraryPage() {
                   <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
                     <Icon className="h-3 w-3" /> {item.resource_type} · {item.category.replace(/-/g, " ")}
                   </div>
-                  <h3 className="font-semibold leading-tight line-clamp-2">{item.title}</h3>
+                  <Link
+                    to="/library/$id"
+                    params={{ id: item.id }}
+                    className="font-semibold leading-tight line-clamp-2 hover:text-primary transition-colors"
+                  >
+                    {item.title}
+                  </Link>
                   {item.author && <p className="text-xs text-muted-foreground mt-1">{item.author}</p>}
                   {item.description && <p className="text-sm text-muted-foreground mt-2 line-clamp-3 flex-1">{item.description}</p>}
-                  <a
-                    href={item.resource_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  >
-                    Open <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="mt-4 flex items-center gap-4">
+                    <Link
+                      to="/library/$id"
+                      params={{ id: item.id }}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    >
+                      View details
+                    </Link>
+                    <a
+                      href={item.resource_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      Open <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
               </motion.article>
             );

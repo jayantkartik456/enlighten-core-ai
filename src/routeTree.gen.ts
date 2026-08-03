@@ -26,13 +26,13 @@ import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
-import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedAiTutorRouteImport } from './routes/_authenticated/ai-tutor'
 import { Route as AuthenticatedSchoolIndexRouteImport } from './routes/_authenticated/school.index'
+import { Route as AuthenticatedLibraryIndexRouteImport } from './routes/_authenticated/library.index'
 import { Route as AuthenticatedFlashcardsIndexRouteImport } from './routes/_authenticated/flashcards.index'
 import { Route as AuthenticatedCoursesIndexRouteImport } from './routes/_authenticated/courses.index'
 import { Route as AuthenticatedSchoolIdRouteImport } from './routes/_authenticated/school.$id'
@@ -124,11 +124,6 @@ const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
   path: '/notebook',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
@@ -159,6 +154,12 @@ const AuthenticatedSchoolIndexRoute =
   AuthenticatedSchoolIndexRouteImport.update({
     id: '/school/',
     path: '/school/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLibraryIndexRoute =
+  AuthenticatedLibraryIndexRouteImport.update({
+    id: '/library/',
+    path: '/library/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedFlashcardsIndexRoute =
@@ -205,7 +206,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/library': typeof AuthenticatedLibraryRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
@@ -225,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/school/$id': typeof AuthenticatedSchoolIdRoute
   '/courses/': typeof AuthenticatedCoursesIndexRoute
   '/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
+  '/library/': typeof AuthenticatedLibraryIndexRoute
   '/school/': typeof AuthenticatedSchoolIndexRoute
 }
 export interface FileRoutesByTo {
@@ -236,7 +237,6 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/library': typeof AuthenticatedLibraryRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
@@ -256,6 +256,7 @@ export interface FileRoutesByTo {
   '/school/$id': typeof AuthenticatedSchoolIdRoute
   '/courses': typeof AuthenticatedCoursesIndexRoute
   '/flashcards': typeof AuthenticatedFlashcardsIndexRoute
+  '/library': typeof AuthenticatedLibraryIndexRoute
   '/school': typeof AuthenticatedSchoolIndexRoute
 }
 export interface FileRoutesById {
@@ -269,7 +270,6 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
-  '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/notebook': typeof AuthenticatedNotebookRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/whiteboard': typeof AuthenticatedWhiteboardRoute
@@ -289,6 +289,7 @@ export interface FileRoutesById {
   '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRoute
   '/_authenticated/courses/': typeof AuthenticatedCoursesIndexRoute
   '/_authenticated/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
+  '/_authenticated/library/': typeof AuthenticatedLibraryIndexRoute
   '/_authenticated/school/': typeof AuthenticatedSchoolIndexRoute
 }
 export interface FileRouteTypes {
@@ -302,7 +303,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/homework'
     | '/leaderboard'
-    | '/library'
     | '/notebook'
     | '/planner'
     | '/whiteboard'
@@ -322,6 +322,7 @@ export interface FileRouteTypes {
     | '/school/$id'
     | '/courses/'
     | '/flashcards/'
+    | '/library/'
     | '/school/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -333,7 +334,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/homework'
     | '/leaderboard'
-    | '/library'
     | '/notebook'
     | '/planner'
     | '/whiteboard'
@@ -353,6 +353,7 @@ export interface FileRouteTypes {
     | '/school/$id'
     | '/courses'
     | '/flashcards'
+    | '/library'
     | '/school'
   id:
     | '__root__'
@@ -365,7 +366,6 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/homework'
     | '/_authenticated/leaderboard'
-    | '/_authenticated/library'
     | '/_authenticated/notebook'
     | '/_authenticated/planner'
     | '/_authenticated/whiteboard'
@@ -385,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/school/$id'
     | '/_authenticated/courses/'
     | '/_authenticated/flashcards/'
+    | '/_authenticated/library/'
     | '/_authenticated/school/'
   fileRoutesById: FileRoutesById
 }
@@ -526,13 +527,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotebookRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/library': {
-      id: '/_authenticated/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/leaderboard': {
       id: '/_authenticated/leaderboard'
       path: '/leaderboard'
@@ -573,6 +567,13 @@ declare module '@tanstack/react-router' {
       path: '/school'
       fullPath: '/school/'
       preLoaderRoute: typeof AuthenticatedSchoolIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/library/': {
+      id: '/_authenticated/library/'
+      path: '/library'
+      fullPath: '/library/'
+      preLoaderRoute: typeof AuthenticatedLibraryIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/flashcards/': {
@@ -626,7 +627,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
-  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedNotebookRoute: typeof AuthenticatedNotebookRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedWhiteboardRoute: typeof AuthenticatedWhiteboardRoute
@@ -636,6 +636,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSchoolIdRoute: typeof AuthenticatedSchoolIdRoute
   AuthenticatedCoursesIndexRoute: typeof AuthenticatedCoursesIndexRoute
   AuthenticatedFlashcardsIndexRoute: typeof AuthenticatedFlashcardsIndexRoute
+  AuthenticatedLibraryIndexRoute: typeof AuthenticatedLibraryIndexRoute
   AuthenticatedSchoolIndexRoute: typeof AuthenticatedSchoolIndexRoute
 }
 
@@ -645,7 +646,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
-  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedNotebookRoute: AuthenticatedNotebookRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedWhiteboardRoute: AuthenticatedWhiteboardRoute,
@@ -655,6 +655,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSchoolIdRoute: AuthenticatedSchoolIdRoute,
   AuthenticatedCoursesIndexRoute: AuthenticatedCoursesIndexRoute,
   AuthenticatedFlashcardsIndexRoute: AuthenticatedFlashcardsIndexRoute,
+  AuthenticatedLibraryIndexRoute: AuthenticatedLibraryIndexRoute,
   AuthenticatedSchoolIndexRoute: AuthenticatedSchoolIndexRoute,
 }
 
