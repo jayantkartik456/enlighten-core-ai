@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_twins: {
+        Row: {
+          bio: string | null
+          created_at: string
+          energy: number
+          id: string
+          name: string
+          persona: string
+          stage: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          energy?: number
+          id?: string
+          name?: string
+          persona?: string
+          stage?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          energy?: number
+          id?: string
+          name?: string
+          persona?: string
+          stage?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       classroom_assignments: {
         Row: {
           classroom_id: string
@@ -1046,6 +1082,90 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      twin_insights: {
+        Row: {
+          confidence: number
+          created_at: string
+          focus: number
+          forgetting_risks: Json
+          headline: string
+          id: string
+          memory: number
+          next_actions: Json
+          project_ideas: Json
+          signals: Json
+          speed: number
+          strengths: Json
+          summary: string
+          user_id: string
+          weaknesses: Json
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          focus?: number
+          forgetting_risks?: Json
+          headline: string
+          id?: string
+          memory?: number
+          next_actions?: Json
+          project_ideas?: Json
+          signals?: Json
+          speed?: number
+          strengths?: Json
+          summary: string
+          user_id: string
+          weaknesses?: Json
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          focus?: number
+          forgetting_risks?: Json
+          headline?: string
+          id?: string
+          memory?: number
+          next_actions?: Json
+          project_ideas?: Json
+          signals?: Json
+          speed?: number
+          strengths?: Json
+          summary?: string
+          user_id?: string
+          weaknesses?: Json
+        }
+        Relationships: []
+      }
+      twin_memories: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          topic: string | null
+          user_id: string
+          weight: number
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          kind?: string
+          topic?: string | null
+          user_id: string
+          weight?: number
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          topic?: string | null
+          user_id?: string
+          weight?: number
+        }
+        Relationships: []
       }
       whiteboards: {
         Row: {
