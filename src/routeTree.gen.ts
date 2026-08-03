@@ -13,6 +13,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
 import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
 import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
@@ -58,6 +59,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTwinScanRoute = ApiTwinScanRouteImport.update({
+  id: '/api/twin-scan',
+  path: '/api/twin-scan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-scan': typeof ApiTwinScanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-scan': typeof ApiTwinScanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-scan': typeof ApiTwinScanRoute
   '/_authenticated/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/_authenticated/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/_authenticated/library/$id': typeof AuthenticatedLibraryIdRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-scan'
     | '/courses/$slug'
     | '/flashcards/$id'
     | '/library/$id'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-scan'
     | '/courses/$slug'
     | '/flashcards/$id'
     | '/library/$id'
@@ -390,6 +401,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-scan'
     | '/_authenticated/courses/$slug'
     | '/_authenticated/flashcards/$id'
     | '/_authenticated/library/$id'
@@ -416,6 +428,7 @@ export interface RootRouteChildren {
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
   ApiRevisionNotesRoute: typeof ApiRevisionNotesRoute
   ApiStudyPlanRoute: typeof ApiStudyPlanRoute
+  ApiTwinScanRoute: typeof ApiTwinScanRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/twin-scan': {
+      id: '/api/twin-scan'
+      path: '/api/twin-scan'
+      fullPath: '/api/twin-scan'
+      preLoaderRoute: typeof ApiTwinScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/study-plan': {
@@ -699,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuizExplainRoute: ApiQuizExplainRoute,
   ApiRevisionNotesRoute: ApiRevisionNotesRoute,
   ApiStudyPlanRoute: ApiStudyPlanRoute,
+  ApiTwinScanRoute: ApiTwinScanRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
