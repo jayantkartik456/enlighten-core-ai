@@ -73,7 +73,7 @@ export const updateTwin = createServerFn({ method: "POST" })
   .inputValidator((data: { name?: string; persona?: string }) => data ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const patch: Record<string, string> = {};
+    const patch: { name?: string; persona?: string } = {};
     if (data.name?.trim()) patch.name = data.name.trim().slice(0, 60);
     if (data.persona && PERSONAS.some((p) => p.id === data.persona)) patch.persona = data.persona;
     if (Object.keys(patch).length === 0) return { ok: true };
@@ -156,7 +156,7 @@ export const saveTwinInsight = createServerFn({ method: "POST" })
         forgetting_risks: i.forgetting_risks ?? [],
         next_actions: i.next_actions ?? [],
         project_ideas: i.project_ideas ?? [],
-        signals: data.signals as unknown as Record<string, unknown>,
+        signals: JSON.parse(JSON.stringify(data.signals)),
       })
       .select("*")
       .single();

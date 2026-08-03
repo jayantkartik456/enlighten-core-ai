@@ -73,7 +73,7 @@ export async function buildTwinSignals(
         .limit(20),
     ]);
 
-  const att = (attempts.data ?? []) as Array<{
+  const att = (attempts.data ?? []) as unknown as Array<{
     score: number;
     total: number;
     created_at: string;
@@ -138,7 +138,7 @@ export async function buildTwinSignals(
       done: taskRows.filter((t) => t.completed_at).length,
       overdue: taskRows.filter((t) => !t.completed_at && t.scheduled_date < todayStr).length,
     },
-    activeCourses: ((enrolments.data ?? []) as Array<{ courses: { title: string } | null }>)
+    activeCourses: ((enrolments.data ?? []) as unknown as Array<{ courses: { title: string } | null }>)
       .map((e) => e.courses?.title)
       .filter((t): t is string => !!t)
       .slice(0, 12),
