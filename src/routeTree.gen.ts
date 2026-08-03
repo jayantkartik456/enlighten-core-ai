@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
+import { Route as ApiTwinChatRouteImport } from './routes/api/twin-chat'
 import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
 import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
@@ -64,6 +65,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApiTwinScanRoute = ApiTwinScanRouteImport.update({
   id: '/api/twin-scan',
   path: '/api/twin-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTwinChatRoute = ApiTwinChatRouteImport.update({
+  id: '/api/twin-chat',
+  path: '/api/twin-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
   '/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
+  '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
   '/_authenticated/courses/$slug': typeof AuthenticatedCoursesSlugRoute
   '/_authenticated/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-chat'
     | '/api/twin-scan'
     | '/courses/$slug'
     | '/flashcards/$id'
@@ -367,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-chat'
     | '/api/twin-scan'
     | '/courses/$slug'
     | '/flashcards/$id'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/study-plan'
+    | '/api/twin-chat'
     | '/api/twin-scan'
     | '/_authenticated/courses/$slug'
     | '/_authenticated/flashcards/$id'
@@ -428,6 +440,7 @@ export interface RootRouteChildren {
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
   ApiRevisionNotesRoute: typeof ApiRevisionNotesRoute
   ApiStudyPlanRoute: typeof ApiStudyPlanRoute
+  ApiTwinChatRoute: typeof ApiTwinChatRoute
   ApiTwinScanRoute: typeof ApiTwinScanRoute
 }
 
@@ -466,6 +479,13 @@ declare module '@tanstack/react-router' {
       path: '/api/twin-scan'
       fullPath: '/api/twin-scan'
       preLoaderRoute: typeof ApiTwinScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/twin-chat': {
+      id: '/api/twin-chat'
+      path: '/api/twin-chat'
+      fullPath: '/api/twin-chat'
+      preLoaderRoute: typeof ApiTwinChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/study-plan': {
@@ -719,6 +739,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuizExplainRoute: ApiQuizExplainRoute,
   ApiRevisionNotesRoute: ApiRevisionNotesRoute,
   ApiStudyPlanRoute: ApiStudyPlanRoute,
+  ApiTwinChatRoute: ApiTwinChatRoute,
   ApiTwinScanRoute: ApiTwinScanRoute,
 }
 export const routeTree = rootRouteImport
