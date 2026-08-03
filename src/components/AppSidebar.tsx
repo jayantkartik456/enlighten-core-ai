@@ -36,6 +36,7 @@ import {
   CalendarDays,
   ScanLine,
   Layers,
+  Brain,
 } from "lucide-react";
 
 import { LogoMark } from "./LogoMark";
@@ -51,6 +52,7 @@ const nav = [
   { to: "/library", label: "Library", icon: Library },
   { to: "/notebook", label: "Notebook", icon: BookMarked },
   { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
+  { to: "/twin", label: "AI Twin", icon: Brain },
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ] as const;
