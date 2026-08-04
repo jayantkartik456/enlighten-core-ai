@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   BookOpen,
   Sparkles,
+  Gift,
   Trophy,
   Flame,
   Coins,
@@ -54,6 +55,7 @@ const nav = [
   { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
   { to: "/twin", label: "AI Twin", icon: Brain },
   { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+  { to: "/rewards", label: "Rewards & Shop", icon: Gift },
   { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
 ] as const;
 
