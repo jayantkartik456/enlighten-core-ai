@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppSidebar } from "@/components/AppSidebar";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Loader2 } from "lucide-react";
+import { GameSync } from "@/components/GameSync";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
@@ -44,6 +45,7 @@ function AuthenticatedLayout() {
             <SidebarTrigger className="rounded-lg" />
             <div className="text-sm font-medium text-muted-foreground">EduNova AI</div>
           </header>
+          <GameSync />
           <Outlet />
         </SidebarInset>
       </div>

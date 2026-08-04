@@ -50,6 +50,33 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          code: string
+          description: string
+          emoji: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          code: string
+          description: string
+          emoji?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          code?: string
+          description?: string
+          emoji?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       classroom_assignments: {
         Row: {
           classroom_id: string
@@ -988,6 +1015,108 @@ export type Database = {
           },
         ]
       }
+      reward_claims: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          kind: string
+          result: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day?: string
+          id?: string
+          kind: string
+          result?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          kind?: string
+          result?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reward_events: {
+        Row: {
+          action: string
+          coins: number
+          created_at: string
+          id: string
+          meta: Json
+          ref: string | null
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          action: string
+          coins?: number
+          created_at?: string
+          id?: string
+          meta?: Json
+          ref?: string | null
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          action?: string
+          coins?: number
+          created_at?: string
+          id?: string
+          meta?: Json
+          ref?: string | null
+          user_id?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      shop_items: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          kind: string
+          min_level: number
+          name: string
+          payload: Json
+          price_coins: number
+          sort_order: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          kind: string
+          min_level?: number
+          name: string
+          payload?: Json
+          price_coins?: number
+          sort_order?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          kind?: string
+          min_level?: number
+          name?: string
+          payload?: Json
+          price_coins?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
       study_plans: {
         Row: {
           created_at: string
@@ -1164,6 +1293,134 @@ export type Database = {
           topic?: string | null
           user_id?: string
           weight?: number
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_code: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_code: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_code?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_challenges: {
+        Row: {
+          claimed_at: string | null
+          code: string
+          coin_reward: number
+          created_at: string
+          day: string
+          id: string
+          metric: string
+          progress: number
+          target: number
+          title: string
+          user_id: string
+          xp_reward: number
+        }
+        Insert: {
+          claimed_at?: string | null
+          code: string
+          coin_reward?: number
+          created_at?: string
+          day?: string
+          id?: string
+          metric: string
+          progress?: number
+          target?: number
+          title: string
+          user_id: string
+          xp_reward?: number
+        }
+        Update: {
+          claimed_at?: string | null
+          code?: string
+          coin_reward?: number
+          created_at?: string
+          day?: string
+          id?: string
+          metric?: string
+          progress?: number
+          target?: number
+          title?: string
+          user_id?: string
+          xp_reward?: number
+        }
+        Relationships: []
+      }
+      user_items: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_loadout: {
+        Row: {
+          avatar: string | null
+          effect: string | null
+          frame: string | null
+          pet: string | null
+          theme: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar?: string | null
+          effect?: string | null
+          frame?: string | null
+          pet?: string | null
+          theme?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar?: string | null
+          effect?: string | null
+          frame?: string | null
+          pet?: string | null
+          theme?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
