@@ -16,10 +16,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
 import { Route as ApiTwinChatRouteImport } from './routes/api/twin-chat'
 import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
+import { Route as ApiSchoolSubjectRouteImport } from './routes/api/school-subject'
 import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
 import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
 import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
+import { Route as ApiHomeworkFeedbackRouteImport } from './routes/api/homework-feedback'
 import { Route as ApiHomeworkRouteImport } from './routes/api/homework'
 import { Route as ApiFlashcardsRouteImport } from './routes/api/flashcards'
 import { Route as ApiExplainRouteImport } from './routes/api/explain'
@@ -79,6 +81,11 @@ const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
   path: '/api/study-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSchoolSubjectRoute = ApiSchoolSubjectRouteImport.update({
+  id: '/api/school-subject',
+  path: '/api/school-subject',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRevisionNotesRoute = ApiRevisionNotesRouteImport.update({
   id: '/api/revision-notes',
   path: '/api/revision-notes',
@@ -97,6 +104,11 @@ const ApiNotebookAiRoute = ApiNotebookAiRouteImport.update({
 const ApiMindMapRoute = ApiMindMapRouteImport.update({
   id: '/api/mind-map',
   path: '/api/mind-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHomeworkFeedbackRoute = ApiHomeworkFeedbackRouteImport.update({
+  id: '/api/homework-feedback',
+  path: '/api/homework-feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHomeworkRoute = ApiHomeworkRouteImport.update({
@@ -246,10 +258,12 @@ export interface FileRoutesByFullPath {
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
   '/api/homework': typeof ApiHomeworkRoute
+  '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/school-subject': typeof ApiSchoolSubjectRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -282,10 +296,12 @@ export interface FileRoutesByTo {
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
   '/api/homework': typeof ApiHomeworkRoute
+  '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/school-subject': typeof ApiSchoolSubjectRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -320,10 +336,12 @@ export interface FileRoutesById {
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
   '/api/homework': typeof ApiHomeworkRoute
+  '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
   '/api/notebook-ai': typeof ApiNotebookAiRoute
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
+  '/api/school-subject': typeof ApiSchoolSubjectRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -358,10 +376,12 @@ export interface FileRouteTypes {
     | '/api/explain'
     | '/api/flashcards'
     | '/api/homework'
+    | '/api/homework-feedback'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
     | '/api/revision-notes'
+    | '/api/school-subject'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -394,10 +414,12 @@ export interface FileRouteTypes {
     | '/api/explain'
     | '/api/flashcards'
     | '/api/homework'
+    | '/api/homework-feedback'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
     | '/api/revision-notes'
+    | '/api/school-subject'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -431,10 +453,12 @@ export interface FileRouteTypes {
     | '/api/explain'
     | '/api/flashcards'
     | '/api/homework'
+    | '/api/homework-feedback'
     | '/api/mind-map'
     | '/api/notebook-ai'
     | '/api/quiz-explain'
     | '/api/revision-notes'
+    | '/api/school-subject'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -459,10 +483,12 @@ export interface RootRouteChildren {
   ApiExplainRoute: typeof ApiExplainRoute
   ApiFlashcardsRoute: typeof ApiFlashcardsRoute
   ApiHomeworkRoute: typeof ApiHomeworkRoute
+  ApiHomeworkFeedbackRoute: typeof ApiHomeworkFeedbackRoute
   ApiMindMapRoute: typeof ApiMindMapRoute
   ApiNotebookAiRoute: typeof ApiNotebookAiRoute
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
   ApiRevisionNotesRoute: typeof ApiRevisionNotesRoute
+  ApiSchoolSubjectRoute: typeof ApiSchoolSubjectRoute
   ApiStudyPlanRoute: typeof ApiStudyPlanRoute
   ApiTwinChatRoute: typeof ApiTwinChatRoute
   ApiTwinScanRoute: typeof ApiTwinScanRoute
@@ -519,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/school-subject': {
+      id: '/api/school-subject'
+      path: '/api/school-subject'
+      fullPath: '/api/school-subject'
+      preLoaderRoute: typeof ApiSchoolSubjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/revision-notes': {
       id: '/api/revision-notes'
       path: '/api/revision-notes'
@@ -545,6 +578,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mind-map'
       fullPath: '/api/mind-map'
       preLoaderRoute: typeof ApiMindMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/homework-feedback': {
+      id: '/api/homework-feedback'
+      path: '/api/homework-feedback'
+      fullPath: '/api/homework-feedback'
+      preLoaderRoute: typeof ApiHomeworkFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/homework': {
@@ -776,10 +816,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExplainRoute: ApiExplainRoute,
   ApiFlashcardsRoute: ApiFlashcardsRoute,
   ApiHomeworkRoute: ApiHomeworkRoute,
+  ApiHomeworkFeedbackRoute: ApiHomeworkFeedbackRoute,
   ApiMindMapRoute: ApiMindMapRoute,
   ApiNotebookAiRoute: ApiNotebookAiRoute,
   ApiQuizExplainRoute: ApiQuizExplainRoute,
   ApiRevisionNotesRoute: ApiRevisionNotesRoute,
+  ApiSchoolSubjectRoute: ApiSchoolSubjectRoute,
   ApiStudyPlanRoute: ApiStudyPlanRoute,
   ApiTwinChatRoute: ApiTwinChatRoute,
   ApiTwinScanRoute: ApiTwinScanRoute,
