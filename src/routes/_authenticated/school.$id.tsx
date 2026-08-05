@@ -271,7 +271,7 @@ function SchoolHub() {
           {isStaff && userId && (
             <AnnouncementForm onSubmit={async (title, body) => {
               const { error } = await sb.from("announcements").insert({ school_id: id, author_id: userId, title, body });
-              if (error) return toast.error(error.message);
+              if (error) { toast.error(error.message); return; }
               await notify((members ?? []).map((m: any) => m.user_id).filter((u: string) => u !== userId), title, body);
               toast.success("Announcement posted");
               qc.invalidateQueries({ queryKey: ["school-announcements", id] });
