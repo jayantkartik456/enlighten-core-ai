@@ -31,6 +31,7 @@ import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
 import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
+import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
 import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
@@ -158,6 +159,11 @@ const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   path: '/planner',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
   id: '/notebook',
   path: '/notebook',
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/notebook': typeof AuthenticatedNotebookRoute
+  '/parent': typeof AuthenticatedParentRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/twin': typeof AuthenticatedTwinRoute
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/notebook': typeof AuthenticatedNotebookRoute
+  '/parent': typeof AuthenticatedParentRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/twin': typeof AuthenticatedTwinRoute
@@ -344,6 +352,7 @@ export interface FileRoutesById {
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/notebook': typeof AuthenticatedNotebookRoute
+  '/_authenticated/parent': typeof AuthenticatedParentRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/rewards': typeof AuthenticatedRewardsRoute
   '/_authenticated/twin': typeof AuthenticatedTwinRoute
@@ -386,6 +395,7 @@ export interface FileRouteTypes {
     | '/homework'
     | '/leaderboard'
     | '/notebook'
+    | '/parent'
     | '/planner'
     | '/rewards'
     | '/twin'
@@ -426,6 +436,7 @@ export interface FileRouteTypes {
     | '/homework'
     | '/leaderboard'
     | '/notebook'
+    | '/parent'
     | '/planner'
     | '/rewards'
     | '/twin'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/_authenticated/homework'
     | '/_authenticated/leaderboard'
     | '/_authenticated/notebook'
+    | '/_authenticated/parent'
     | '/_authenticated/planner'
     | '/_authenticated/rewards'
     | '/_authenticated/twin'
@@ -675,6 +687,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlannerRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/parent': {
+      id: '/_authenticated/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof AuthenticatedParentRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/notebook': {
       id: '/_authenticated/notebook'
       path: '/notebook'
@@ -818,6 +837,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedNotebookRoute: typeof AuthenticatedNotebookRoute
+  AuthenticatedParentRoute: typeof AuthenticatedParentRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
   AuthenticatedTwinRoute: typeof AuthenticatedTwinRoute
@@ -841,6 +861,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedNotebookRoute: AuthenticatedNotebookRoute,
+  AuthenticatedParentRoute: AuthenticatedParentRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
   AuthenticatedTwinRoute: AuthenticatedTwinRoute,
