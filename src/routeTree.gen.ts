@@ -46,6 +46,7 @@ import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLibraryIdRouteImport } from './routes/_authenticated/library.$id'
 import { Route as AuthenticatedFlashcardsIdRouteImport } from './routes/_authenticated/flashcards.$id'
 import { Route as AuthenticatedCoursesSlugRouteImport } from './routes/_authenticated/courses.$slug'
+import { Route as AuthenticatedSchoolIdSubjectSubjectIdRouteImport } from './routes/_authenticated/school.$id.subject.$subjectId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -238,6 +239,12 @@ const AuthenticatedCoursesSlugRoute =
     path: '/courses/$slug',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSchoolIdSubjectSubjectIdRoute =
+  AuthenticatedSchoolIdSubjectSubjectIdRouteImport.update({
+    id: '/subject/$subjectId',
+    path: '/subject/$subjectId',
+    getParentRoute: () => AuthenticatedSchoolIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -271,11 +278,12 @@ export interface FileRoutesByFullPath {
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/school/$id': typeof AuthenticatedSchoolIdRoute
+  '/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/courses/': typeof AuthenticatedCoursesIndexRoute
   '/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
   '/library/': typeof AuthenticatedLibraryIndexRoute
   '/school/': typeof AuthenticatedSchoolIndexRoute
+  '/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -309,11 +317,12 @@ export interface FileRoutesByTo {
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/school/$id': typeof AuthenticatedSchoolIdRoute
+  '/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/courses': typeof AuthenticatedCoursesIndexRoute
   '/flashcards': typeof AuthenticatedFlashcardsIndexRoute
   '/library': typeof AuthenticatedLibraryIndexRoute
   '/school': typeof AuthenticatedSchoolIndexRoute
+  '/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -349,11 +358,12 @@ export interface FileRoutesById {
   '/_authenticated/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/_authenticated/library/$id': typeof AuthenticatedLibraryIdRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRoute
+  '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/_authenticated/courses/': typeof AuthenticatedCoursesIndexRoute
   '/_authenticated/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
   '/_authenticated/library/': typeof AuthenticatedLibraryIndexRoute
   '/_authenticated/school/': typeof AuthenticatedSchoolIndexRoute
+  '/_authenticated/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/flashcards/'
     | '/library/'
     | '/school/'
+    | '/school/$id/subject/$subjectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/flashcards'
     | '/library'
     | '/school'
+    | '/school/$id/subject/$subjectId'
   id:
     | '__root__'
     | '/'
@@ -471,6 +483,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flashcards/'
     | '/_authenticated/library/'
     | '/_authenticated/school/'
+    | '/_authenticated/school/$id/subject/$subjectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -755,8 +768,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursesSlugRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/school/$id/subject/$subjectId': {
+      id: '/_authenticated/school/$id/subject/$subjectId'
+      path: '/subject/$subjectId'
+      fullPath: '/school/$id/subject/$subjectId'
+      preLoaderRoute: typeof AuthenticatedSchoolIdSubjectSubjectIdRouteImport
+      parentRoute: typeof AuthenticatedSchoolIdRoute
+    }
   }
 }
+
+interface AuthenticatedSchoolIdRouteChildren {
+  AuthenticatedSchoolIdSubjectSubjectIdRoute: typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
+}
+
+const AuthenticatedSchoolIdRouteChildren: AuthenticatedSchoolIdRouteChildren = {
+  AuthenticatedSchoolIdSubjectSubjectIdRoute:
+    AuthenticatedSchoolIdSubjectSubjectIdRoute,
+}
+
+const AuthenticatedSchoolIdRouteWithChildren =
+  AuthenticatedSchoolIdRoute._addFileChildren(
+    AuthenticatedSchoolIdRouteChildren,
+  )
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAiTutorRoute: typeof AuthenticatedAiTutorRoute
@@ -773,7 +807,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFlashcardsIdRoute: typeof AuthenticatedFlashcardsIdRoute
   AuthenticatedLibraryIdRoute: typeof AuthenticatedLibraryIdRoute
   AuthenticatedQuizIdRoute: typeof AuthenticatedQuizIdRoute
-  AuthenticatedSchoolIdRoute: typeof AuthenticatedSchoolIdRoute
+  AuthenticatedSchoolIdRoute: typeof AuthenticatedSchoolIdRouteWithChildren
   AuthenticatedCoursesIndexRoute: typeof AuthenticatedCoursesIndexRoute
   AuthenticatedFlashcardsIndexRoute: typeof AuthenticatedFlashcardsIndexRoute
   AuthenticatedLibraryIndexRoute: typeof AuthenticatedLibraryIndexRoute
@@ -795,7 +829,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFlashcardsIdRoute: AuthenticatedFlashcardsIdRoute,
   AuthenticatedLibraryIdRoute: AuthenticatedLibraryIdRoute,
   AuthenticatedQuizIdRoute: AuthenticatedQuizIdRoute,
-  AuthenticatedSchoolIdRoute: AuthenticatedSchoolIdRoute,
+  AuthenticatedSchoolIdRoute: AuthenticatedSchoolIdRouteWithChildren,
   AuthenticatedCoursesIndexRoute: AuthenticatedCoursesIndexRoute,
   AuthenticatedFlashcardsIndexRoute: AuthenticatedFlashcardsIndexRoute,
   AuthenticatedLibraryIndexRoute: AuthenticatedLibraryIndexRoute,
