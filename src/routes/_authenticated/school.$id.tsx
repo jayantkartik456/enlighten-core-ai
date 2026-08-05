@@ -3,295 +3,552 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "motion/react";
-import { ArrowLeft, Users, ClipboardList, Copy, Plus, Loader2, Trash2, Calendar, BookOpen, GraduationCap } from "lucide-react";
+import {
+  ArrowLeft, Building2, Plus, Loader2, Users, BookOpen, Megaphone, BarChart3,
+  Layers, Trash2, Check, X, Sparkles, ArrowRight, Trophy,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { GRADES, STREAMS, gradeLabel, streamRequired, HOUSES } from "@/lib/curriculum";
+import { generateGradeCurriculum, randomCode, sb, notify } from "@/lib/lms";
 
 export const Route = createFileRoute("/_authenticated/school/$id")({
-  component: ClassroomDetail,
+  component: SchoolHub,
   head: () => ({
     meta: [
-      { title: "Classroom · EduNova AI" },
-      { name: "description", content: "Manage your classroom roster and assignments." },
-      { property: "og:title", content: "Classroom · EduNova AI" },
-      { property: "og:description", content: "Roster, assignments, and progress inside your EduNova classroom." },
+      { title: "School Dashboard · EduNova LMS" },
+      { name: "description", content: "Manage grades, subjects, classrooms, staff, announcements and analytics for your school." },
+      { property: "og:title", content: "School Dashboard · EduNova LMS" },
+      { property: "og:description", content: "Grades, subjects, chapters, classrooms and school-wide analytics in one place." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   errorComponent: ({ error }) => <div className="p-8 text-destructive">{error.message}</div>,
-  notFoundComponent: () => <div className="p-8">Classroom not found</div>,
+  notFoundComponent: () => <div className="p-8">School not found</div>,
 });
 
-type Classroom = {
-  id: string; owner_id: string; name: string; subject: string | null;
-  description: string | null; join_code: string; created_at: string;
-};
-type Member = { id: string; user_id: string; role: string; joined_at: string };
-type Assignment = {
-  id: string; title: string; description: string | null;
-  course_id: string | null; quiz_id: string | null;
-  due_at: string | null; created_at: string;
-};
-
-function ClassroomDetail() {
+function SchoolHub() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
-  const [showNew, setShowNew] = useState(false);
-  const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
-  const [courseId, setCourseId] = useState<string>("");
-  const [quizId, setQuizId] = useState<string>("");
-  const [dueAt, setDueAt] = useState("");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
 
-  const { data: cls, isLoading } = useQuery({
-    queryKey: ["classroom", id],
+  const { data: school, isLoading } = useQuery({
+    queryKey: ["school", id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("classrooms").select("*").eq("id", id).maybeSingle();
+      const { data, error } = await sb.from("schools").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
-      return data as Classroom | null;
+      return data;
     },
   });
 
   const { data: members } = useQuery({
-    queryKey: ["classroom-members", id],
+    queryKey: ["school-members", id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("classroom_members").select("*").eq("classroom_id", id).order("joined_at");
-      if (error) throw error;
-      return (data ?? []) as Member[];
-    },
-  });
-
-  const { data: memberProfiles } = useQuery({
-    queryKey: ["classroom-member-profiles", (members ?? []).map((m) => m.user_id).join(",")],
-    enabled: !!members && members.length > 0,
-    queryFn: async () => {
-      const ids = members!.map((m) => m.user_id);
-      const { data, error } = await supabase.from("profiles").select("id, display_name, avatar_url, xp").in("id", ids);
+      const { data, error } = await sb.from("school_members").select("*").eq("school_id", id).order("created_at");
       if (error) throw error;
       return data ?? [];
     },
   });
 
-  const { data: assignments } = useQuery({
-    queryKey: ["classroom-assignments", id],
+  const { data: profiles } = useQuery({
+    queryKey: ["school-member-profiles", (members ?? []).map((m: any) => m.user_id).join(",")],
+    enabled: !!members?.length,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("classroom_assignments").select("*").eq("classroom_id", id).order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as Assignment[];
-    },
-  });
-
-  const { data: courses } = useQuery({
-    queryKey: ["all-courses-picker"],
-    queryFn: async () => {
-      const { data } = await supabase.from("courses").select("id, title").order("title").limit(100);
+      const { data } = await supabase.from("profiles")
+        .select("id, display_name, avatar_url, xp").in("id", members!.map((m: any) => m.user_id));
       return data ?? [];
     },
   });
 
-  const { data: quizzes } = useQuery({
-    queryKey: ["all-quizzes-picker"],
+  const { data: grades } = useQuery({
+    queryKey: ["school-grades", id],
     queryFn: async () => {
-      const { data } = await supabase.from("quizzes").select("id, title").order("title").limit(100);
+      const { data, error } = await sb.from("school_grades").select("*").eq("school_id", id).order("grade_level");
+      if (error) throw error;
       return data ?? [];
     },
   });
 
-  const isOwner = !!cls && !!userId && cls.owner_id === userId;
-
-  async function copyCode() {
-    if (!cls) return;
-    await navigator.clipboard.writeText(cls.join_code);
-    toast.success("Code copied");
-  }
-
-  async function createAssignment() {
-    if (!userId || !cls || !title.trim()) return toast.error("Title required");
-    setBusy(true);
-    try {
-      const { error } = await (supabase as any).from("classroom_assignments").insert({
-        classroom_id: cls.id,
-        created_by: userId,
-        title: title.trim(),
-        description: desc.trim() || null,
-        course_id: courseId || null,
-        quiz_id: quizId || null,
-        due_at: dueAt ? new Date(dueAt).toISOString() : null,
-      });
+  const { data: subjects } = useQuery({
+    queryKey: ["school-subjects", id],
+    queryFn: async () => {
+      const { data, error } = await sb.from("subjects").select("*").eq("school_id", id).order("sort_order");
       if (error) throw error;
-      toast.success("Assignment created");
-      setTitle(""); setDesc(""); setCourseId(""); setQuizId(""); setDueAt(""); setShowNew(false);
-      qc.invalidateQueries({ queryKey: ["classroom-assignments", id] });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
-    } finally { setBusy(false); }
-  }
+      return data ?? [];
+    },
+  });
 
-  async function deleteAssignment(aid: string) {
-    if (!confirm("Delete this assignment?")) return;
-    const { error } = await (supabase as any).from("classroom_assignments").delete().eq("id", aid);
-    if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["classroom-assignments", id] });
-  }
+  const { data: classrooms } = useQuery({
+    queryKey: ["school-classrooms", id],
+    queryFn: async () => {
+      const { data, error } = await sb.from("classrooms").select("*").eq("school_id", id).order("created_at");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
-  async function leaveClass() {
-    if (!userId || !confirm("Leave this class?")) return;
-    const { error } = await (supabase as any).from("classroom_members").delete().eq("classroom_id", id).eq("user_id", userId);
-    if (error) return toast.error(error.message);
-    toast.success("Left class");
-    navigate({ to: "/school" });
-  }
+  const { data: announcements } = useQuery({
+    queryKey: ["school-announcements", id],
+    queryFn: async () => {
+      const { data, error } = await sb.from("announcements").select("*")
+        .eq("school_id", id).order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
-  if (isLoading) {
-    return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
-  }
-  if (!cls) return <div className="p-8">Classroom not found</div>;
+  const myRole = (members ?? []).find((m: any) => m.user_id === userId)?.role;
+  const isAdmin = !!school && (school.owner_id === userId || myRole === "admin");
+  const isStaff = isAdmin || myRole === "teacher";
+
+  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (!school) return <div className="p-8">School not found</div>;
+
+  const profileOf = (uid: string) => (profiles ?? []).find((p: any) => p.id === uid) as any;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <Link to="/school" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary mb-4">
-        <ArrowLeft className="h-4 w-4" /> Back to classrooms
+        <ArrowLeft className="h-4 w-4" /> All schools
       </Link>
 
-      <motion.header
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-3xl p-8 mb-6 relative overflow-hidden"
-      >
+      <motion.header initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        className="glass rounded-3xl p-8 mb-6 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium mb-3">
-              <GraduationCap className="h-3.5 w-3.5" /> {isOwner ? "You are the teacher" : "Student"}
+        <div className="relative flex flex-col md:flex-row md:items-center gap-5">
+          {school.logo_url ? (
+            <img src={school.logo_url} alt={`${school.name} logo`} className="h-20 w-20 rounded-2xl object-cover border" loading="lazy" />
+          ) : (
+            <div className="h-20 w-20 rounded-2xl bg-primary/10 text-primary grid place-items-center"><Building2 className="h-9 w-9" /></div>
+          )}
+          <div className="flex-1">
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium mb-2">
+              {school.board} · {school.academic_year} · {isAdmin ? "Admin" : myRole ?? "member"}
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{cls.name}</h1>
-            {cls.subject && <p className="text-muted-foreground mt-1">{cls.subject}</p>}
-            {cls.description && <p className="text-sm text-muted-foreground/80 mt-3 max-w-2xl">{cls.description}</p>}
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{school.name}</h1>
+            <p className="text-muted-foreground mt-1">
+              {[school.city, school.state, school.country].filter(Boolean).join(", ") || "Location not set"}
+            </p>
+            {school.motto && <p className="text-sm italic text-muted-foreground/80 mt-2">“{school.motto}”</p>}
           </div>
-          <div className="flex flex-col items-start md:items-end gap-2">
-            <button onClick={copyCode} className="inline-flex items-center gap-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary px-4 py-2 transition-colors">
-              <Copy className="h-4 w-4" />
-              <span className="font-mono text-lg tracking-widest">{cls.join_code}</span>
-            </button>
-            <span className="text-xs text-muted-foreground">Share this code for students to join</span>
-            {!isOwner && <Button variant="outline" size="sm" onClick={leaveClass}>Leave class</Button>}
+          <div className="grid grid-cols-3 gap-4 text-center">
+            <Stat label="Grades" value={grades?.length ?? 0} />
+            <Stat label="Subjects" value={subjects?.length ?? 0} />
+            <Stat label="Members" value={members?.length ?? 0} />
           </div>
         </div>
       </motion.header>
 
-      <Tabs defaultValue="assignments">
-        <TabsList>
-          <TabsTrigger value="assignments"><ClipboardList className="h-4 w-4 mr-1.5" />Assignments</TabsTrigger>
-          <TabsTrigger value="roster"><Users className="h-4 w-4 mr-1.5" />Roster ({members?.length ?? 0})</TabsTrigger>
+      <Tabs defaultValue="curriculum">
+        <TabsList className="flex-wrap h-auto">
+          <TabsTrigger value="curriculum"><Layers className="h-4 w-4 mr-1.5" />Curriculum</TabsTrigger>
+          <TabsTrigger value="classes"><BookOpen className="h-4 w-4 mr-1.5" />Classrooms</TabsTrigger>
+          <TabsTrigger value="people"><Users className="h-4 w-4 mr-1.5" />People</TabsTrigger>
+          <TabsTrigger value="news"><Megaphone className="h-4 w-4 mr-1.5" />Announcements</TabsTrigger>
+          <TabsTrigger value="analytics"><BarChart3 className="h-4 w-4 mr-1.5" />Analytics</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="assignments" className="mt-6 space-y-4">
-          {isOwner && (
-            <div>
-              {!showNew ? (
-                <Button onClick={() => setShowNew(true)}><Plus className="h-4 w-4 mr-1.5" />New assignment</Button>
-              ) : (
-                <div className="glass rounded-2xl p-6 space-y-3">
-                  <h3 className="font-semibold">New Assignment</h3>
-                  <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-                  <Textarea placeholder="Instructions (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} />
-                  <div className="grid md:grid-cols-3 gap-3">
-                    <select className="rounded-md border bg-background px-3 py-2 text-sm" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
-                      <option value="">Link a course (optional)</option>
-                      {(courses ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                    </select>
-                    <select className="rounded-md border bg-background px-3 py-2 text-sm" value={quizId} onChange={(e) => setQuizId(e.target.value)}>
-                      <option value="">Link a quiz (optional)</option>
-                      {(quizzes ?? []).map((q: any) => <option key={q.id} value={q.id}>{q.title}</option>)}
-                    </select>
-                    <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
-                    <Button onClick={createAssignment} disabled={busy}>
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create"}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+        {/* CURRICULUM */}
+        <TabsContent value="curriculum" className="mt-6 space-y-6">
+          {isAdmin && <AddGrade schoolId={id} board={school.board} existing={(grades ?? []).map((g: any) => `${g.grade_level}-${g.stream ?? ""}`)}
+            onDone={() => { qc.invalidateQueries({ queryKey: ["school-grades", id] }); qc.invalidateQueries({ queryKey: ["school-subjects", id] }); }} />}
 
-          {(!assignments || assignments.length === 0) ? (
-            <div className="glass rounded-2xl p-12 text-center text-muted-foreground">
-              No assignments yet.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {assignments.map((a) => (
-                <div key={a.id} className="glass rounded-2xl p-5 flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-lg">{a.title}</h3>
-                    {a.description && <p className="text-sm text-muted-foreground mt-1">{a.description}</p>}
-                    <div className="flex flex-wrap gap-2 mt-3 text-xs">
-                      {a.due_at && (
-                        <span className="inline-flex items-center gap-1 bg-muted rounded-full px-2.5 py-1">
-                          <Calendar className="h-3 w-3" /> Due {new Date(a.due_at).toLocaleString()}
-                        </span>
-                      )}
-                      {a.course_id && (
-                        <Link to="/courses/$slug" params={{ slug: a.course_id }} className="inline-flex items-center gap-1 bg-primary/10 text-primary rounded-full px-2.5 py-1 hover:bg-primary/20">
-                          <BookOpen className="h-3 w-3" /> Open course
-                        </Link>
-                      )}
-                      {a.quiz_id && (
-                        <Link to="/quiz/$id" params={{ id: a.quiz_id }} className="inline-flex items-center gap-1 bg-primary/10 text-primary rounded-full px-2.5 py-1 hover:bg-primary/20">
-                          <ClipboardList className="h-3 w-3" /> Take quiz
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                  {isOwner && (
-                    <button onClick={() => deleteAssignment(a.id)} className="text-muted-foreground hover:text-destructive p-1">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
+          {!grades?.length ? (
+            <div className="glass rounded-2xl p-12 text-center text-muted-foreground">No grades yet.</div>
+          ) : grades.map((g: any) => {
+            const subs = (subjects ?? []).filter((s: any) => s.grade_id === g.id);
+            return (
+              <div key={g.id} className="glass rounded-2xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-lg">{gradeLabel(g.grade_level, g.stream)}</h3>
+                  <span className="text-xs text-muted-foreground">{subs.length} subjects</span>
                 </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {subs.map((s: any) => (
+                    <Link key={s.id} to="/school/$id/subject/$subjectId" params={{ id, subjectId: s.id }}
+                      className="rounded-xl border p-4 hover:border-primary/50 hover:bg-primary/5 transition-colors group">
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl">{s.emoji ?? "📘"}</span>
+                        <ArrowRight className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                      <div className="font-medium mt-2">{s.name}</div>
+                      {s.is_custom && <span className="text-[10px] text-primary">custom</span>}
+                    </Link>
+                  ))}
+                  {isAdmin && <AddSubject schoolId={id} gradeId={g.id} count={subs.length}
+                    onDone={() => qc.invalidateQueries({ queryKey: ["school-subjects", id] })} />}
+                </div>
+              </div>
+            );
+          })}
+        </TabsContent>
+
+        {/* CLASSROOMS */}
+        <TabsContent value="classes" className="mt-6 space-y-4">
+          {isStaff && userId && (
+            <CreateClassroom schoolId={id} userId={userId} grades={grades ?? []} subjects={subjects ?? []}
+              onDone={(cid) => { qc.invalidateQueries({ queryKey: ["school-classrooms", id] }); navigate({ to: "/class/$id", params: { id: cid } }); }} />
+          )}
+          {!classrooms?.length ? (
+            <div className="glass rounded-2xl p-12 text-center text-muted-foreground">No classrooms yet.</div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {classrooms.map((c: any) => (
+                <Link key={c.id} to="/class/$id" params={{ id: c.id }} className="glass rounded-2xl p-5 hover:shadow-lg transition-all group">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-mono text-xs bg-muted px-2 py-1 rounded">{c.join_code}</span>
+                    {c.house && <span className="text-xs inline-flex items-center gap-1 text-primary"><Trophy className="h-3 w-3" />{c.house}</span>}
+                  </div>
+                  <h3 className="font-semibold group-hover:text-primary transition-colors">{c.name}</h3>
+                  <p className="text-sm text-muted-foreground">{[c.subject, c.section && `Section ${c.section}`].filter(Boolean).join(" · ")}</p>
+                </Link>
               ))}
             </div>
           )}
         </TabsContent>
 
-        <TabsContent value="roster" className="mt-6">
+        {/* PEOPLE */}
+        <TabsContent value="people" className="mt-6">
           <div className="glass rounded-2xl divide-y">
-            {(members ?? []).map((m) => {
-              const p = (memberProfiles ?? []).find((x: any) => x.id === m.user_id) as any;
+            {(members ?? []).map((m: any) => {
+              const p = profileOf(m.user_id);
               return (
-                <div key={m.id} className="flex items-center justify-between p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold">
+                <div key={m.id} className="flex items-center justify-between p-4 gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary grid place-items-center font-semibold">
                       {(p?.display_name ?? "?").charAt(0).toUpperCase()}
                     </div>
-                    <div>
-                      <div className="font-medium">{p?.display_name ?? "Learner"}</div>
-                      <div className="text-xs text-muted-foreground capitalize">{m.role}</div>
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{p?.display_name ?? "Member"}</div>
+                      <div className="text-xs text-muted-foreground capitalize">{m.role}{m.approved ? "" : " · pending"}</div>
                     </div>
                   </div>
-                  <div className="text-sm text-muted-foreground">{p?.xp ?? 0} XP</div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">{p?.xp ?? 0} XP</span>
+                    {isAdmin && (
+                      <>
+                        <select value={m.role} className="rounded-md border bg-background px-2 py-1 text-xs"
+                          onChange={async (e) => {
+                            const { error } = await sb.from("school_members").update({ role: e.target.value }).eq("id", m.id);
+                            if (error) return toast.error(error.message);
+                            qc.invalidateQueries({ queryKey: ["school-members", id] });
+                          }}>
+                          {["admin", "teacher", "student", "parent"].map((r) => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                        {!m.approved && (
+                          <button title="Approve" onClick={async () => {
+                            await sb.from("school_members").update({ approved: true }).eq("id", m.id);
+                            qc.invalidateQueries({ queryKey: ["school-members", id] });
+                          }} className="text-primary p-1"><Check className="h-4 w-4" /></button>
+                        )}
+                        {m.user_id !== school.owner_id && (
+                          <button title="Remove" onClick={async () => {
+                            if (!confirm("Remove this member?")) return;
+                            await sb.from("school_members").delete().eq("id", m.id);
+                            qc.invalidateQueries({ queryKey: ["school-members", id] });
+                          }} className="text-muted-foreground hover:text-destructive p-1"><X className="h-4 w-4" /></button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
         </TabsContent>
+
+        {/* ANNOUNCEMENTS */}
+        <TabsContent value="news" className="mt-6 space-y-4">
+          {isStaff && userId && (
+            <AnnouncementForm onSubmit={async (title, body) => {
+              const { error } = await sb.from("announcements").insert({ school_id: id, author_id: userId, title, body });
+              if (error) { toast.error(error.message); return; }
+              await notify((members ?? []).map((m: any) => m.user_id).filter((u: string) => u !== userId), title, body);
+              toast.success("Announcement posted");
+              qc.invalidateQueries({ queryKey: ["school-announcements", id] });
+            }} />
+          )}
+          {!announcements?.length ? (
+            <div className="glass rounded-2xl p-12 text-center text-muted-foreground">Nothing announced yet.</div>
+          ) : announcements.map((a: any) => (
+            <div key={a.id} className="glass rounded-2xl p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">{a.title}</h3>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-1">{a.body}</p>
+                </div>
+                {(isAdmin || a.author_id === userId) && (
+                  <button onClick={async () => {
+                    await sb.from("announcements").delete().eq("id", a.id);
+                    qc.invalidateQueries({ queryKey: ["school-announcements", id] });
+                  }} className="text-muted-foreground hover:text-destructive p-1"><Trash2 className="h-4 w-4" /></button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-3">{new Date(a.created_at).toLocaleString()}</p>
+            </div>
+          ))}
+        </TabsContent>
+
+        {/* ANALYTICS */}
+        <TabsContent value="analytics" className="mt-6">
+          <SchoolAnalytics schoolId={id} classrooms={classrooms ?? []} members={members ?? []} profiles={profiles ?? []} />
+        </TabsContent>
       </Tabs>
     </main>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl bg-muted/50 px-4 py-3">
+      <div className="text-2xl font-bold text-primary">{value}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function AddGrade({ schoolId, board, existing, onDone }: {
+  schoolId: string; board: string; existing: string[]; onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [grade, setGrade] = useState(9);
+  const [stream, setStream] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function add() {
+    if (existing.includes(`${grade}-${stream ?? ""}`)) return toast.error("That grade already exists");
+    setBusy(true);
+    try {
+      await generateGradeCurriculum({ schoolId, board, grade, stream });
+      toast.success(`${gradeLabel(grade, stream)} added with subjects & chapters`);
+      setOpen(false);
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  if (!open) return <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1.5" />Add grade</Button>;
+
+  return (
+    <div className="glass rounded-2xl p-6 space-y-4">
+      <h3 className="font-semibold">Add a grade</h3>
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {GRADES.map((g) => (
+          <button key={g} onClick={() => { setGrade(g); if (!streamRequired(g)) setStream(null); }}
+            className={`rounded-xl border py-2 text-sm ${grade === g ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted/50"}`}>
+            {g}
+          </button>
+        ))}
+      </div>
+      {streamRequired(grade) && (
+        <div className="grid sm:grid-cols-2 gap-2">
+          {STREAMS.map((s) => (
+            <button key={s.code} onClick={() => setStream(s.code)}
+              className={`text-left rounded-xl border p-3 text-sm ${stream === s.code ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button onClick={add} disabled={busy || (streamRequired(grade) && !stream)}>
+          {busy ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Generating…</> : "Add & generate"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AddSubject({ schoolId, gradeId, count, onDone }: { schoolId: string; gradeId: string; count: number; onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="rounded-xl border border-dashed p-4">
+      <p className="text-xs text-muted-foreground mb-2 inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />Custom subject</p>
+      <div className="flex gap-2">
+        <Input placeholder="e.g. Robotics" value={name} onChange={(e) => setName(e.target.value)} />
+        <Button size="icon" variant="outline" disabled={busy || !name.trim()} onClick={async () => {
+          setBusy(true);
+          const { error } = await sb.from("subjects").insert({
+            school_id: schoolId, grade_id: gradeId, name: name.trim(), emoji: "✨", is_custom: true, sort_order: count,
+          });
+          setBusy(false);
+          if (error) return toast.error(error.message);
+          setName(""); onDone();
+        }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}</Button>
+      </div>
+    </div>
+  );
+}
+
+function CreateClassroom({ schoolId, userId, grades, subjects, onDone }: {
+  schoolId: string; userId: string; grades: any[]; subjects: any[]; onDone: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [gradeId, setGradeId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [section, setSection] = useState("A");
+  const [house, setHouse] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+
+  const gradeSubjects = subjects.filter((s) => s.grade_id === gradeId);
+
+  async function create() {
+    const g = grades.find((x) => x.id === gradeId);
+    const s = subjects.find((x) => x.id === subjectId);
+    if (!g) return toast.error("Pick a grade");
+    setBusy(true);
+    try {
+      const name = `${gradeLabel(g.grade_level, g.stream)}${section ? ` · ${section}` : ""}${s ? ` — ${s.name}` : ""}`;
+      const { data, error } = await sb.from("classrooms").insert({
+        owner_id: userId, school_id: schoolId, grade_id: gradeId, subject_id: subjectId || null,
+        name, subject: s?.name ?? null, section: section || null, house: house || null,
+        join_code: randomCode(),
+      }).select().single();
+      if (error) throw error;
+      toast.success("Classroom created");
+      setOpen(false);
+      onDone(data.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
+  if (!open) return <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1.5" />New classroom</Button>;
+
+  return (
+    <div className="glass rounded-2xl p-6 space-y-3">
+      <h3 className="font-semibold">New classroom</h3>
+      <div className="grid md:grid-cols-4 gap-3">
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={gradeId} onChange={(e) => { setGradeId(e.target.value); setSubjectId(""); }}>
+          <option value="">Select grade</option>
+          {grades.map((g) => <option key={g.id} value={g.id}>{gradeLabel(g.grade_level, g.stream)}</option>)}
+        </select>
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}>
+          <option value="">Subject (optional)</option>
+          {gradeSubjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+        <Input placeholder="Section" value={section} onChange={(e) => setSection(e.target.value)} />
+        <select className="rounded-md border bg-background px-3 py-2 text-sm" value={house} onChange={(e) => setHouse(e.target.value)}>
+          <option value="">House (optional)</option>
+          {HOUSES.map((h) => <option key={h} value={h}>{h}</option>)}
+        </select>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button onClick={create} disabled={busy || !gradeId}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create"}</Button>
+      </div>
+    </div>
+  );
+}
+
+function AnnouncementForm({ onSubmit }: { onSubmit: (title: string, body: string) => Promise<void> }) {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="glass rounded-2xl p-6 space-y-3">
+      <h3 className="font-semibold">Post an announcement</h3>
+      <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Textarea placeholder="Message to the whole school" rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+      <div className="flex justify-end">
+        <Button disabled={busy || !title.trim() || !body.trim()} onClick={async () => {
+          setBusy(true); await onSubmit(title.trim(), body.trim()); setBusy(false); setTitle(""); setBody("");
+        }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post"}</Button>
+      </div>
+    </div>
+  );
+}
+
+function SchoolAnalytics({ schoolId, classrooms, members, profiles }: {
+  schoolId: string; classrooms: any[]; members: any[]; profiles: any[];
+}) {
+  const classIds = classrooms.map((c) => c.id);
+
+  const { data } = useQuery({
+    queryKey: ["school-analytics", schoolId, classIds.join(",")],
+    enabled: classIds.length > 0,
+    queryFn: async () => {
+      const [att, hw, subs, cm] = await Promise.all([
+        sb.from("attendance").select("status, classroom_id").in("classroom_id", classIds),
+        sb.from("homework").select("id, classroom_id").in("classroom_id", classIds),
+        sb.from("homework_submissions").select("id, marks, homework_id"),
+        sb.from("classroom_members").select("user_id, house, class_xp, classroom_id").in("classroom_id", classIds),
+      ]);
+      return {
+        attendance: att.data ?? [], homework: hw.data ?? [],
+        submissions: subs.data ?? [], classMembers: cm.data ?? [],
+      };
+    },
+  });
+
+  const att = data?.attendance ?? [];
+  const present = att.filter((a: any) => a.status === "present").length;
+  const attRate = att.length ? Math.round((present / att.length) * 100) : 0;
+  const hwCount = data?.homework.length ?? 0;
+  const hwIds = new Set((data?.homework ?? []).map((h: any) => h.id));
+  const subs = (data?.submissions ?? []).filter((s: any) => hwIds.has(s.homework_id));
+  const graded = subs.filter((s: any) => s.marks != null);
+  const avgMarks = graded.length ? Math.round(graded.reduce((a: number, s: any) => a + Number(s.marks), 0) / graded.length) : 0;
+
+  const houses = HOUSES.map((h) => ({
+    house: h,
+    xp: (data?.classMembers ?? []).filter((m: any) => m.house === h).reduce((a: number, m: any) => a + (m.class_xp ?? 0), 0),
+  })).sort((a, b) => b.xp - a.xp);
+  const maxHouse = Math.max(1, ...houses.map((h) => h.xp));
+
+  const topStudents = [...(profiles ?? [])].sort((a: any, b: any) => (b.xp ?? 0) - (a.xp ?? 0)).slice(0, 8);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Stat label="Classrooms" value={classrooms.length} />
+        <Stat label="Attendance %" value={attRate} />
+        <Stat label="Homework set" value={hwCount} />
+        <Stat label="Avg marks" value={avgMarks} />
+      </div>
+
+      <div className="glass rounded-2xl p-6">
+        <h3 className="font-semibold mb-4 inline-flex items-center gap-2"><Trophy className="h-4 w-4 text-primary" />House points</h3>
+        <div className="space-y-3">
+          {houses.map((h) => (
+            <div key={h.house}>
+              <div className="flex justify-between text-sm mb-1"><span>{h.house}</span><span className="text-muted-foreground">{h.xp} XP</span></div>
+              <div className="h-2 rounded-full bg-muted overflow-hidden">
+                <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${(h.xp / maxHouse) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="glass rounded-2xl p-6">
+        <h3 className="font-semibold mb-4">Top learners</h3>
+        <div className="divide-y">
+          {topStudents.map((p: any, i: number) => (
+            <div key={p.id} className="flex items-center justify-between py-2.5">
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-muted-foreground w-5">{i + 1}</span>
+                <span className="font-medium">{p.display_name ?? "Learner"}</span>
+              </div>
+              <span className="text-sm text-muted-foreground">{p.xp ?? 0} XP</span>
+            </div>
+          ))}
+          {!topStudents.length && <p className="text-sm text-muted-foreground">No members yet.</p>}
+        </div>
+        <p className="text-xs text-muted-foreground mt-3">{members.length} members enrolled</p>
+      </div>
+    </div>
   );
 }
