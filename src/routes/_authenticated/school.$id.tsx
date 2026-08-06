@@ -89,6 +89,19 @@ function SchoolHub() {
     },
   });
 
+  const { data: chapterStats } = useQuery({
+    queryKey: ["school-chapter-counts", id],
+    queryFn: async () => {
+      const { data, error } = await sb.from("chapters").select("subject_id").eq("school_id", id);
+      if (error) throw error;
+      const counts: Record<string, number> = {};
+      for (const row of data ?? []) counts[row.subject_id] = (counts[row.subject_id] ?? 0) + 1;
+      return counts;
+    },
+  });
+
+
+
   const { data: classrooms } = useQuery({
     queryKey: ["school-classrooms", id],
     queryFn: async () => {
