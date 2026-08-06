@@ -4,9 +4,11 @@ import { chaptersFor, subjectsFor, type SubjectSeed } from "./curriculum";
 /** Untyped table access for the LMS tables (generated types lag migrations). */
 export const sb = supabase as unknown as {
   from: (t: string) => any;
+  rpc: (fn: string, args?: Record<string, unknown>) => any;
   storage: typeof supabase.storage;
   auth: typeof supabase.auth;
 };
+
 
 export async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
