@@ -5,6 +5,8 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Loader2 } from "lucide-react";
 import { GameSync } from "@/components/GameSync";
+import { NotificationCenter } from "@/components/NotificationCenter";
+
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
