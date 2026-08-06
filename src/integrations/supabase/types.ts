@@ -1111,6 +1111,107 @@ export type Database = {
           },
         ]
       }
+      house_challenges: {
+        Row: {
+          code: string
+          coin_reward: number
+          created_at: string
+          description: string | null
+          id: string
+          metric: string
+          school_id: string
+          target: number
+          title: string
+          week_start: string
+          xp_reward: number
+        }
+        Insert: {
+          code: string
+          coin_reward?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          metric: string
+          school_id: string
+          target?: number
+          title: string
+          week_start: string
+          xp_reward?: number
+        }
+        Update: {
+          code?: string
+          coin_reward?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          metric?: string
+          school_id?: string
+          target?: number
+          title?: string
+          week_start?: string
+          xp_reward?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "house_challenges_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      house_points: {
+        Row: {
+          classroom_id: string | null
+          created_at: string
+          house: string
+          id: string
+          points: number
+          reason: string
+          ref: string | null
+          school_id: string
+          user_id: string | null
+        }
+        Insert: {
+          classroom_id?: string | null
+          created_at?: string
+          house: string
+          id?: string
+          points?: number
+          reason: string
+          ref?: string | null
+          school_id: string
+          user_id?: string | null
+        }
+        Update: {
+          classroom_id?: string | null
+          created_at?: string
+          house?: string
+          id?: string
+          points?: number
+          reason?: string
+          ref?: string | null
+          school_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "house_points_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "house_points_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_bookmarks: {
         Row: {
           created_at: string
@@ -1505,6 +1606,36 @@ export type Database = {
         }
         Relationships: []
       }
+      push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          token: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       quiz_attempts: {
         Row: {
           answers: Json | null
@@ -1762,6 +1893,66 @@ export type Database = {
           xp?: number
         }
         Relationships: []
+      }
+      school_achievements: {
+        Row: {
+          classroom_id: string | null
+          created_at: string
+          detail: string | null
+          emoji: string
+          house: string | null
+          id: string
+          kind: string
+          ref: string | null
+          school_id: string
+          title: string
+          user_id: string | null
+          xp: number
+        }
+        Insert: {
+          classroom_id?: string | null
+          created_at?: string
+          detail?: string | null
+          emoji?: string
+          house?: string | null
+          id?: string
+          kind: string
+          ref?: string | null
+          school_id: string
+          title: string
+          user_id?: string | null
+          xp?: number
+        }
+        Update: {
+          classroom_id?: string | null
+          created_at?: string
+          detail?: string | null
+          emoji?: string
+          house?: string | null
+          id?: string
+          kind?: string
+          ref?: string | null
+          school_id?: string
+          title?: string
+          user_id?: string | null
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_achievements_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_achievements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       school_grades: {
         Row: {
@@ -2365,6 +2556,38 @@ export type Database = {
       }
     }
     Functions: {
+      audience_for_student: { Args: { _student_id: string }; Returns: string[] }
+      ensure_house_challenges: {
+        Args: { _school_id: string }
+        Returns: {
+          code: string
+          coin_reward: number
+          created_at: string
+          description: string | null
+          id: string
+          metric: string
+          school_id: string
+          target: number
+          title: string
+          week_start: string
+          xp_reward: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "house_challenges"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_house_standings: {
+        Args: { _school_id: string; _week_start?: string }
+        Returns: {
+          house: string
+          members: number
+          points: number
+          week_points: number
+        }[]
+      }
       get_leaderboard: {
         Args: { _limit?: number; _quiz_id?: string }
         Returns: {
@@ -2377,9 +2600,30 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_school_leaderboard: {
+        Args: { _limit?: number; _school_id: string }
+        Returns: {
+          avatar_url: string
+          class_xp: number
+          classrooms: number
+          display_name: string
+          house: string
+          streak: number
+          total_xp: number
+          user_id: string
+        }[]
+      }
       has_school_role: {
         Args: { _role: string; _school_id: string; _user_id: string }
         Returns: boolean
+      }
+      house_challenge_progress: {
+        Args: { _school_id: string; _week_start?: string }
+        Returns: {
+          code: string
+          house: string
+          progress: number
+        }[]
       }
       is_classroom_member: {
         Args: { _classroom_id: string; _user_id: string }
@@ -2400,6 +2644,15 @@ export type Database = {
       is_school_member: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
+      }
+      push_notify: {
+        Args: {
+          _body: string
+          _link: string
+          _title: string
+          _user_ids: string[]
+        }
+        Returns: undefined
       }
       submit_quiz_attempt: {
         Args: {
