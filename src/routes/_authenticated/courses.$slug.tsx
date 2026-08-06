@@ -302,7 +302,7 @@ function CourseDetail() {
                 <GraduationCap className="h-4 w-4" /> EduNova AI Faculty
               </div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur">
-                <Users className="h-4 w-4" /> 12,438 enrolled
+                <Users className="h-4 w-4" /> Self-paced
               </div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur">
                 <ListChecks className="h-4 w-4" /> {lessons?.length ?? 0} lessons
