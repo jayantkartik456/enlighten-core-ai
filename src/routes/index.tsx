@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Sparkles, Brain, Trophy, BookOpen, Zap, Bot, ArrowRight, Play, Star } from "lucide-react";
+import { Sparkles, Brain, Trophy, BookOpen, Zap, Bot, ArrowRight, Play } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import heroBg from "@/assets/hero-bg.jpg";
@@ -34,10 +34,10 @@ const stats = [
   { value: "∞",   label: "Curiosity" },
 ];
 
-const testimonials = [
-  { name: "Priya S.", role: "CS Student", text: "The AI Tutor explains things three ways until I get it. I actually enjoy studying now." },
-  { name: "Marcus T.", role: "Career Switcher", text: "Finished the Python track in two weeks. The gamification is dangerously addictive." },
-  { name: "Aiko N.", role: "Data Scientist", text: "Best learning UI I've used. It doesn't feel like an ed-tech app — it feels like a game." },
+const included = [
+  { title: "Streaming AI tutor", text: "Ask anything and get an answer as it is written, with code and worked examples." },
+  { title: "Full school LMS", text: "Grades, subjects, chapters, attendance, homework, exams, houses and a parent portal." },
+  { title: "Study tools that save", text: "Flashcards with spaced repetition, mind maps, notebook, whiteboard and revision notes." },
 ];
 
 function Landing() {
@@ -91,19 +91,6 @@ function Landing() {
                 </Link>
               </div>
 
-              <div className="flex items-center gap-6 pt-2">
-                <div className="flex -space-x-2">
-                  {["A","B","C","D"].map((c, i) => (
-                    <div key={c} className={`h-8 w-8 rounded-full border-2 border-background bg-gradient-to-br ${["from-nova to-magenta","from-cyber to-nova","from-magenta to-cyber","from-nova to-cyber"][i]}`} />
-                  ))}
-                </div>
-                <div className="text-sm">
-                  <div className="flex items-center gap-1">
-                    {[...Array(5)].map((_,i)=><Star key={i} className="h-3.5 w-3.5 fill-nova text-nova" />)}
-                  </div>
-                  <div className="text-muted-foreground">Loved by early learners</div>
-                </div>
-              </div>
             </motion.div>
 
             <motion.div
@@ -230,19 +217,13 @@ function Landing() {
       {/* TESTIMONIALS */}
       <section className="mx-auto max-w-7xl px-6 py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-display text-4xl font-bold md:text-5xl">Loved by learners</h2>
+          <h2 className="font-display text-4xl font-bold md:text-5xl">What's included</h2>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {testimonials.map((t) => (
-            <div key={t.name} className="glass shadow-card rounded-2xl p-6">
-              <div className="mb-2 flex gap-1">
-                {[...Array(5)].map((_,i)=><Star key={i} className="h-4 w-4 fill-nova text-nova" />)}
-              </div>
-              <p className="text-sm text-foreground/90">"{t.text}"</p>
-              <div className="mt-4 text-sm">
-                <div className="font-semibold">{t.name}</div>
-                <div className="text-muted-foreground">{t.role}</div>
-              </div>
+          {included.map((t) => (
+            <div key={t.title} className="glass shadow-card rounded-2xl p-6">
+              <div className="font-semibold">{t.title}</div>
+              <p className="mt-2 text-sm text-muted-foreground">{t.text}</p>
             </div>
           ))}
         </div>

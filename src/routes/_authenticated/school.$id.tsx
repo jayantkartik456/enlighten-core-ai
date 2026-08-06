@@ -14,6 +14,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { GRADES, STREAMS, gradeLabel, streamRequired, HOUSES } from "@/lib/curriculum";
 import { generateGradeCurriculum, randomCode, sb, notify } from "@/lib/lms";
+import { HouseArena } from "@/components/HouseArena";
+
 
 export const Route = createFileRoute("/_authenticated/school/$id")({
   component: SchoolHub,
@@ -87,6 +89,19 @@ function SchoolHub() {
     },
   });
 
+  const { data: chapterStats } = useQuery({
+    queryKey: ["school-chapter-counts", id],
+    queryFn: async () => {
+      const { data, error } = await sb.from("chapters").select("subject_id").eq("school_id", id);
+      if (error) throw error;
+      const counts: Record<string, number> = {};
+      for (const row of data ?? []) counts[row.subject_id] = (counts[row.subject_id] ?? 0) + 1;
+      return counts;
+    },
+  });
+
+
+
   const { data: classrooms } = useQuery({
     queryKey: ["school-classrooms", id],
     queryFn: async () => {
@@ -152,10 +167,17 @@ function SchoolHub() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="curriculum"><Layers className="h-4 w-4 mr-1.5" />Curriculum</TabsTrigger>
           <TabsTrigger value="classes"><BookOpen className="h-4 w-4 mr-1.5" />Classrooms</TabsTrigger>
+          <TabsTrigger value="houses"><Trophy className="h-4 w-4 mr-1.5" />Houses</TabsTrigger>
           <TabsTrigger value="people"><Users className="h-4 w-4 mr-1.5" />People</TabsTrigger>
           <TabsTrigger value="news"><Megaphone className="h-4 w-4 mr-1.5" />Announcements</TabsTrigger>
           <TabsTrigger value="analytics"><BarChart3 className="h-4 w-4 mr-1.5" />Analytics</TabsTrigger>
         </TabsList>
+
+        {/* HOUSES */}
+        <TabsContent value="houses" className="mt-6">
+          <HouseArena schoolId={id} isStaff={isStaff} />
+        </TabsContent>
+
 
         {/* CURRICULUM */}
         <TabsContent value="curriculum" className="mt-6 space-y-6">
@@ -181,8 +203,16 @@ function SchoolHub() {
                         <ArrowRight className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                       <div className="font-medium mt-2">{s.name}</div>
-                      {s.is_custom && <span className="text-[10px] text-primary">custom</span>}
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+                        <span>{chapterStats?.[s.id] ?? 0} chapters</span>
+                        {s.book_url && <span>· textbook</span>}
+                        {s.is_custom && <span className="text-primary">· custom</span>}
+                      </div>
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                        Open subject <ArrowRight className="h-3 w-3" />
+                      </span>
                     </Link>
+
                   ))}
                   {isAdmin && <AddSubject schoolId={id} gradeId={g.id} count={subs.length}
                     onDone={() => qc.invalidateQueries({ queryKey: ["school-subjects", id] })} />}
