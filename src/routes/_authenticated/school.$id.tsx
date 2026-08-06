@@ -14,6 +14,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { GRADES, STREAMS, gradeLabel, streamRequired, HOUSES } from "@/lib/curriculum";
 import { generateGradeCurriculum, randomCode, sb, notify } from "@/lib/lms";
+import { HouseArena } from "@/components/HouseArena";
+
 
 export const Route = createFileRoute("/_authenticated/school/$id")({
   component: SchoolHub,
