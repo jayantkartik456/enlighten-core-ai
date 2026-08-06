@@ -44,7 +44,11 @@ function AuthenticatedLayout() {
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/50 bg-background/70 px-4 backdrop-blur-xl">
             <SidebarTrigger className="rounded-lg" />
             <div className="text-sm font-medium text-muted-foreground">EduNova AI</div>
+            <div className="ml-auto">
+              <NotificationCenter />
+            </div>
           </header>
+
           <GameSync />
           <Outlet />
         </SidebarInset>
