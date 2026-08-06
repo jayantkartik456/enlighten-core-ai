@@ -203,8 +203,16 @@ function SchoolHub() {
                         <ArrowRight className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                       <div className="font-medium mt-2">{s.name}</div>
-                      {s.is_custom && <span className="text-[10px] text-primary">custom</span>}
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+                        <span>{chapterStats?.[s.id] ?? 0} chapters</span>
+                        {s.book_url && <span>· textbook</span>}
+                        {s.is_custom && <span className="text-primary">· custom</span>}
+                      </div>
+                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                        Open subject <ArrowRight className="h-3 w-3" />
+                      </span>
                     </Link>
+
                   ))}
                   {isAdmin && <AddSubject schoolId={id} gradeId={g.id} count={subs.length}
                     onDone={() => qc.invalidateQueries({ queryKey: ["school-subjects", id] })} />}
