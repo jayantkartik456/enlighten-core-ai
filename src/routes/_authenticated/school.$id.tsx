@@ -152,10 +152,17 @@ function SchoolHub() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="curriculum"><Layers className="h-4 w-4 mr-1.5" />Curriculum</TabsTrigger>
           <TabsTrigger value="classes"><BookOpen className="h-4 w-4 mr-1.5" />Classrooms</TabsTrigger>
+          <TabsTrigger value="houses"><Trophy className="h-4 w-4 mr-1.5" />Houses</TabsTrigger>
           <TabsTrigger value="people"><Users className="h-4 w-4 mr-1.5" />People</TabsTrigger>
           <TabsTrigger value="news"><Megaphone className="h-4 w-4 mr-1.5" />Announcements</TabsTrigger>
           <TabsTrigger value="analytics"><BarChart3 className="h-4 w-4 mr-1.5" />Analytics</TabsTrigger>
         </TabsList>
+
+        {/* HOUSES */}
+        <TabsContent value="houses" className="mt-6">
+          <HouseArena schoolId={id} isStaff={isStaff} />
+        </TabsContent>
+
 
         {/* CURRICULUM */}
         <TabsContent value="curriculum" className="mt-6 space-y-6">
