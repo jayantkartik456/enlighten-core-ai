@@ -576,6 +576,7 @@ export type Database = {
           color: string | null
           created_at: string
           created_by: string | null
+          deleted_at: string | null
           description: string
           duration_hours: number | null
           emoji: string | null
@@ -591,6 +592,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           description: string
           duration_hours?: number | null
           emoji?: string | null
@@ -606,6 +608,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           description?: string
           duration_hours?: number | null
           emoji?: string | null
