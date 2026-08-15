@@ -34,10 +34,18 @@ export function GameSync() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const theme = data?.loadout?.theme ?? "navy";
+  // Shop item codes look like "theme-midnight"; the CSS palettes are keyed on
+  // the bare name ([data-theme="midnight"]), so strip the prefix.
+  const theme = (data?.loadout?.theme ?? "navy").replace(/^theme-/, "");
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("edunova-theme", theme);
+    } catch {
+      /* storage unavailable */
+    }
   }, [theme]);
+
 
   return null;
 }
