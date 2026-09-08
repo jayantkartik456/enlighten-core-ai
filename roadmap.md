@@ -1,0 +1,6 @@
+- [ ] Add E-books navigation
+- [ ] Hide trashed custom courses and add delete action
+- [ ] Add Settings with restore and theme picker
+- [ ] Wire school subjects to NCERT book/chapter links
+- [ ] Verify school and classroom data states
+- [ ] Validate the completed flows
