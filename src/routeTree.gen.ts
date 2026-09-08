@@ -29,6 +29,7 @@ import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creato
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
 import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
@@ -148,6 +149,11 @@ const AuthenticatedWhiteboardRoute = AuthenticatedWhiteboardRouteImport.update({
 const AuthenticatedTwinRoute = AuthenticatedTwinRouteImport.update({
   id: '/twin',
   path: '/twin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedRewardsRoute = AuthenticatedRewardsRouteImport.update({
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/parent': typeof AuthenticatedParentRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -320,6 +327,7 @@ export interface FileRoutesByTo {
   '/parent': typeof AuthenticatedParentRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -364,6 +372,7 @@ export interface FileRoutesById {
   '/_authenticated/parent': typeof AuthenticatedParentRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/rewards': typeof AuthenticatedRewardsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/twin': typeof AuthenticatedTwinRoute
   '/_authenticated/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
@@ -408,6 +417,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/planner'
     | '/rewards'
+    | '/settings'
     | '/twin'
     | '/whiteboard'
     | '/api/ai-tutor'
@@ -450,6 +460,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/planner'
     | '/rewards'
+    | '/settings'
     | '/twin'
     | '/whiteboard'
     | '/api/ai-tutor'
@@ -493,6 +504,7 @@ export interface FileRouteTypes {
     | '/_authenticated/parent'
     | '/_authenticated/planner'
     | '/_authenticated/rewards'
+    | '/_authenticated/settings'
     | '/_authenticated/twin'
     | '/_authenticated/whiteboard'
     | '/api/ai-tutor'
@@ -685,6 +697,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTwinRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/rewards': {
       id: '/_authenticated/rewards'
       path: '/rewards'
@@ -860,6 +879,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedParentRoute: typeof AuthenticatedParentRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTwinRoute: typeof AuthenticatedTwinRoute
   AuthenticatedWhiteboardRoute: typeof AuthenticatedWhiteboardRoute
   AuthenticatedClassIdRoute: typeof AuthenticatedClassIdRoute
@@ -885,6 +905,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedParentRoute: AuthenticatedParentRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTwinRoute: AuthenticatedTwinRoute,
   AuthenticatedWhiteboardRoute: AuthenticatedWhiteboardRoute,
   AuthenticatedClassIdRoute: AuthenticatedClassIdRoute,
