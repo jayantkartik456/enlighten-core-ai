@@ -1581,6 +1581,11 @@ export type Database = {
           display_name: string | null
           id: string
           last_active_date: string | null
+          notify_announcements: boolean
+          notify_assignments: boolean
+          notify_attendance: boolean
+          notify_exams: boolean
+          notify_grading: boolean
           streak: number
           updated_at: string
           xp: number
@@ -1592,6 +1597,11 @@ export type Database = {
           display_name?: string | null
           id: string
           last_active_date?: string | null
+          notify_announcements?: boolean
+          notify_assignments?: boolean
+          notify_attendance?: boolean
+          notify_exams?: boolean
+          notify_grading?: boolean
           streak?: number
           updated_at?: string
           xp?: number
@@ -1603,6 +1613,11 @@ export type Database = {
           display_name?: string | null
           id?: string
           last_active_date?: string | null
+          notify_announcements?: boolean
+          notify_assignments?: boolean
+          notify_attendance?: boolean
+          notify_exams?: boolean
+          notify_grading?: boolean
           streak?: number
           updated_at?: string
           xp?: number
@@ -2560,6 +2575,10 @@ export type Database = {
     }
     Functions: {
       audience_for_student: { Args: { _student_id: string }; Returns: string[] }
+      delete_my_trashed_course: {
+        Args: { _course_id: string }
+        Returns: undefined
+      }
       ensure_house_challenges: {
         Args: { _school_id: string }
         Returns: {
@@ -2648,6 +2667,7 @@ export type Database = {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
+      purge_expired_courses: { Args: never; Returns: number }
       push_notify: {
         Args: {
           _body: string
