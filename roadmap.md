@@ -1,6 +1,6 @@
-- [ ] Add E-books navigation
-- [ ] Hide trashed custom courses and add delete action
-- [ ] Add Settings with restore and theme picker
-- [ ] Wire school subjects to NCERT book/chapter links
-- [ ] Verify school and classroom data states
-- [ ] Validate the completed flows
+- [ ] Fix authenticated dashboard crash with loading and specific errors
+- [ ] Make daily tasks and mystery boxes update from real activity
+- [ ] Add school subjects and e-books navigation
+- [ ] Replace fabricated curriculum chapters with verified or unavailable states
+- [ ] Finish custom-course delete, restore, permanent delete, and settings
+- [ ] Verify school, dashboard, rewards, courses, and settings flows
