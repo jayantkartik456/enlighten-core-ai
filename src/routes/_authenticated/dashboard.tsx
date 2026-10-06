@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,6 +56,7 @@ function greeting() {
 }
 
 function Dashboard() {
+  const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -272,15 +273,15 @@ function Dashboard() {
     quizStats === undefined || weekActivity === undefined
   ));
   const dashboardError = authError ?? [
-    profileQueryError("profile"),
-    profileQueryError("enrollments"),
-    profileQueryError("featured-courses"),
-    profileQueryError("quiz-stats"),
-    profileQueryError("week-activity"),
+    profileQueryError(["profile", userId]),
+    profileQueryError(["enrollments", userId]),
+    profileQueryError(["featured-courses"]),
+    profileQueryError(["quiz-stats", userId]),
+    profileQueryError(["week-activity", userId]),
   ].find(Boolean) ?? null;
-  function profileQueryError(key: string) {
-    const query = queryClient.getQueryState([key, userId]);
-    return query?.status === "error" ? (query.error instanceof Error ? query.error.message : `${key} request failed`) : null;
+  function profileQueryError(key: (string | null)[]) {
+    const query = queryClient.getQueryState(key);
+    return query?.status === "error" ? (query.error instanceof Error ? query.error.message : `${key[0]} request failed`) : null;
   }
 
   if (loading) return <main className="mx-auto grid min-h-[60vh] max-w-7xl place-items-center px-4"><div className="text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /><p className="mt-3 text-sm text-muted-foreground">Loading your learning dashboard…</p></div></main>;
