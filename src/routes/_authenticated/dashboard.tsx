@@ -59,9 +59,12 @@ function Dashboard() {
   const [userId, setUserId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (error) setAuthError(`Your account could not be verified: ${error.message}`);
       setUserId(data.user?.id ?? null);
       setDisplayName(
         (data.user?.user_metadata?.full_name as string) ||
@@ -69,6 +72,10 @@ function Dashboard() {
           "Learner",
       );
       setAvatarUrl((data.user?.user_metadata?.avatar_url as string) ?? null);
+      setAuthReady(true);
+    }).catch((error: unknown) => {
+      setAuthError(error instanceof Error ? `Your account could not be verified: ${error.message}` : "Your account could not be verified.");
+      setAuthReady(true);
     });
   }, []);
 
@@ -81,11 +88,12 @@ function Dashboard() {
     queryKey: ["profile", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", userId!)
+        .eq("id", userId ?? "")
         .maybeSingle();
+      if (error) throw new Error(`Profile could not be loaded: ${error.message}`);
       return data;
     },
   });
@@ -94,11 +102,13 @@ function Dashboard() {
     queryKey: ["enrollments", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("enrollments")
-        .select("*, courses(*)")
-        .eq("user_id", userId!)
+        .select("id, course_id, progress_percent, enrolled_at, courses!inner(id, slug, title, emoji, category, deleted_at)")
+        .eq("user_id", userId ?? "")
+        .is("courses.deleted_at", null)
         .order("enrolled_at", { ascending: false });
+      if (error) throw new Error(`Enrolled courses could not be loaded: ${error.message}`);
       return data ?? [];
     },
   });
@@ -106,11 +116,13 @@ function Dashboard() {
   const { data: featured } = useQuery({
     queryKey: ["featured-courses"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("courses")
         .select("*")
         .eq("is_featured", true)
+        .is("deleted_at", null)
         .order("sort_order");
+      if (error) throw new Error(`Featured courses could not be loaded: ${error.message}`);
       return data ?? [];
     },
   });
@@ -122,15 +134,17 @@ function Dashboard() {
     queryFn: async () => {
       if (!enrollments || enrollments.length === 0) return [];
       const courseIds = enrollments.map((e) => e.course_id);
-      const { data: lessons } = await supabase
+      const { data: lessons, error: lessonsError } = await supabase
         .from("lessons")
         .select("id, title, course_id, sort_order")
         .in("course_id", courseIds)
         .order("sort_order");
-      const { data: done } = await supabase
+      if (lessonsError) throw new Error(`Today's lessons could not be loaded: ${lessonsError.message}`);
+      const { data: done, error: doneError } = await supabase
         .from("lesson_progress")
         .select("lesson_id")
-        .eq("user_id", userId!);
+        .eq("user_id", userId ?? "");
+      if (doneError) throw new Error(`Lesson progress could not be loaded: ${doneError.message}`);
       const doneSet = new Set((done ?? []).map((d) => d.lesson_id));
       const byCourse = new Map<string, { id: string; title: string; course_id: string }>();
       for (const l of lessons ?? []) {
@@ -140,7 +154,8 @@ function Dashboard() {
       const courseMap = new Map(enrollments.map((e) => [e.course_id, e.courses]));
       return Array.from(byCourse.values())
         .slice(0, 4)
-        .map((l) => ({ ...l, course: courseMap.get(l.course_id) }));
+        .map((l) => ({ ...l, course: courseMap.get(l.course_id) }))
+        .filter((l) => l.course);
     },
   });
 
@@ -148,12 +163,13 @@ function Dashboard() {
     queryKey: ["recent-notes", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("lesson_notes")
         .select("id, content, updated_at, lesson_id, lessons(title, course_id, courses(slug, title))")
-        .eq("user_id", userId!)
+        .eq("user_id", userId ?? "")
         .order("updated_at", { ascending: false })
         .limit(4);
+      if (error) throw new Error(`Recent notes could not be loaded: ${error.message}`);
       return data ?? [];
     },
   });
@@ -172,12 +188,13 @@ function Dashboard() {
     queryKey: ["quiz-stats", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("quiz_attempts")
         .select("score, total, created_at")
-        .eq("user_id", userId!)
+        .eq("user_id", userId ?? "")
         .order("created_at", { ascending: false })
         .limit(20);
+      if (error) throw new Error(`Quiz results could not be loaded: ${error.message}`);
       return data ?? [];
     },
   });
@@ -224,14 +241,15 @@ function Dashboard() {
         supabase
           .from("lesson_progress")
           .select("completed_at")
-          .eq("user_id", userId!)
+          .eq("user_id", userId ?? "")
           .gte("completed_at", since.toISOString()),
         supabase
           .from("quiz_attempts")
           .select("created_at")
-          .eq("user_id", userId!)
+          .eq("user_id", userId ?? "")
           .gte("created_at", since.toISOString()),
       ]);
+      if (!lp && !qa) throw new Error("Learning activity could not be loaded from your account.");
       const buckets = Array(7).fill(0);
       const key = (d: string) => {
         const dt = new Date(d);
@@ -248,6 +266,26 @@ function Dashboard() {
   const today = new Date();
   const todayIdx = (today.getDay() + 6) % 7;
   const maxAct = Math.max(1, ...(weekActivity ?? [1]));
+
+  const loading = !authReady || (!!userId && (
+    profile === undefined || enrollments === undefined || featured === undefined ||
+    quizStats === undefined || weekActivity === undefined
+  ));
+  const dashboardError = authError ?? [
+    profileQueryError("profile"),
+    profileQueryError("enrollments"),
+    profileQueryError("featured-courses"),
+    profileQueryError("quiz-stats"),
+    profileQueryError("week-activity"),
+  ].find(Boolean) ?? null;
+  function profileQueryError(key: string) {
+    const query = queryClient.getQueryState([key, userId]);
+    return query?.status === "error" ? (query.error instanceof Error ? query.error.message : `${key} request failed`) : null;
+  }
+
+  if (loading) return <main className="mx-auto grid min-h-[60vh] max-w-7xl place-items-center px-4"><div className="text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /><p className="mt-3 text-sm text-muted-foreground">Loading your learning dashboard…</p></div></main>;
+  if (dashboardError) return <main className="mx-auto max-w-3xl px-4 py-16"><section role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6"><h1 className="font-display text-xl font-bold">Dashboard data could not be loaded</h1><p className="mt-2 text-sm text-muted-foreground">{dashboardError}</p><button onClick={() => window.location.reload()} className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Try again</button></section></main>;
+  if (!userId) return <main className="mx-auto max-w-3xl px-4 py-16"><section role="alert" className="rounded-xl border border-border p-6"><h1 className="font-display text-xl font-bold">No signed-in learner found</h1><p className="mt-2 text-sm text-muted-foreground">Sign in again to view your learning dashboard.</p></section></main>;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
