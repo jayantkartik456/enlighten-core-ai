@@ -1,0 +1,1 @@
+GRANT UPDATE (notify_assignments, notify_grading, notify_attendance, notify_exams, notify_announcements) ON public.profiles TO authenticated;
