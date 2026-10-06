@@ -268,63 +268,11 @@ const NCERT_CHAPTERS: Record<string, string[]> = {
   ],
 };
 
-const GENERIC_UNITS: Record<string, string[]> = {
-  English: [
-    "Reading Comprehension", "Prose — Short Stories", "Poetry Appreciation", "Grammar Essentials",
-    "Writing Skills: Letters & Notices", "Writing Skills: Essays", "Vocabulary Building",
-    "Speaking & Listening", "Drama & Dialogue", "Literature Review",
-  ],
-  Hindi: [
-    "गद्य खंड — कहानी", "गद्य खंड — निबंध", "काव्य खंड — कविता", "व्याकरण — संज्ञा और सर्वनाम",
-    "व्याकरण — क्रिया और काल", "अपठित गद्यांश", "पत्र लेखन", "निबंध लेखन", "मुहावरे और लोकोक्तियाँ",
-    "रचनात्मक लेखन",
-  ],
-  Sanskrit: [
-    "वर्णमाला और उच्चारण", "शब्दरूप", "धातुरूप", "सन्धि", "समास", "कारक और विभक्ति",
-    "अनुवाद अभ्यास", "श्लोक और सुभाषितानि", "गद्य पाठ", "व्याकरण पुनरावृत्ति",
-  ],
-  "Computer Science": [
-    "Computer Fundamentals", "Operating Systems Basics", "Word Processing & Spreadsheets",
-    "Introduction to Programming", "Loops & Conditions", "Functions & Modules",
-    "Data Representation", "Internet & Networking", "Cyber Safety", "Mini Project",
-  ],
-  "Computer Applications": [
-    "Number Systems", "Introduction to Programming", "Data Types & Operators", "Control Structures",
-    "Arrays & Strings", "Functions", "Databases Basics", "HTML & Web Pages",
-    "Cyber Ethics", "Project Work",
-  ],
-  "Social Science": [
-    "Sources of History", "Ancient Civilisations", "Medieval Period", "Modern World",
-    "Physical Geography: Landforms", "Climate & Vegetation", "Resources & Industries",
-    "Democracy & Government", "Rights & Duties", "Economics Basics",
-  ],
-  "Environmental Studies": [
-    "My Family & Friends", "Plants Around Us", "Animals Around Us", "Food We Eat",
-    "Water & Its Uses", "Shelter & Houses", "Travel & Transport", "Our Body",
-    "Weather & Seasons", "Keeping Clean",
-  ],
-  "General Knowledge": [
-    "World Geography", "Indian History Highlights", "Science & Inventions", "Sports & Games",
-    "Current Affairs", "Literature & Arts", "Space & Astronomy", "Environment & Wildlife",
-    "Logical Reasoning", "Quiz Practice",
-  ],
-};
-
-function fallbackChapters(subject: string): string[] {
-  for (const key of Object.keys(GENERIC_UNITS)) {
-    if (subject.toLowerCase().includes(key.toLowerCase())) return GENERIC_UNITS[key]!;
-  }
-  return Array.from({ length: 10 }, (_, i) => `${subject} — Unit ${i + 1}`);
-}
-
-/** Chapter titles for a subject in a grade. Real NCERT lists where available. */
+/** No static lists are shipped until they have been checked against the current official edition. */
 export function chaptersFor(grade: number, subject: string): string[] {
-  const direct = NCERT_CHAPTERS[`${grade}|${subject}`];
-  if (direct) return direct;
-  const stripped = subject.replace(/^(IGCSE|Cambridge)\s+/i, "").replace(/\s+Core$/i, "");
-  const alt = NCERT_CHAPTERS[`${grade}|${stripped}`];
-  if (alt) return alt;
-  return fallbackChapters(stripped);
+  void grade;
+  void subject;
+  return [];
 }
 
 export function gradeLabel(grade: number, stream?: string | null) {
