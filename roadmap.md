@@ -1,6 +1,6 @@
-- [ ] Fix authenticated dashboard crash with loading and specific errors
-- [ ] Make daily tasks and mystery boxes update from real activity
-- [ ] Add school subjects and e-books navigation
-- [ ] Replace fabricated curriculum chapters with verified or unavailable states
-- [ ] Finish custom-course delete, restore, permanent delete, and settings
-- [ ] Verify school, dashboard, rewards, courses, and settings flows
+- [x] Fix authenticated dashboard crash with loading and specific errors
+- [ ] Wire real learning activity into daily challenges and reward refresh
+- [ ] Add school subject directory and honest board-specific textbook access
+- [ ] Keep curriculum chapters limited to verified content
+- [ ] Finish custom-course trash, restore, permanent deletion, and account settings
+- [ ] Verify key signed-in flows and resolve preview errors
