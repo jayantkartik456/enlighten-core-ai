@@ -3,21 +3,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /* ---------------------------------------------------------------- rewards */
 
-async function awardXp(userId: string, xp: number, coins = 0) {
+// XP goes through the gamification engine so badges and levels stay correct.
+export async function awardXp(userId: string, xp: number, coins = 0) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: prof } = await supabaseAdmin
-    .from("profiles")
-    .select("xp, coins")
-    .eq("id", userId)
-    .maybeSingle();
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      xp: (prof?.xp ?? 0) + xp,
-      coins: (prof?.coins ?? 0) + coins,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", userId);
+  const { addCurrency } = await import("@/lib/gamify.server");
+  await addCurrency(supabaseAdmin, userId, xp, coins);
 }
 
 /* ---------------------------------------------------------- study planner */
