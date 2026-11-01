@@ -34,6 +34,8 @@ const ACTION_METRIC: Partial<Record<Action, string>> = {
   note: "notes",
   mindmap: "mindmaps",
   homework: "homework",
+  quiz: "quiz_questions",
+  flashcards: "cards_reviewed",
 };
 
 export const levelFor = (xp: number) => Math.floor(xp / 100) + 1;

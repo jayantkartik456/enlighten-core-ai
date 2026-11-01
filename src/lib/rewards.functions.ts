@@ -29,15 +29,9 @@ export const awardLessonComplete = createServerFn({ method: "POST" })
       .insert({ user_id: userId, lesson_id: data.lessonId });
     if (insErr) throw new Error(insErr.message);
 
-    const { data: prof } = await supabaseAdmin
-      .from("profiles")
-      .select("xp")
-      .eq("id", userId)
-      .maybeSingle();
-    await supabaseAdmin
-      .from("profiles")
-      .update({ xp: (prof?.xp ?? 0) + 10, updated_at: new Date().toISOString() })
-      .eq("id", userId);
+    // Award through the gamification engine: 30 XP, lesson badge and challenge progress.
+    const { awardAction } = await import("@/lib/gamify.server");
+    const award = await awardAction(supabaseAdmin, userId, "lesson", { ref: data.lessonId });
 
     // Recompute course progress
     const { data: lessons } = await supabaseAdmin
