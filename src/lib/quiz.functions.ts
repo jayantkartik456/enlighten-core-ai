@@ -33,6 +33,12 @@ export const submitQuizAttempt = createServerFn({ method: "POST" })
       _time_taken_seconds: data.timeTakenSeconds,
     } as never);
     if (error) throw new Error(error.message);
+
+    // Progress the daily "answer N quiz questions" challenge.
+    const { supabaseAdmin: admin2 } = await import("@/integrations/supabase/client.server");
+    const { bumpMetric } = await import("@/lib/gamify.server");
+    const total = (res as unknown as { total?: number })?.total ?? 0;
+    if (total > 0) await bumpMetric(admin2, userId, "quiz_questions", Math.min(100, total));
     return res as unknown as QuizSubmitResult;
   });
 

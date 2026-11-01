@@ -3,21 +3,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /* ---------------------------------------------------------------- rewards */
 
-async function awardXp(userId: string, xp: number, coins = 0) {
+// XP goes through the gamification engine so badges and levels stay correct.
+export async function awardXp(userId: string, xp: number, coins = 0) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: prof } = await supabaseAdmin
-    .from("profiles")
-    .select("xp, coins")
-    .eq("id", userId)
-    .maybeSingle();
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      xp: (prof?.xp ?? 0) + xp,
-      coins: (prof?.coins ?? 0) + coins,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", userId);
+  const { addCurrency } = await import("@/lib/gamify.server");
+  await addCurrency(supabaseAdmin, userId, xp, coins);
 }
 
 /* ---------------------------------------------------------- study planner */
@@ -79,6 +69,10 @@ export const saveStudyPlan = createServerFn({ method: "POST" })
     }));
     const { error: tErr } = await supabase.from("study_tasks").insert(rows);
     if (tErr) throw new Error(tErr.message);
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { awardAction } = await import("@/lib/gamify.server");
+    await awardAction(supabaseAdmin, userId, "study_plan", { ref: plan.id });
 
     return { planId: plan.id, taskCount: rows.length };
   });
@@ -248,7 +242,9 @@ export const saveFlashcardDeck = createServerFn({ method: "POST" })
     const { error: cErr } = await supabase.from("flashcards").insert(rows);
     if (cErr) throw new Error(cErr.message);
 
-    await awardXp(userId, 20);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { awardAction } = await import("@/lib/gamify.server");
+    await awardAction(supabaseAdmin, userId, "flashcards", { ref: deck.id });
     return { deckId: deck.id, count: rows.length };
   });
 
@@ -304,6 +300,11 @@ export const reviewFlashcard = createServerFn({ method: "POST" })
       })
       .eq("id", card.id);
     if (error) throw new Error(error.message);
+
+    // Progress the daily "review N flashcards" challenge.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { bumpMetric } = await import("@/lib/gamify.server");
+    await bumpMetric(supabaseAdmin, userId, "cards_reviewed", 1);
 
     return { intervalDays: nextInterval, dueDate: due.toISOString().slice(0, 10) };
   });
