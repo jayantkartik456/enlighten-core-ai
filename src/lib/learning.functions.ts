@@ -242,7 +242,9 @@ export const saveFlashcardDeck = createServerFn({ method: "POST" })
     const { error: cErr } = await supabase.from("flashcards").insert(rows);
     if (cErr) throw new Error(cErr.message);
 
-    await awardXp(userId, 20);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { awardAction } = await import("@/lib/gamify.server");
+    await awardAction(supabaseAdmin, userId, "flashcards", { ref: deck.id });
     return { deckId: deck.id, count: rows.length };
   });
 
@@ -298,6 +300,11 @@ export const reviewFlashcard = createServerFn({ method: "POST" })
       })
       .eq("id", card.id);
     if (error) throw new Error(error.message);
+
+    // Progress the daily "review N flashcards" challenge.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { bumpMetric } = await import("@/lib/gamify.server");
+    await bumpMetric(supabaseAdmin, userId, "cards_reviewed", 1);
 
     return { intervalDays: nextInterval, dueDate: due.toISOString().slice(0, 10) };
   });
