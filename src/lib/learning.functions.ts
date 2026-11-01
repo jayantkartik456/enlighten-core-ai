@@ -70,6 +70,10 @@ export const saveStudyPlan = createServerFn({ method: "POST" })
     const { error: tErr } = await supabase.from("study_tasks").insert(rows);
     if (tErr) throw new Error(tErr.message);
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { awardAction } = await import("@/lib/gamify.server");
+    await awardAction(supabaseAdmin, userId, "study_plan", { ref: plan.id });
+
     return { planId: plan.id, taskCount: rows.length };
   });
 
