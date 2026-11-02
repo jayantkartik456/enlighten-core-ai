@@ -143,3 +143,52 @@ export function subjectBookUrl(grade: number, subject: string) {
   const b = bookForSubject(grade, subject);
   return b ? ncertBookUrl(b.code) : NCERT_LIBRARY;
 }
+
+/**
+ * Official textbook / syllabus access per board.
+ *
+ * Only CBSE schools are backed by the NCERT chapter-PDF catalogue above
+ * (NCERT textbooks are what CBSE prescribes). Every other board gets the
+ * board's own official publication portal — we never invent chapter counts,
+ * titles or PDF links for boards we don't catalogue.
+ */
+export type BoardResource = { label: string; url: string };
+
+export const BOARD_RESOURCES: Record<string, BoardResource[]> = {
+  CBSE: [
+    { label: "NCERT textbook library (all classes)", url: NCERT_LIBRARY },
+    { label: "CBSE academic curriculum & syllabus", url: "https://cbseacademic.nic.in/curriculum.html" },
+    { label: "ePathshala (NCERT/MHRD e-books)", url: EPATHSHALA },
+  ],
+  ICSE: [
+    { label: "CISCE publications & textbooks list", url: "https://cisce.org/publications.html" },
+    { label: "CISCE official website", url: "https://cisce.org/" },
+  ],
+  IB: [
+    { label: "IB programme resources (PYP · MYP · DP)", url: "https://www.ibo.org/programmes/" },
+    { label: "IB store (official publications)", url: "https://store.ibo.org/" },
+  ],
+  Cambridge: [
+    { label: "Cambridge IGCSE syllabuses & support", url: "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-secondary-2/" },
+    { label: "Cambridge official website", url: "https://www.cambridgeinternational.org/" },
+  ],
+  State: [
+    { label: "NCERT textbooks (used by many state boards)", url: NCERT_LIBRARY },
+    { label: "ePathshala national e-book portal", url: EPATHSHALA },
+    { label: "Kerala — Samagra e-resource portal", url: "https://samagra.kite.kerala.gov.in/" },
+    { label: "Maharashtra — eBalbharati", url: "https://ebalbharati.in/" },
+    { label: "Karnataka — KTBS textbooks", url: "https://ktbs.karnataka.gov.in/" },
+  ],
+  Other: [
+    { label: "NCERT textbook library", url: NCERT_LIBRARY },
+  ],
+};
+
+export function resourcesForBoard(board: string): BoardResource[] {
+  return BOARD_RESOURCES[board] ?? BOARD_RESOURCES.Other!;
+}
+
+/** True when we can offer real chapter-wise PDFs for this board. */
+export function boardHasCatalogue(board: string) {
+  return board === "CBSE";
+}
