@@ -38,6 +38,7 @@ import {
   ScanLine,
   Layers,
   Brain,
+  LibraryBig,
 } from "lucide-react";
 
 import { LogoMark } from "./LogoMark";
