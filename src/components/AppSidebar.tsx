@@ -50,6 +50,7 @@ const nav = [
   { to: "/homework", label: "Homework Solver", icon: ScanLine },
   { to: "/flashcards", label: "Flashcards", icon: Layers },
   { to: "/school", label: "School", icon: GraduationCap },
+  { to: "/school/subjects", label: "Subjects & E-Books", icon: LibraryBig },
   { to: "/library", label: "Library", icon: Library },
   { to: "/notebook", label: "Notebook", icon: BookMarked },
   { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
