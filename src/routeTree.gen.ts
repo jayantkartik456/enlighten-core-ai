@@ -9,54 +9,58 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
-import { Route as ApiTwinChatRouteImport } from './routes/api/twin-chat'
-import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
-import { Route as ApiSchoolSubjectRouteImport } from './routes/api/school-subject'
-import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
-import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
-import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
-import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
-import { Route as ApiHomeworkFeedbackRouteImport } from './routes/api/homework-feedback'
-import { Route as ApiHomeworkRouteImport } from './routes/api/homework'
-import { Route as ApiFlashcardsRouteImport } from './routes/api/flashcards'
-import { Route as ApiExplainRouteImport } from './routes/api/explain'
-import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creator'
-import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
-import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
-import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
-import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
-import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
-import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
-import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
-import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
-import { Route as AuthenticatedEbooksRouteImport } from './routes/_authenticated/ebooks'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAiTutorRouteImport } from './routes/_authenticated/ai-tutor'
-import { Route as AuthenticatedSchoolIndexRouteImport } from './routes/_authenticated/school.index'
-import { Route as AuthenticatedLibraryIndexRouteImport } from './routes/_authenticated/library.index'
-import { Route as AuthenticatedFlashcardsIndexRouteImport } from './routes/_authenticated/flashcards.index'
-import { Route as AuthenticatedCoursesIndexRouteImport } from './routes/_authenticated/courses.index'
-import { Route as AuthenticatedSchoolSubjectsRouteImport } from './routes/_authenticated/school.subjects'
-import { Route as AuthenticatedSchoolIdRouteImport } from './routes/_authenticated/school.$id'
-import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated/quiz.$id'
-import { Route as AuthenticatedLibraryIdRouteImport } from './routes/_authenticated/library.$id'
-import { Route as AuthenticatedFlashcardsIdRouteImport } from './routes/_authenticated/flashcards.$id'
-import { Route as AuthenticatedCoursesSlugRouteImport } from './routes/_authenticated/courses.$slug'
+import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedEbooksRouteImport } from './routes/_authenticated/ebooks'
+import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
+import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
+import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
+import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
+import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
+import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
+import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
+import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
+import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creator'
+import { Route as ApiExplainRouteImport } from './routes/api/explain'
+import { Route as ApiFlashcardsRouteImport } from './routes/api/flashcards'
+import { Route as ApiHomeworkRouteImport } from './routes/api/homework'
+import { Route as ApiHomeworkFeedbackRouteImport } from './routes/api/homework-feedback'
+import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
+import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
+import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
+import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
+import { Route as ApiSchoolSubjectRouteImport } from './routes/api/school-subject'
+import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
+import { Route as ApiTwinChatRouteImport } from './routes/api/twin-chat'
+import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
 import { Route as AuthenticatedClassIdRouteImport } from './routes/_authenticated/class.$id'
+import { Route as AuthenticatedCoursesIndexRouteImport } from './routes/_authenticated/courses.index'
+import { Route as AuthenticatedCoursesSlugRouteImport } from './routes/_authenticated/courses.$slug'
+import { Route as AuthenticatedFlashcardsIndexRouteImport } from './routes/_authenticated/flashcards.index'
+import { Route as AuthenticatedFlashcardsIdRouteImport } from './routes/_authenticated/flashcards.$id'
+import { Route as AuthenticatedLibraryIndexRouteImport } from './routes/_authenticated/library.index'
+import { Route as AuthenticatedLibraryIdRouteImport } from './routes/_authenticated/library.$id'
+import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated/quiz.$id'
+import { Route as AuthenticatedSchoolIndexRouteImport } from './routes/_authenticated/school.index'
+import { Route as AuthenticatedSchoolIdRouteImport } from './routes/_authenticated/school.$id'
+import { Route as AuthenticatedSchoolSubjectsRouteImport } from './routes/_authenticated/school.subjects'
 import { Route as AuthenticatedSchoolIdIndexRouteImport } from './routes/_authenticated/school.$id.index'
 import { Route as AuthenticatedSchoolIdSubjectSubjectIdRouteImport } from './routes/_authenticated/school.$id.subject.$subjectId'
 
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -64,118 +68,34 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTwinScanRoute = ApiTwinScanRouteImport.update({
-  id: '/api/twin-scan',
-  path: '/api/twin-scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTwinChatRoute = ApiTwinChatRouteImport.update({
-  id: '/api/twin-chat',
-  path: '/api/twin-chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
-  id: '/api/study-plan',
-  path: '/api/study-plan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiSchoolSubjectRoute = ApiSchoolSubjectRouteImport.update({
-  id: '/api/school-subject',
-  path: '/api/school-subject',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRevisionNotesRoute = ApiRevisionNotesRouteImport.update({
-  id: '/api/revision-notes',
-  path: '/api/revision-notes',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiQuizExplainRoute = ApiQuizExplainRouteImport.update({
-  id: '/api/quiz-explain',
-  path: '/api/quiz-explain',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiNotebookAiRoute = ApiNotebookAiRouteImport.update({
-  id: '/api/notebook-ai',
-  path: '/api/notebook-ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiMindMapRoute = ApiMindMapRouteImport.update({
-  id: '/api/mind-map',
-  path: '/api/mind-map',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiHomeworkFeedbackRoute = ApiHomeworkFeedbackRouteImport.update({
-  id: '/api/homework-feedback',
-  path: '/api/homework-feedback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiHomeworkRoute = ApiHomeworkRouteImport.update({
-  id: '/api/homework',
-  path: '/api/homework',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiFlashcardsRoute = ApiFlashcardsRouteImport.update({
-  id: '/api/flashcards',
-  path: '/api/flashcards',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiExplainRoute = ApiExplainRouteImport.update({
-  id: '/api/explain',
-  path: '/api/explain',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCourseCreatorRoute = ApiCourseCreatorRouteImport.update({
-  id: '/api/course-creator',
-  path: '/api/course-creator',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAiTutorRoute = ApiAiTutorRouteImport.update({
-  id: '/api/ai-tutor',
-  path: '/api/ai-tutor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedWhiteboardRoute = AuthenticatedWhiteboardRouteImport.update({
-  id: '/whiteboard',
-  path: '/whiteboard',
+const AuthenticatedAiTutorRoute = AuthenticatedAiTutorRouteImport.update({
+  id: '/ai-tutor',
+  path: '/ai-tutor',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedTwinRoute = AuthenticatedTwinRouteImport.update({
-  id: '/twin',
-  path: '/twin',
+const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedRewardsRoute = AuthenticatedRewardsRouteImport.update({
-  id: '/rewards',
-  path: '/rewards',
+const AuthenticatedEbooksRoute = AuthenticatedEbooksRouteImport.update({
+  id: '/ebooks',
+  path: '/ebooks',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
-  id: '/planner',
-  path: '/planner',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
-  id: '/parent',
-  path: '/parent',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
-  id: '/notebook',
-  path: '/notebook',
+const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedLeaderboardRoute =
@@ -184,80 +104,120 @@ const AuthenticatedLeaderboardRoute =
     path: '/leaderboard',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
-  id: '/homework',
-  path: '/homework',
+const AuthenticatedNotebookRoute = AuthenticatedNotebookRouteImport.update({
+  id: '/notebook',
+  path: '/notebook',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedEbooksRoute = AuthenticatedEbooksRouteImport.update({
-  id: '/ebooks',
-  path: '/ebooks',
+const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
+  id: '/planner',
+  path: '/planner',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
+const AuthenticatedRewardsRoute = AuthenticatedRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAiTutorRoute = AuthenticatedAiTutorRouteImport.update({
-  id: '/ai-tutor',
-  path: '/ai-tutor',
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSchoolIndexRoute =
-  AuthenticatedSchoolIndexRouteImport.update({
-    id: '/school/',
-    path: '/school/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedLibraryIndexRoute =
-  AuthenticatedLibraryIndexRouteImport.update({
-    id: '/library/',
-    path: '/library/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedFlashcardsIndexRoute =
-  AuthenticatedFlashcardsIndexRouteImport.update({
-    id: '/flashcards/',
-    path: '/flashcards/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
+const AuthenticatedTwinRoute = AuthenticatedTwinRouteImport.update({
+  id: '/twin',
+  path: '/twin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedWhiteboardRoute = AuthenticatedWhiteboardRouteImport.update({
+  id: '/whiteboard',
+  path: '/whiteboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const ApiAiTutorRoute = ApiAiTutorRouteImport.update({
+  id: '/api/ai-tutor',
+  path: '/api/ai-tutor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCourseCreatorRoute = ApiCourseCreatorRouteImport.update({
+  id: '/api/course-creator',
+  path: '/api/course-creator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExplainRoute = ApiExplainRouteImport.update({
+  id: '/api/explain',
+  path: '/api/explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlashcardsRoute = ApiFlashcardsRouteImport.update({
+  id: '/api/flashcards',
+  path: '/api/flashcards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHomeworkRoute = ApiHomeworkRouteImport.update({
+  id: '/api/homework',
+  path: '/api/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHomeworkFeedbackRoute = ApiHomeworkFeedbackRouteImport.update({
+  id: '/api/homework-feedback',
+  path: '/api/homework-feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMindMapRoute = ApiMindMapRouteImport.update({
+  id: '/api/mind-map',
+  path: '/api/mind-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotebookAiRoute = ApiNotebookAiRouteImport.update({
+  id: '/api/notebook-ai',
+  path: '/api/notebook-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQuizExplainRoute = ApiQuizExplainRouteImport.update({
+  id: '/api/quiz-explain',
+  path: '/api/quiz-explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRevisionNotesRoute = ApiRevisionNotesRouteImport.update({
+  id: '/api/revision-notes',
+  path: '/api/revision-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSchoolSubjectRoute = ApiSchoolSubjectRouteImport.update({
+  id: '/api/school-subject',
+  path: '/api/school-subject',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
+  id: '/api/study-plan',
+  path: '/api/study-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTwinChatRoute = ApiTwinChatRouteImport.update({
+  id: '/api/twin-chat',
+  path: '/api/twin-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTwinScanRoute = ApiTwinScanRouteImport.update({
+  id: '/api/twin-scan',
+  path: '/api/twin-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedClassIdRoute = AuthenticatedClassIdRouteImport.update({
+  id: '/class/$id',
+  path: '/class/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCoursesIndexRoute =
   AuthenticatedCoursesIndexRouteImport.update({
     id: '/courses/',
     path: '/courses/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedSchoolSubjectsRoute =
-  AuthenticatedSchoolSubjectsRouteImport.update({
-    id: '/school/subjects',
-    path: '/school/subjects',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedSchoolIdRoute = AuthenticatedSchoolIdRouteImport.update({
-  id: '/school/$id',
-  path: '/school/$id',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedQuizIdRoute = AuthenticatedQuizIdRouteImport.update({
-  id: '/quiz/$id',
-  path: '/quiz/$id',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedLibraryIdRoute = AuthenticatedLibraryIdRouteImport.update({
-  id: '/library/$id',
-  path: '/library/$id',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedFlashcardsIdRoute =
-  AuthenticatedFlashcardsIdRouteImport.update({
-    id: '/flashcards/$id',
-    path: '/flashcards/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedCoursesSlugRoute =
@@ -266,11 +226,51 @@ const AuthenticatedCoursesSlugRoute =
     path: '/courses/$slug',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedClassIdRoute = AuthenticatedClassIdRouteImport.update({
-  id: '/class/$id',
-  path: '/class/$id',
+const AuthenticatedFlashcardsIndexRoute =
+  AuthenticatedFlashcardsIndexRouteImport.update({
+    id: '/flashcards/',
+    path: '/flashcards/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedFlashcardsIdRoute =
+  AuthenticatedFlashcardsIdRouteImport.update({
+    id: '/flashcards/$id',
+    path: '/flashcards/$id',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLibraryIndexRoute =
+  AuthenticatedLibraryIndexRouteImport.update({
+    id: '/library/',
+    path: '/library/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLibraryIdRoute = AuthenticatedLibraryIdRouteImport.update({
+  id: '/library/$id',
+  path: '/library/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedQuizIdRoute = AuthenticatedQuizIdRouteImport.update({
+  id: '/quiz/$id',
+  path: '/quiz/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSchoolIndexRoute =
+  AuthenticatedSchoolIndexRouteImport.update({
+    id: '/school/',
+    path: '/school/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSchoolIdRoute = AuthenticatedSchoolIdRouteImport.update({
+  id: '/school/$id',
+  path: '/school/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSchoolSubjectsRoute =
+  AuthenticatedSchoolSubjectsRouteImport.update({
+    id: '/school/subjects',
+    path: '/school/subjects',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSchoolIdIndexRoute =
   AuthenticatedSchoolIdIndexRouteImport.update({
     id: '/',
@@ -581,18 +581,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -602,186 +595,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/twin-scan': {
-      id: '/api/twin-scan'
-      path: '/api/twin-scan'
-      fullPath: '/api/twin-scan'
-      preLoaderRoute: typeof ApiTwinScanRouteImport
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/twin-chat': {
-      id: '/api/twin-chat'
-      path: '/api/twin-chat'
-      fullPath: '/api/twin-chat'
-      preLoaderRoute: typeof ApiTwinChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/study-plan': {
-      id: '/api/study-plan'
-      path: '/api/study-plan'
-      fullPath: '/api/study-plan'
-      preLoaderRoute: typeof ApiStudyPlanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/school-subject': {
-      id: '/api/school-subject'
-      path: '/api/school-subject'
-      fullPath: '/api/school-subject'
-      preLoaderRoute: typeof ApiSchoolSubjectRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/revision-notes': {
-      id: '/api/revision-notes'
-      path: '/api/revision-notes'
-      fullPath: '/api/revision-notes'
-      preLoaderRoute: typeof ApiRevisionNotesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/quiz-explain': {
-      id: '/api/quiz-explain'
-      path: '/api/quiz-explain'
-      fullPath: '/api/quiz-explain'
-      preLoaderRoute: typeof ApiQuizExplainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/notebook-ai': {
-      id: '/api/notebook-ai'
-      path: '/api/notebook-ai'
-      fullPath: '/api/notebook-ai'
-      preLoaderRoute: typeof ApiNotebookAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/mind-map': {
-      id: '/api/mind-map'
-      path: '/api/mind-map'
-      fullPath: '/api/mind-map'
-      preLoaderRoute: typeof ApiMindMapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/homework-feedback': {
-      id: '/api/homework-feedback'
-      path: '/api/homework-feedback'
-      fullPath: '/api/homework-feedback'
-      preLoaderRoute: typeof ApiHomeworkFeedbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/homework': {
-      id: '/api/homework'
-      path: '/api/homework'
-      fullPath: '/api/homework'
-      preLoaderRoute: typeof ApiHomeworkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/flashcards': {
-      id: '/api/flashcards'
-      path: '/api/flashcards'
-      fullPath: '/api/flashcards'
-      preLoaderRoute: typeof ApiFlashcardsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/explain': {
-      id: '/api/explain'
-      path: '/api/explain'
-      fullPath: '/api/explain'
-      preLoaderRoute: typeof ApiExplainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/course-creator': {
-      id: '/api/course-creator'
-      path: '/api/course-creator'
-      fullPath: '/api/course-creator'
-      preLoaderRoute: typeof ApiCourseCreatorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai-tutor': {
-      id: '/api/ai-tutor'
-      path: '/api/ai-tutor'
-      fullPath: '/api/ai-tutor'
-      preLoaderRoute: typeof ApiAiTutorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/whiteboard': {
-      id: '/_authenticated/whiteboard'
-      path: '/whiteboard'
-      fullPath: '/whiteboard'
-      preLoaderRoute: typeof AuthenticatedWhiteboardRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/twin': {
-      id: '/_authenticated/twin'
-      path: '/twin'
-      fullPath: '/twin'
-      preLoaderRoute: typeof AuthenticatedTwinRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/rewards': {
-      id: '/_authenticated/rewards'
-      path: '/rewards'
-      fullPath: '/rewards'
-      preLoaderRoute: typeof AuthenticatedRewardsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/planner': {
-      id: '/_authenticated/planner'
-      path: '/planner'
-      fullPath: '/planner'
-      preLoaderRoute: typeof AuthenticatedPlannerRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/parent': {
-      id: '/_authenticated/parent'
-      path: '/parent'
-      fullPath: '/parent'
-      preLoaderRoute: typeof AuthenticatedParentRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/notebook': {
-      id: '/_authenticated/notebook'
-      path: '/notebook'
-      fullPath: '/notebook'
-      preLoaderRoute: typeof AuthenticatedNotebookRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/leaderboard': {
-      id: '/_authenticated/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/homework': {
-      id: '/_authenticated/homework'
-      path: '/homework'
-      fullPath: '/homework'
-      preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/ebooks': {
-      id: '/_authenticated/ebooks'
-      path: '/ebooks'
-      fullPath: '/ebooks'
-      preLoaderRoute: typeof AuthenticatedEbooksRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+    '/_authenticated/ai-tutor': {
+      id: '/_authenticated/ai-tutor'
+      path: '/ai-tutor'
+      fullPath: '/ai-tutor'
+      preLoaderRoute: typeof AuthenticatedAiTutorRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/create': {
@@ -791,32 +623,186 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCreateRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/ai-tutor': {
-      id: '/_authenticated/ai-tutor'
-      path: '/ai-tutor'
-      fullPath: '/ai-tutor'
-      preLoaderRoute: typeof AuthenticatedAiTutorRouteImport
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/school/': {
-      id: '/_authenticated/school/'
-      path: '/school'
-      fullPath: '/school/'
-      preLoaderRoute: typeof AuthenticatedSchoolIndexRouteImport
+    '/_authenticated/ebooks': {
+      id: '/_authenticated/ebooks'
+      path: '/ebooks'
+      fullPath: '/ebooks'
+      preLoaderRoute: typeof AuthenticatedEbooksRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/library/': {
-      id: '/_authenticated/library/'
-      path: '/library'
-      fullPath: '/library/'
-      preLoaderRoute: typeof AuthenticatedLibraryIndexRouteImport
+    '/_authenticated/homework': {
+      id: '/_authenticated/homework'
+      path: '/homework'
+      fullPath: '/homework'
+      preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/flashcards/': {
-      id: '/_authenticated/flashcards/'
-      path: '/flashcards'
-      fullPath: '/flashcards/'
-      preLoaderRoute: typeof AuthenticatedFlashcardsIndexRouteImport
+    '/_authenticated/leaderboard': {
+      id: '/_authenticated/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/notebook': {
+      id: '/_authenticated/notebook'
+      path: '/notebook'
+      fullPath: '/notebook'
+      preLoaderRoute: typeof AuthenticatedNotebookRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/parent': {
+      id: '/_authenticated/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof AuthenticatedParentRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/planner': {
+      id: '/_authenticated/planner'
+      path: '/planner'
+      fullPath: '/planner'
+      preLoaderRoute: typeof AuthenticatedPlannerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/rewards': {
+      id: '/_authenticated/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof AuthenticatedRewardsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/twin': {
+      id: '/_authenticated/twin'
+      path: '/twin'
+      fullPath: '/twin'
+      preLoaderRoute: typeof AuthenticatedTwinRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/whiteboard': {
+      id: '/_authenticated/whiteboard'
+      path: '/whiteboard'
+      fullPath: '/whiteboard'
+      preLoaderRoute: typeof AuthenticatedWhiteboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/api/ai-tutor': {
+      id: '/api/ai-tutor'
+      path: '/api/ai-tutor'
+      fullPath: '/api/ai-tutor'
+      preLoaderRoute: typeof ApiAiTutorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/course-creator': {
+      id: '/api/course-creator'
+      path: '/api/course-creator'
+      fullPath: '/api/course-creator'
+      preLoaderRoute: typeof ApiCourseCreatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/explain': {
+      id: '/api/explain'
+      path: '/api/explain'
+      fullPath: '/api/explain'
+      preLoaderRoute: typeof ApiExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/flashcards': {
+      id: '/api/flashcards'
+      path: '/api/flashcards'
+      fullPath: '/api/flashcards'
+      preLoaderRoute: typeof ApiFlashcardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/homework': {
+      id: '/api/homework'
+      path: '/api/homework'
+      fullPath: '/api/homework'
+      preLoaderRoute: typeof ApiHomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/homework-feedback': {
+      id: '/api/homework-feedback'
+      path: '/api/homework-feedback'
+      fullPath: '/api/homework-feedback'
+      preLoaderRoute: typeof ApiHomeworkFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mind-map': {
+      id: '/api/mind-map'
+      path: '/api/mind-map'
+      fullPath: '/api/mind-map'
+      preLoaderRoute: typeof ApiMindMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notebook-ai': {
+      id: '/api/notebook-ai'
+      path: '/api/notebook-ai'
+      fullPath: '/api/notebook-ai'
+      preLoaderRoute: typeof ApiNotebookAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/quiz-explain': {
+      id: '/api/quiz-explain'
+      path: '/api/quiz-explain'
+      fullPath: '/api/quiz-explain'
+      preLoaderRoute: typeof ApiQuizExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/revision-notes': {
+      id: '/api/revision-notes'
+      path: '/api/revision-notes'
+      fullPath: '/api/revision-notes'
+      preLoaderRoute: typeof ApiRevisionNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/school-subject': {
+      id: '/api/school-subject'
+      path: '/api/school-subject'
+      fullPath: '/api/school-subject'
+      preLoaderRoute: typeof ApiSchoolSubjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/study-plan': {
+      id: '/api/study-plan'
+      path: '/api/study-plan'
+      fullPath: '/api/study-plan'
+      preLoaderRoute: typeof ApiStudyPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/twin-chat': {
+      id: '/api/twin-chat'
+      path: '/api/twin-chat'
+      fullPath: '/api/twin-chat'
+      preLoaderRoute: typeof ApiTwinChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/twin-scan': {
+      id: '/api/twin-scan'
+      path: '/api/twin-scan'
+      fullPath: '/api/twin-scan'
+      preLoaderRoute: typeof ApiTwinScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/class/$id': {
+      id: '/_authenticated/class/$id'
+      path: '/class/$id'
+      fullPath: '/class/$id'
+      preLoaderRoute: typeof AuthenticatedClassIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/courses/': {
@@ -826,32 +812,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursesIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/school/subjects': {
-      id: '/_authenticated/school/subjects'
-      path: '/school/subjects'
-      fullPath: '/school/subjects'
-      preLoaderRoute: typeof AuthenticatedSchoolSubjectsRouteImport
+    '/_authenticated/courses/$slug': {
+      id: '/_authenticated/courses/$slug'
+      path: '/courses/$slug'
+      fullPath: '/courses/$slug'
+      preLoaderRoute: typeof AuthenticatedCoursesSlugRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/school/$id': {
-      id: '/_authenticated/school/$id'
-      path: '/school/$id'
-      fullPath: '/school/$id'
-      preLoaderRoute: typeof AuthenticatedSchoolIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/quiz/$id': {
-      id: '/_authenticated/quiz/$id'
-      path: '/quiz/$id'
-      fullPath: '/quiz/$id'
-      preLoaderRoute: typeof AuthenticatedQuizIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/library/$id': {
-      id: '/_authenticated/library/$id'
-      path: '/library/$id'
-      fullPath: '/library/$id'
-      preLoaderRoute: typeof AuthenticatedLibraryIdRouteImport
+    '/_authenticated/flashcards/': {
+      id: '/_authenticated/flashcards/'
+      path: '/flashcards'
+      fullPath: '/flashcards/'
+      preLoaderRoute: typeof AuthenticatedFlashcardsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/flashcards/$id': {
@@ -861,18 +833,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlashcardsIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/courses/$slug': {
-      id: '/_authenticated/courses/$slug'
-      path: '/courses/$slug'
-      fullPath: '/courses/$slug'
-      preLoaderRoute: typeof AuthenticatedCoursesSlugRouteImport
+    '/_authenticated/library/': {
+      id: '/_authenticated/library/'
+      path: '/library'
+      fullPath: '/library/'
+      preLoaderRoute: typeof AuthenticatedLibraryIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/class/$id': {
-      id: '/_authenticated/class/$id'
-      path: '/class/$id'
-      fullPath: '/class/$id'
-      preLoaderRoute: typeof AuthenticatedClassIdRouteImport
+    '/_authenticated/library/$id': {
+      id: '/_authenticated/library/$id'
+      path: '/library/$id'
+      fullPath: '/library/$id'
+      preLoaderRoute: typeof AuthenticatedLibraryIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/quiz/$id': {
+      id: '/_authenticated/quiz/$id'
+      path: '/quiz/$id'
+      fullPath: '/quiz/$id'
+      preLoaderRoute: typeof AuthenticatedQuizIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/school/': {
+      id: '/_authenticated/school/'
+      path: '/school'
+      fullPath: '/school/'
+      preLoaderRoute: typeof AuthenticatedSchoolIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/school/$id': {
+      id: '/_authenticated/school/$id'
+      path: '/school/$id'
+      fullPath: '/school/$id'
+      preLoaderRoute: typeof AuthenticatedSchoolIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/school/subjects': {
+      id: '/_authenticated/school/subjects'
+      path: '/school/subjects'
+      fullPath: '/school/subjects'
+      preLoaderRoute: typeof AuthenticatedSchoolSubjectsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/school/$id/': {
