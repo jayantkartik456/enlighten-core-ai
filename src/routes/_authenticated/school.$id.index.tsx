@@ -15,9 +15,11 @@ import { toast } from "sonner";
 import { GRADES, STREAMS, gradeLabel, streamRequired, HOUSES } from "@/lib/curriculum";
 import { generateGradeCurriculum, randomCode, sb, notify } from "@/lib/lms";
 import { HouseArena } from "@/components/HouseArena";
+import { bookForSubject, boardHasCatalogue, ncertBookUrl } from "@/lib/ebooks";
+import { validateSubjectName } from "@/lib/subject-validation";
 
 
-export const Route = createFileRoute("/_authenticated/school/$id")({
+export const Route = createFileRoute("/_authenticated/school/$id/")({
   component: SchoolHub,
   head: () => ({
     meta: [
@@ -66,7 +68,7 @@ function SchoolHub() {
     enabled: !!members?.length,
     queryFn: async () => {
       const { data } = await supabase.from("profiles")
-        .select("id, display_name, avatar_url, xp").in("id", members!.map((m: any) => m.user_id));
+        .select("id, display_name, avatar_url, xp").in("id", (members ?? []).map((m: any) => m.user_id));
       return data ?? [];
     },
   });
@@ -195,27 +197,25 @@ function SchoolHub() {
                   <span className="text-xs text-muted-foreground">{subs.length} subjects</span>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {subs.map((s: any) => (
-                    <Link key={s.id} to="/school/$id/subject/$subjectId" params={{ id, subjectId: s.id }}
-                      className="rounded-xl border p-4 hover:border-primary/50 hover:bg-primary/5 transition-colors group">
-                      <div className="flex items-center justify-between">
+                  {subs.map((s: any) => {
+                    const book = !s.is_custom && boardHasCatalogue(school.board) ? bookForSubject(g.grade_level, s.name) : undefined;
+                    const bookUrl = book ? ncertBookUrl(book.code) : s.book_url && !s.book_url.includes("ncert.nic.in/textbook.php") ? s.book_url : undefined;
+                    return (
+                      <article key={s.id} className="rounded-lg border p-4">
                         <span className="text-2xl">{s.emoji ?? "📘"}</span>
-                        <ArrowRight className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <div className="font-medium mt-2">{s.name}</div>
-                      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span>{chapterStats?.[s.id] ?? 0} chapters</span>
-                        {s.book_url && <span>· textbook</span>}
-                        {s.is_custom && <span className="text-primary">· custom</span>}
-                      </div>
-                      <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
-                        Open subject <ArrowRight className="h-3 w-3" />
-                      </span>
-                    </Link>
-
-                  ))}
-                  {isAdmin && <AddSubject schoolId={id} gradeId={g.id} count={subs.length}
-                    onDone={() => qc.invalidateQueries({ queryKey: ["school-subjects", id] })} />}
+                        <h4 className="font-medium mt-2">{s.name}</h4>
+                        <p className="mt-1 text-xs text-muted-foreground">{chapterStats?.[s.id] ? `${chapterStats[s.id]} school chapters` : "Content not yet added"}{s.is_custom ? " · custom" : ""}</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to="/school/$id/subject/$subjectId" params={{ id, subjectId: s.id }}>Open Curriculum <ArrowRight className="h-3 w-3 ml-1" /></Link>
+                          </Button>
+                          {bookUrl && <Button variant="outline" size="sm" asChild><a href={bookUrl} target="_blank" rel="noreferrer"><BookOpen className="h-3 w-3 mr-1" />Official E-Book</a></Button>}
+                        </div>
+                      </article>
+                    );
+                  })}
+                  {isAdmin && <AddSubject schoolId={id} gradeId={g.id} count={subs.length} existingNames={subs.map((s: any) => s.name)}
+                    onDone={() => { qc.invalidateQueries({ queryKey: ["school-subjects", id] }); qc.invalidateQueries({ queryKey: ["school-subjects-directory"] }); }} />}
                 </div>
               </div>
             );
@@ -400,24 +400,38 @@ function AddGrade({ schoolId, board, existing, onDone }: {
   );
 }
 
-function AddSubject({ schoolId, gradeId, count, onDone }: { schoolId: string; gradeId: string; count: number; onDone: () => void }) {
+function AddSubject({ schoolId, gradeId, count, existingNames, onDone }: { schoolId: string; gradeId: string; count: number; existingNames: string[]; onDone: () => void }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const validation = name.trim() ? validateSubjectName(name, existingNames) : null;
+  async function add() {
+    const invalid = validateSubjectName(name, existingNames);
+    if (busy || invalid) { setError(invalid); return; }
+    setBusy(true); setError(null);
+    try {
+      const { data: current, error: lookupError } = await sb.from("subjects").select("name").eq("grade_id", gradeId).eq("school_id", schoolId);
+      if (lookupError) throw lookupError;
+      const duplicate = validateSubjectName(name, (current ?? []).map((s: { name: string }) => s.name));
+      if (duplicate) { setError(duplicate); return; }
+      const { error: insertError } = await sb.from("subjects").insert({
+        school_id: schoolId, grade_id: gradeId, name: name.trim(), emoji: "✨", is_custom: true, sort_order: count,
+      });
+      if (insertError) { setError(insertError.code === "23505" ? "A subject with this name already exists in this grade." : insertError.message); return; }
+      setName(""); onDone(); toast.success("Subject added");
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't add the subject. Please try again."); }
+    finally { setBusy(false); }
+  }
   return (
-    <div className="rounded-xl border border-dashed p-4">
+    <div className="rounded-lg border border-dashed p-4">
       <p className="text-xs text-muted-foreground mb-2 inline-flex items-center gap-1"><Sparkles className="h-3 w-3" />Custom subject</p>
       <div className="flex gap-2">
-        <Input placeholder="e.g. Robotics" value={name} onChange={(e) => setName(e.target.value)} />
-        <Button size="icon" variant="outline" disabled={busy || !name.trim()} onClick={async () => {
-          setBusy(true);
-          const { error } = await sb.from("subjects").insert({
-            school_id: schoolId, grade_id: gradeId, name: name.trim(), emoji: "✨", is_custom: true, sort_order: count,
-          });
-          setBusy(false);
-          if (error) return toast.error(error.message);
-          setName(""); onDone();
-        }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}</Button>
+        <Input aria-label="Custom subject name" aria-invalid={!!(validation || error)} placeholder="e.g. Robotics" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} />
+        <Button aria-label="Add custom subject" title="Add custom subject" size="icon" variant="outline" disabled={busy || !name.trim() || !!validation} onClick={add}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+        </Button>
       </div>
+      {(validation || error) && <p role="alert" className="mt-2 text-xs text-destructive">{validation || error}</p>}
     </div>
   );
 }
