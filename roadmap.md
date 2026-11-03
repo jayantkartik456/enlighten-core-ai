@@ -1,6 +1,6 @@
 - [x] Fix authenticated dashboard crash with loading and specific errors
 - [ ] Wire real learning activity into daily challenges and reward refresh
-- [ ] Add school subject directory and honest board-specific textbook access
+- [ ] Complete subject-page navigation, official textbook links, and custom-subject duplicate validation; verify signed in
 - [ ] Keep curriculum chapters limited to verified content
 - [ ] Finish custom-course trash, restore, permanent deletion, and account settings
 - [ ] Verify key signed-in flows and resolve preview errors

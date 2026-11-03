@@ -45,12 +45,12 @@ import { Route as AuthenticatedLibraryIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedFlashcardsIndexRouteImport } from './routes/_authenticated/flashcards.index'
 import { Route as AuthenticatedCoursesIndexRouteImport } from './routes/_authenticated/courses.index'
 import { Route as AuthenticatedSchoolSubjectsRouteImport } from './routes/_authenticated/school.subjects'
-import { Route as AuthenticatedSchoolIdRouteImport } from './routes/_authenticated/school.$id'
 import { Route as AuthenticatedQuizIdRouteImport } from './routes/_authenticated/quiz.$id'
 import { Route as AuthenticatedLibraryIdRouteImport } from './routes/_authenticated/library.$id'
 import { Route as AuthenticatedFlashcardsIdRouteImport } from './routes/_authenticated/flashcards.$id'
 import { Route as AuthenticatedCoursesSlugRouteImport } from './routes/_authenticated/courses.$slug'
 import { Route as AuthenticatedClassIdRouteImport } from './routes/_authenticated/class.$id'
+import { Route as AuthenticatedSchoolIdIndexRouteImport } from './routes/_authenticated/school.$id.index'
 import { Route as AuthenticatedSchoolIdSubjectSubjectIdRouteImport } from './routes/_authenticated/school.$id.subject.$subjectId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -238,11 +238,6 @@ const AuthenticatedSchoolSubjectsRoute =
     path: '/school/subjects',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedSchoolIdRoute = AuthenticatedSchoolIdRouteImport.update({
-  id: '/school/$id',
-  path: '/school/$id',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedQuizIdRoute = AuthenticatedQuizIdRouteImport.update({
   id: '/quiz/$id',
   path: '/quiz/$id',
@@ -270,11 +265,17 @@ const AuthenticatedClassIdRoute = AuthenticatedClassIdRouteImport.update({
   path: '/class/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSchoolIdIndexRoute =
+  AuthenticatedSchoolIdIndexRouteImport.update({
+    id: '/school/$id/',
+    path: '/school/$id/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSchoolIdSubjectSubjectIdRoute =
   AuthenticatedSchoolIdSubjectSubjectIdRouteImport.update({
-    id: '/subject/$subjectId',
-    path: '/subject/$subjectId',
-    getParentRoute: () => AuthenticatedSchoolIdRoute,
+    id: '/school/$id/subject/$subjectId',
+    path: '/school/$id/subject/$subjectId',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -313,12 +314,12 @@ export interface FileRoutesByFullPath {
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/school/subjects': typeof AuthenticatedSchoolSubjectsRoute
   '/courses/': typeof AuthenticatedCoursesIndexRoute
   '/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
   '/library/': typeof AuthenticatedLibraryIndexRoute
   '/school/': typeof AuthenticatedSchoolIndexRoute
+  '/school/$id/': typeof AuthenticatedSchoolIdIndexRoute
   '/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRoutesByTo {
@@ -357,12 +358,12 @@ export interface FileRoutesByTo {
   '/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/library/$id': typeof AuthenticatedLibraryIdRoute
   '/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/school/subjects': typeof AuthenticatedSchoolSubjectsRoute
   '/courses': typeof AuthenticatedCoursesIndexRoute
   '/flashcards': typeof AuthenticatedFlashcardsIndexRoute
   '/library': typeof AuthenticatedLibraryIndexRoute
   '/school': typeof AuthenticatedSchoolIndexRoute
+  '/school/$id': typeof AuthenticatedSchoolIdIndexRoute
   '/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRoutesById {
@@ -403,12 +404,12 @@ export interface FileRoutesById {
   '/_authenticated/flashcards/$id': typeof AuthenticatedFlashcardsIdRoute
   '/_authenticated/library/$id': typeof AuthenticatedLibraryIdRoute
   '/_authenticated/quiz/$id': typeof AuthenticatedQuizIdRoute
-  '/_authenticated/school/$id': typeof AuthenticatedSchoolIdRouteWithChildren
   '/_authenticated/school/subjects': typeof AuthenticatedSchoolSubjectsRoute
   '/_authenticated/courses/': typeof AuthenticatedCoursesIndexRoute
   '/_authenticated/flashcards/': typeof AuthenticatedFlashcardsIndexRoute
   '/_authenticated/library/': typeof AuthenticatedLibraryIndexRoute
   '/_authenticated/school/': typeof AuthenticatedSchoolIndexRoute
+  '/_authenticated/school/$id/': typeof AuthenticatedSchoolIdIndexRoute
   '/_authenticated/school/$id/subject/$subjectId': typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 export interface FileRouteTypes {
@@ -449,12 +450,12 @@ export interface FileRouteTypes {
     | '/flashcards/$id'
     | '/library/$id'
     | '/quiz/$id'
-    | '/school/$id'
     | '/school/subjects'
     | '/courses/'
     | '/flashcards/'
     | '/library/'
     | '/school/'
+    | '/school/$id/'
     | '/school/$id/subject/$subjectId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -493,12 +494,12 @@ export interface FileRouteTypes {
     | '/flashcards/$id'
     | '/library/$id'
     | '/quiz/$id'
-    | '/school/$id'
     | '/school/subjects'
     | '/courses'
     | '/flashcards'
     | '/library'
     | '/school'
+    | '/school/$id'
     | '/school/$id/subject/$subjectId'
   id:
     | '__root__'
@@ -538,12 +539,12 @@ export interface FileRouteTypes {
     | '/_authenticated/flashcards/$id'
     | '/_authenticated/library/$id'
     | '/_authenticated/quiz/$id'
-    | '/_authenticated/school/$id'
     | '/_authenticated/school/subjects'
     | '/_authenticated/courses/'
     | '/_authenticated/flashcards/'
     | '/_authenticated/library/'
     | '/_authenticated/school/'
+    | '/_authenticated/school/$id/'
     | '/_authenticated/school/$id/subject/$subjectId'
   fileRoutesById: FileRoutesById
 }
@@ -822,13 +823,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSchoolSubjectsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/school/$id': {
-      id: '/_authenticated/school/$id'
-      path: '/school/$id'
-      fullPath: '/school/$id'
-      preLoaderRoute: typeof AuthenticatedSchoolIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/quiz/$id': {
       id: '/_authenticated/quiz/$id'
       path: '/quiz/$id'
@@ -864,29 +858,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClassIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/school/$id/': {
+      id: '/_authenticated/school/$id/'
+      path: '/school/$id'
+      fullPath: '/school/$id/'
+      preLoaderRoute: typeof AuthenticatedSchoolIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/school/$id/subject/$subjectId': {
       id: '/_authenticated/school/$id/subject/$subjectId'
-      path: '/subject/$subjectId'
+      path: '/school/$id/subject/$subjectId'
       fullPath: '/school/$id/subject/$subjectId'
       preLoaderRoute: typeof AuthenticatedSchoolIdSubjectSubjectIdRouteImport
-      parentRoute: typeof AuthenticatedSchoolIdRoute
+      parentRoute: typeof AuthenticatedRoute
     }
   }
 }
-
-interface AuthenticatedSchoolIdRouteChildren {
-  AuthenticatedSchoolIdSubjectSubjectIdRoute: typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
-}
-
-const AuthenticatedSchoolIdRouteChildren: AuthenticatedSchoolIdRouteChildren = {
-  AuthenticatedSchoolIdSubjectSubjectIdRoute:
-    AuthenticatedSchoolIdSubjectSubjectIdRoute,
-}
-
-const AuthenticatedSchoolIdRouteWithChildren =
-  AuthenticatedSchoolIdRoute._addFileChildren(
-    AuthenticatedSchoolIdRouteChildren,
-  )
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAiTutorRoute: typeof AuthenticatedAiTutorRoute
@@ -907,12 +894,13 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFlashcardsIdRoute: typeof AuthenticatedFlashcardsIdRoute
   AuthenticatedLibraryIdRoute: typeof AuthenticatedLibraryIdRoute
   AuthenticatedQuizIdRoute: typeof AuthenticatedQuizIdRoute
-  AuthenticatedSchoolIdRoute: typeof AuthenticatedSchoolIdRouteWithChildren
   AuthenticatedSchoolSubjectsRoute: typeof AuthenticatedSchoolSubjectsRoute
   AuthenticatedCoursesIndexRoute: typeof AuthenticatedCoursesIndexRoute
   AuthenticatedFlashcardsIndexRoute: typeof AuthenticatedFlashcardsIndexRoute
   AuthenticatedLibraryIndexRoute: typeof AuthenticatedLibraryIndexRoute
   AuthenticatedSchoolIndexRoute: typeof AuthenticatedSchoolIndexRoute
+  AuthenticatedSchoolIdIndexRoute: typeof AuthenticatedSchoolIdIndexRoute
+  AuthenticatedSchoolIdSubjectSubjectIdRoute: typeof AuthenticatedSchoolIdSubjectSubjectIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -934,12 +922,14 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFlashcardsIdRoute: AuthenticatedFlashcardsIdRoute,
   AuthenticatedLibraryIdRoute: AuthenticatedLibraryIdRoute,
   AuthenticatedQuizIdRoute: AuthenticatedQuizIdRoute,
-  AuthenticatedSchoolIdRoute: AuthenticatedSchoolIdRouteWithChildren,
   AuthenticatedSchoolSubjectsRoute: AuthenticatedSchoolSubjectsRoute,
   AuthenticatedCoursesIndexRoute: AuthenticatedCoursesIndexRoute,
   AuthenticatedFlashcardsIndexRoute: AuthenticatedFlashcardsIndexRoute,
   AuthenticatedLibraryIndexRoute: AuthenticatedLibraryIndexRoute,
   AuthenticatedSchoolIndexRoute: AuthenticatedSchoolIndexRoute,
+  AuthenticatedSchoolIdIndexRoute: AuthenticatedSchoolIdIndexRoute,
+  AuthenticatedSchoolIdSubjectSubjectIdRoute:
+    AuthenticatedSchoolIdSubjectSubjectIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
