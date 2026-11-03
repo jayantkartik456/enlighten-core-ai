@@ -25,7 +25,12 @@ import {
 
 export const Route = createFileRoute("/_authenticated/quiz/$id")({
   head: () => ({
-    meta: [{ title: "Quiz — EduNova AI" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { name: "description", content: "Test your course knowledge and review your quiz results." },
+      { property: "og:title", content: "Quiz — EduNova AI" },
+      { property: "og:description", content: "Test your course knowledge and review your quiz results." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },{ title: "Quiz — EduNova AI" }, { name: "robots", content: "noindex" }],
   }),
   component: QuizPage,
 });

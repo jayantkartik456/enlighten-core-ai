@@ -18,7 +18,12 @@ import { awardLessonComplete } from "@/lib/rewards.functions";
 
 export const Route = createFileRoute("/_authenticated/courses/$slug")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.slug} — EduNova AI` }],
+    meta: [
+      { name: "description", content: "Study course lessons and track your learning progress." },
+      { property: "og:title", content: "Course — EduNova AI" },
+      { property: "og:description", content: "Study course lessons and track your learning progress." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },{ title: `${params.slug} — EduNova AI` }],
   }),
   component: CourseDetail,
 });

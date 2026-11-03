@@ -12,6 +12,10 @@ import { readAiTextStream } from "@/lib/ai-stream";
 export const Route = createFileRoute("/_authenticated/notebook")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Smart Notebook — EduNova AI" },
+      { property: "og:description", content: "Your saved study notes and AI-assisted summaries." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Smart Notebook — EduNova AI" },
       { name: "description", content: "Beautiful AI-powered notes with summaries, outlines, and flashcards." },
       { name: "robots", content: "noindex" },
