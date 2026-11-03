@@ -29,6 +29,11 @@ import { StudyTimer } from "@/components/StudyTimer";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
+      { name: "description", content: "Your learning progress, courses, and study activity." },
+      { property: "og:title", content: "Dashboard — EduNova AI" },
+      { property: "og:description", content: "Your learning progress, courses, and study activity." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Dashboard — EduNova AI" },
       { name: "robots", content: "noindex" },
     ],

@@ -8,6 +8,13 @@
       "when": 1791262407641,
       "tag": "0000_allow_user_notification_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793703603620,
+      "tag": "0001_unique_subject_names_per_grade",
+      "breakpoints": true
     }
   ]
 }

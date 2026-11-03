@@ -7,6 +7,10 @@ import { Search, BookOpen } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/courses/")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Courses — EduNova AI" },
+      { property: "og:description", content: "Browse courses across coding, AI, math and sciences." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Courses — EduNova AI" },
       { name: "description", content: "Browse all EduNova AI courses across coding, AI, math and sciences." },
     ],

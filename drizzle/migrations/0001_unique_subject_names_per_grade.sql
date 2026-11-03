@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS subjects_grade_name_ci_unique ON public.subjects (grade_id, lower(btrim(name)));

@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { aiPost, sb } from "@/lib/lms";
+import { resourcesForBoard } from "@/lib/ebooks";
+import { verifiedSchoolBook, verifiedChapterUrl, ncertBookUrl, ncertChapterUrl } from "@/lib/verified-school-books";
 
 export const Route = createFileRoute("/_authenticated/school/$id/subject/$subjectId")({
   component: SubjectPage,
@@ -32,10 +34,10 @@ function SubjectPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { data: subject, isLoading } = useQuery({
+  const { data: subject, isLoading, error: subjectError } = useQuery({
     queryKey: ["subject", subjectId],
     queryFn: async () => {
-      const { data, error } = await sb.from("subjects").select("*").eq("id", subjectId).maybeSingle();
+      const { data, error } = await sb.from("subjects").select("*").eq("id", subjectId).eq("school_id", id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -44,10 +46,15 @@ function SubjectPage() {
   const { data: grade } = useQuery({
     queryKey: ["subject-grade", subject?.grade_id],
     enabled: !!subject?.grade_id,
-    queryFn: async () => (await sb.from("school_grades").select("*").eq("id", subject!.grade_id).maybeSingle()).data,
+    queryFn: async () => {
+      if (!subject?.grade_id) return null;
+      const { data, error } = await sb.from("school_grades").select("*").eq("id", subject.grade_id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
   });
 
-  const { data: chapters } = useQuery({
+  const { data: chapters, isLoading: chaptersLoading, error: chaptersError } = useQuery({
     queryKey: ["chapters", subjectId],
     queryFn: async () => {
       const { data, error } = await sb.from("chapters").select("*").eq("subject_id", subjectId).order("chapter_number");
@@ -108,7 +115,10 @@ function SubjectPage() {
   }
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (subjectError || chaptersError) return <div role="alert" className="p-8 text-destructive">Couldn't load this subject: {(subjectError || chaptersError)?.message}</div>;
   if (!subject) return <div className="p-8">Subject not found</div>;
+  const book = verifiedSchoolBook(school?.board ?? "", grade?.grade_level ?? 0, subject.name, subject.is_custom);
+  const textbookUrl = book ? ncertBookUrl(book.code) : subject.book_url && !subject.book_url.includes("ncert.nic.in/textbook.php") ? subject.book_url : null;
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
@@ -123,9 +133,9 @@ function SubjectPage() {
           {grade ? `Grade ${grade.grade_level}${grade.stream ? ` · ${grade.stream}` : ""}` : ""} · {chapters?.length ?? 0} chapters
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
-          {subject.book_url && (
+          {textbookUrl && (
             <Button variant="outline" size="sm" asChild>
-              <a href={subject.book_url} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-1.5" />Textbook <ExternalLink className="h-3 w-3 ml-1" /></a>
+              <a href={textbookUrl} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-1.5" />Official E-Book <ExternalLink className="h-3 w-3 ml-1" /></a>
             </Button>
           )}
           <Button size="sm" onClick={generateSyllabus} disabled={busy}>
@@ -135,10 +145,24 @@ function SubjectPage() {
         </div>
       </motion.header>
 
+      <section className="mb-8 space-y-3" aria-label="Official textbook chapters">
+        <h2 className="text-xl font-semibold">Official textbook</h2>
+        {book ? <>
+          <p className="text-sm text-muted-foreground">{book.title} · {book.edition} · {book.chapters.length} chapters. Archived edition; check the board syllabus for this academic year.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {book.chapters.map((title, i) => <Button key={title} variant="outline" className="h-auto min-h-10 justify-start whitespace-normal text-left" asChild><a href={ncertChapterUrl(book.code, i + 1)} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-2 shrink-0" />{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button>)}
+          </div>
+        </> : <>
+          <p className="text-sm text-muted-foreground">Content not yet added. No verified chapter catalogue is available for this subject and edition.</p>
+          <div className="flex flex-wrap gap-2">{resourcesForBoard(school?.board ?? "Other").map((r) => <Button key={r.url} variant="outline" size="sm" className="h-auto whitespace-normal text-left" asChild><a href={r.url} target="_blank" rel="noreferrer">{r.label}<ExternalLink className="h-3 w-3 ml-2 shrink-0" /></a></Button>)}</div>
+        </>}
+      </section>
+      <h2 className="text-xl font-semibold mb-3">School curriculum</h2>
+      {chaptersLoading && <p role="status" className="text-muted-foreground">Loading school chapters…</p>}
       <div className="space-y-3">
         {(chapters ?? []).map((ch: any) => (
           <div key={ch.id} className="glass rounded-2xl p-5">
-            <button className="w-full text-left" onClick={() => setOpenId(openId === ch.id ? null : ch.id)}>
+            <Button variant="ghost" className="w-full h-auto justify-start text-left" aria-expanded={openId === ch.id} onClick={() => setOpenId(openId === ch.id ? null : ch.id)}>
               <div className="flex items-center gap-3">
                 <span className="h-8 w-8 rounded-lg bg-primary/10 text-primary grid place-items-center text-sm font-semibold shrink-0">
                   {ch.chapter_number}
@@ -148,12 +172,13 @@ function SubjectPage() {
                   {ch.summary && <p className="text-sm text-muted-foreground line-clamp-1">{ch.summary}</p>}
                 </div>
               </div>
-            </button>
+            </Button>
 
             {openId === ch.id && (
               <div className="mt-4 space-y-4">
+                {book && verifiedChapterUrl(book, ch.title) && <Button variant="outline" size="sm" asChild><a href={verifiedChapterUrl(book, ch.title)} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-2" />Read Chapter PDF<ExternalLink className="h-3 w-3 ml-2" /></a></Button>}
                 {ch.video_url && (
-                  <video src={ch.video_url} controls className="w-full rounded-xl bg-black" />
+                  <video src={ch.video_url} controls className="w-full rounded-xl bg-muted" />
                 )}
                 {ch.content ? (
                   <div className="prose prose-sm dark:prose-invert max-w-none">
@@ -173,7 +198,7 @@ function SubjectPage() {
         ))}
         {!chapters?.length && (
           <div className="glass rounded-2xl p-12 text-center text-muted-foreground">
-            No chapters yet — use AI generate syllabus.
+            Content not yet added.
           </div>
         )}
       </div>

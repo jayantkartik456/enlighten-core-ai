@@ -11,6 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/whiteboard")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Infinite Whiteboard — EduNova AI" },
+      { property: "og:description", content: "Draw, brainstorm, and save your study diagrams." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Infinite Whiteboard — EduNova AI" },
       { name: "description", content: "Draw, brainstorm, and diagram on an infinite canvas." },
       { name: "robots", content: "noindex" },

@@ -9,6 +9,10 @@ import { Loader2, Mail, Lock, ArrowRight } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Sign in — EduNova AI" },
+      { property: "og:description", content: "Sign in or create your EduNova AI account to start learning." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Sign in — EduNova AI" },
       { name: "description", content: "Sign in or create your EduNova AI account to start learning." },
       { name: "robots", content: "noindex" },

@@ -12,6 +12,11 @@ type Msg = { role: "user" | "assistant"; content: string };
 export const Route = createFileRoute("/_authenticated/ai-tutor")({
   head: () => ({
     meta: [
+      { name: "description", content: "Discuss your learning questions with your EduNova AI tutor." },
+      { property: "og:title", content: "AI Tutor — EduNova AI" },
+      { property: "og:description", content: "Discuss your learning questions with your EduNova AI tutor." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "AI Tutor — EduNova AI" },
       { name: "robots", content: "noindex" },
     ],

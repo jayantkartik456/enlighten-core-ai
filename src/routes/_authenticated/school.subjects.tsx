@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { motion } from "motion/react";
 import {
   BookOpen, ExternalLink, FileText, GraduationCap, Loader2,
@@ -9,8 +9,9 @@ import {
 import { sb } from "@/lib/lms";
 import { gradeLabel } from "@/lib/curriculum";
 import {
-  bookForSubject, boardHasCatalogue, ncertBookUrl, ncertChapterUrl, resourcesForBoard,
+  NCERT_LIBRARY, resourcesForBoard,
 } from "@/lib/ebooks";
+import { verifiedSchoolBook, ncertBookUrl, ncertChapterUrl } from "@/lib/verified-school-books";
 
 export const Route = createFileRoute("/_authenticated/school/subjects")({
   head: () => ({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/school/subjects")({
       {
         name: "description",
         content:
-          "Every subject in your schools, grouped by grade, with official board textbooks: full NCERT chapter PDFs for CBSE and the official publication portal for every other board.",
+          "Every subject in your schools, grouped by grade, with official board textbooks: verified NCERT chapter PDFs and official board publication portals.",
       },
       { property: "og:title", content: "School Subjects & E-Books" },
       {
@@ -41,7 +42,7 @@ type SubjectRow = {
 };
 
 function SchoolSubjectsPage() {
-  const [open, setOpen] = useState<string | null>(null);
+
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["school-subjects-directory"],
@@ -204,8 +205,6 @@ function SchoolSubjectsPage() {
                             school={school}
                             grade={grade}
                             subject={subject}
-                            open={open === subject.id}
-                            onToggle={() => setOpen(open === subject.id ? null : subject.id)}
                           />
                         ))}
                       </div>
@@ -221,170 +220,25 @@ function SchoolSubjectsPage() {
   );
 }
 
-function SubjectCard({
-  school, grade, subject, open, onToggle,
-}: {
-  school: SchoolRow;
-  grade: GradeRow;
-  subject: SubjectRow;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const emoji = subject.emoji || "📘";
-  const hasOwnBook = !!subject.book_url;
-
-  if (hasOwnBook) {
-    return (
-      <article className="glass shadow-card rounded-2xl p-5 flex flex-col">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">{emoji}</span>
-          <div className="min-w-0">
-            <h4 className="font-semibold truncate">{subject.name}</h4>
-            <p className="text-xs text-muted-foreground">{gradeLabel(grade.grade_level, grade.stream)}</p>
-          </div>
-        </div>
-        <a
-          href={subject.book_url!}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-4 flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-2 text-sm transition hover:border-nova"
-        >
-          <BookOpen className="h-4 w-4" /> Open textbook
-          <ExternalLink className="h-3 w-3 ml-auto text-muted-foreground" />
-        </a>
-        <Link
-          to="/school/$id/subject/$subjectId"
-          params={{ id: school.id, subjectId: subject.id }}
-          className="mt-2 text-xs text-muted-foreground hover:text-nova inline-flex items-center gap-1"
-        >
-          Open subject page <ArrowRight className="h-3 w-3" />
-        </Link>
-      </article>
-    );
-  }
-
-  if (boardHasCatalogue(school.board)) {
-    const book = bookForSubject(grade.grade_level, subject.name);
-    if (book) {
-      return (
-        <article className="glass shadow-card rounded-2xl p-5 flex flex-col">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="text-2xl">{emoji}</span>
-              <div className="min-w-0">
-                <h4 className="font-semibold truncate">{subject.name}</h4>
-                <p className="text-xs text-muted-foreground">
-                  {book.title} · {book.chapters} chapters · NCERT
-                </p>
-              </div>
-            </div>
-            <a
-              href={ncertBookUrl(book.code)}
-              target="_blank"
-              rel="noreferrer"
-              className="shrink-0 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs"
-            >
-              Book
-            </a>
-          </div>
-          <button
-            onClick={onToggle}
-            className="mt-4 w-full rounded-xl border border-border bg-secondary py-2 text-sm font-medium transition hover:bg-hover"
-          >
-            {open ? "Hide chapters" : `Open ${book.chapters} chapters`}
-          </button>
-          {open && (
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {Array.from({ length: book.chapters }, (_, i) => i + 1).map((n) => (
-                <a
-                  key={n}
-                  href={ncertChapterUrl(book.code, n)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-2 text-xs transition hover:border-nova"
-                >
-                  <FileText className="h-3.5 w-3.5 text-muted-foreground" /> Ch {n}
-                </a>
-              ))}
-            </div>
-          )}
-          <Link
-            to="/school/$id/subject/$subjectId"
-            params={{ id: school.id, subjectId: subject.id }}
-            className="mt-2 text-xs text-muted-foreground hover:text-nova inline-flex items-center gap-1"
-          >
-            Open subject page <ArrowRight className="h-3 w-3" />
-          </Link>
-        </article>
-      );
-    }
-    return (
-      <article className="glass shadow-card rounded-2xl p-5 flex flex-col">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">{emoji}</span>
-          <div className="min-w-0">
-            <h4 className="font-semibold truncate">{subject.name}</h4>
-            <p className="text-xs text-muted-foreground">{gradeLabel(grade.grade_level, grade.stream)} · CBSE</p>
-          </div>
-        </div>
-        <p className="mt-4 rounded-xl border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
-          No NCERT textbook mapped for this subject yet — use the official library below.
-        </p>
-        <a
-          href="https://ncert.nic.in/textbook.php"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2 flex items-center gap-1.5 text-xs text-nova"
-        >
-          <ExternalLink className="h-3 w-3" /> NCERT textbook library
-        </a>
-        <Link
-          to="/school/$id/subject/$subjectId"
-          params={{ id: school.id, subjectId: subject.id }}
-          className="mt-2 text-xs text-muted-foreground hover:text-nova inline-flex items-center gap-1"
-        >
-          Open subject page <ArrowRight className="h-3 w-3" />
-        </Link>
-      </article>
-    );
-  }
-
-  // Boards without a chapter catalogue: official portals only — never fabricated titles or counts.
-  const resources = resourcesForBoard(school.board);
+function SubjectCard({ school, grade, subject }: { school: SchoolRow; grade: GradeRow; subject: SubjectRow }) {
+  const book = verifiedSchoolBook(school.board, grade.grade_level, subject.name, subject.is_custom);
+  const ownBookUrl = subject.book_url && subject.book_url !== NCERT_LIBRARY ? subject.book_url : null;
+  const url = book ? ncertBookUrl(book.code) : ownBookUrl;
   return (
-    <article className="glass shadow-card rounded-2xl p-5 flex flex-col">
+    <article className="glass shadow-card rounded-lg p-5 flex flex-col">
       <div className="flex items-center gap-3">
-        <span className="text-2xl">{emoji}</span>
-        <div className="min-w-0">
-          <h4 className="font-semibold truncate">{subject.name}</h4>
-          <p className="text-xs text-muted-foreground">{gradeLabel(grade.grade_level, grade.stream)}</p>
-        </div>
+        <span className="text-2xl">{subject.emoji || "📘"}</span>
+        <div className="min-w-0"><h4 className="font-semibold break-words">{subject.name}</h4><p className="text-xs text-muted-foreground">{gradeLabel(grade.grade_level, grade.stream)} · {school.board}</p></div>
       </div>
-      <p className="mt-4 rounded-xl border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">Content not yet added.</span> Chapter-wise
-        e-books aren't catalogued for {school.board} here — use the official {school.board} portals
-        below.
-      </p>
-      <div className="mt-3 space-y-1.5">
-        {resources.map((r) => (
-          <a
-            key={r.url}
-            href={r.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-2 text-xs transition hover:border-nova"
-          >
-            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" /> {r.label}
-          </a>
-        ))}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" asChild><Link to="/school/$id/subject/$subjectId" params={{ id: school.id, subjectId: subject.id }}>Open Curriculum<ArrowRight className="h-3 w-3 ml-1" /></Link></Button>
+        {url && <Button variant="outline" size="sm" asChild><a href={url} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-1" />{book ? "Official E-Book" : "School textbook"}<ExternalLink className="h-3 w-3 ml-1" /></a></Button>}
       </div>
-      <Link
-        to="/school/$id/subject/$subjectId"
-        params={{ id: school.id, subjectId: subject.id }}
-        className="mt-3 text-xs text-muted-foreground hover:text-nova inline-flex items-center gap-1"
-      >
-        Open subject page <ArrowRight className="h-3 w-3" />
-      </Link>
+      {book ? <>
+        <p className="mt-3 text-xs text-muted-foreground">{book.edition} · {book.chapters.length} verified chapters · archived edition</p>
+        <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Textbook chapters</summary><div className="mt-2 space-y-1">{book.chapters.map((title, i) => <Button key={title} variant="ghost" size="sm" className="h-auto w-full justify-start whitespace-normal text-left" asChild><a href={ncertChapterUrl(book.code, i + 1)} target="_blank" rel="noreferrer">{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button>)}</div></details>
+      </> : <p className="mt-3 text-xs text-muted-foreground">Content not yet added. Chapter titles and edition have not been verified for this subject.</p>}
+      <div className="mt-3 space-y-1">{resourcesForBoard(school.board).map((r) => <Button key={r.url} variant="link" size="sm" className="h-auto p-0 whitespace-normal text-left justify-start" asChild><a href={r.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3 w-3 mr-1 shrink-0" />{r.label}</a></Button>)}</div>
     </article>
   );
 }

@@ -9,6 +9,8 @@ import aiTutor from "@/assets/ai-tutor.png";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "EduNova AI — Learn anything with your personal AI tutor" },
       { name: "description", content: "AI-powered courses, personal tutor, quizzes, streaks and XP. Master coding, AI, math and more in one gorgeous learning experience." },
       { property: "og:title", content: "EduNova AI — Learn anything with your personal AI tutor" },
