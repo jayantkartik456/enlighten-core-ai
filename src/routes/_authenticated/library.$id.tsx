@@ -59,7 +59,7 @@ export const Route = createFileRoute("/_authenticated/library/$id")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  errorComponent: ({ error }) => <div className="p-8 text-destructive">{error.message}</div>,
+  errorComponent: ({ error }) => <div className="p-8 text-destructive">{error instanceof Error ? error.message : String(error)}</div>,
   notFoundComponent: () => <div className="p-8">Resource not found.</div>,
 });
 
