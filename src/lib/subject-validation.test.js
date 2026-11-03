@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { validateSubjectName } from "./subject-validation";
+import { validateSubjectName } from "./subject-validation.ts";
 
 describe("custom subjects", () => {
   test("rejects case-insensitive duplicate names", () => {
