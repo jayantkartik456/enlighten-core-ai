@@ -53,16 +53,16 @@ export const deleteCourseForever = createServerFn({ method: "POST" })
     }
     steps.push(
       supabaseAdmin.from("quizzes").delete().eq("course_id", course.id),
-      supabaseAdmin.from("lesson_progress").delete().in(
-        "lesson_id",
-        (await supabaseAdmin.from("lessons").select("id").eq("course_id", course.id)).data?.map((l) => l.id) ?? [],
-      ),
-      supabaseAdmin.from("lessons").delete().eq("course_id", course.id),
       supabaseAdmin.from("enrollments").delete().eq("course_id", course.id),
       supabaseAdmin.from("classroom_assignments").delete().eq("course_id", course.id),
       supabaseAdmin.from("mind_maps").delete().eq("course_id", course.id),
       supabaseAdmin.from("revision_notes").delete().eq("course_id", course.id),
       supabaseAdmin.from("flashcard_decks").delete().eq("course_id", course.id),
+      supabaseAdmin.from("lesson_progress").delete().in(
+        "lesson_id",
+        (await supabaseAdmin.from("lessons").select("id").eq("course_id", course.id)).data?.map((l) => l.id) ?? [],
+      ),
+      supabaseAdmin.from("lessons").delete().eq("course_id", course.id),
       supabaseAdmin.from("courses").delete().eq("id", course.id).eq("created_by", userId),
     );
     for (const step of steps) {
