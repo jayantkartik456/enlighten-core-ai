@@ -236,7 +236,7 @@ export const getMyAvatar = createServerFn({ method: "POST" })
         .select("code, name, emoji")
         .eq("code", loadout.avatar)
         .maybeSingle();
-      if (item) avatar = { code: item.code, name: item.name, emoji: item.emoji };
+      if (item) avatar = { code: item.code, name: item.name, emoji: item.emoji ?? "🙂" };
     }
     return {
       displayName: prof?.display_name ?? null,
