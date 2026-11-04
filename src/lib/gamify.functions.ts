@@ -218,3 +218,29 @@ export const openMysteryBox = createServerFn({ method: "POST" })
     const { rollReward } = await import("@/lib/gamify.server");
     return rollReward(supabaseAdmin as never, context.userId, "mystery");
   });
+
+/** Lightweight avatar lookup used by the sidebar, dashboard and settings. */
+export const getMyAvatar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: prof }, { data: loadout }] = await Promise.all([
+      supabaseAdmin.from("profiles").select("display_name, avatar_url").eq("id", userId).maybeSingle(),
+      supabaseAdmin.from("user_loadout").select("avatar").eq("user_id", userId).maybeSingle(),
+    ]);
+    let avatar: { code: string; name: string; emoji: string } | null = null;
+    if (loadout?.avatar) {
+      const { data: item } = await supabaseAdmin
+        .from("shop_items")
+        .select("code, name, emoji")
+        .eq("code", loadout.avatar)
+        .maybeSingle();
+      if (item) avatar = { code: item.code, name: item.name, emoji: item.emoji };
+    }
+    return {
+      displayName: prof?.display_name ?? null,
+      photoUrl: prof?.avatar_url ?? null,
+      avatar,
+    };
+  });
