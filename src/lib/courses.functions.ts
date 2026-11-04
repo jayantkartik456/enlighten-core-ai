@@ -44,7 +44,7 @@ export const deleteCourseForever = createServerFn({ method: "POST" })
       .eq("course_id", course.id);
     const quizIdList = (quizIds ?? []).map((q) => q.id);
 
-    const steps: Array<Promise<{ error: { message: string } | null }>> = [];
+    const steps: Array<PromiseLike<{ error: { message: string } | null }>> = [];
     if (quizIdList.length) {
       steps.push(
         supabaseAdmin.from("quiz_attempts").delete().in("quiz_id", quizIdList),
