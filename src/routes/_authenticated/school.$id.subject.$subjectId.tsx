@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, Loader2, Sparkles, BookOpen, Video, ExternalLink } from "lucide-react";
+import { ArrowLeft, Loader2, Sparkles, BookOpen, Video, ExternalLink, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,6 @@ import { aiPost, sb } from "@/lib/lms";
 import { resourcesForBoard } from "@/lib/ebooks";
 import { verifiedSchoolBook, verifiedChapterUrl, verifiedBookUrl, verifiedChapterFileUrl } from "@/lib/verified-school-books";
 import { channelsForGrade, channelUrl, youtubeChannelTopicSearch, youtubeTopicSearch } from "@/lib/video-channels";
-import { CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/school/$id/subject/$subjectId")({
   component: SubjectPage,
