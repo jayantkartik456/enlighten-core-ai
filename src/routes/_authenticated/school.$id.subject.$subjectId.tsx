@@ -10,7 +10,9 @@ import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { aiPost, sb } from "@/lib/lms";
 import { resourcesForBoard } from "@/lib/ebooks";
-import { verifiedSchoolBook, verifiedChapterUrl, ncertBookUrl, ncertChapterUrl } from "@/lib/verified-school-books";
+import { verifiedSchoolBook, verifiedChapterUrl, verifiedBookUrl, verifiedChapterFileUrl } from "@/lib/verified-school-books";
+import { channelsForGrade, channelUrl, youtubeChannelTopicSearch, youtubeTopicSearch } from "@/lib/video-channels";
+import { CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/school/$id/subject/$subjectId")({
   component: SubjectPage,
@@ -118,7 +120,9 @@ function SubjectPage() {
   if (subjectError || chaptersError) return <div role="alert" className="p-8 text-destructive">Couldn't load this subject: {(subjectError || chaptersError)?.message}</div>;
   if (!subject) return <div className="p-8">Subject not found</div>;
   const book = verifiedSchoolBook(school?.board ?? "", grade?.grade_level ?? 0, subject.name, subject.is_custom);
-  const textbookUrl = book ? ncertBookUrl(book.code) : subject.book_url && !subject.book_url.includes("ncert.nic.in/textbook.php") ? subject.book_url : null;
+  const textbookUrl = book ? verifiedBookUrl(book) : subject.book_url && !subject.book_url.includes("ncert.nic.in/textbook.php") ? subject.book_url : null;
+  const videoChannels = channelsForGrade(grade?.grade_level ?? 0, subject.name);
+  const primaryChannel = videoChannels[0];
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
