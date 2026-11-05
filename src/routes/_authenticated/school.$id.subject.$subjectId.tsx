@@ -154,13 +154,41 @@ function SubjectPage() {
         {book ? <>
           <p className="text-sm text-muted-foreground">{book.title} · {book.edition} · {book.chapters.length} chapters. Archived edition; check the board syllabus for this academic year.</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {book.chapters.map((title, i) => <Button key={title} variant="outline" className="h-auto min-h-10 justify-start whitespace-normal text-left" asChild><a href={ncertChapterUrl(book.code, i + 1)} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-2 shrink-0" />{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button>)}
+            {book.chapters.map((title, i) => {
+              const url = verifiedChapterFileUrl(book, i + 1);
+              return url ? (
+                <Button key={title} variant="outline" className="h-auto min-h-10 justify-start whitespace-normal text-left" asChild><a href={url} target="_blank" rel="noreferrer"><BookOpen className="h-4 w-4 mr-2 shrink-0" />{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button>
+              ) : (
+                <div key={title} className="h-auto min-h-10 flex items-center rounded-md border px-3 py-2 text-sm text-muted-foreground">{i + 1}. {title}</div>
+              );
+            })}
           </div>
         </> : <>
           <p className="text-sm text-muted-foreground">Content not yet added. No verified chapter catalogue is available for this subject and edition.</p>
           <div className="flex flex-wrap gap-2">{resourcesForBoard(school?.board ?? "Other").map((r) => <Button key={r.url} variant="outline" size="sm" className="h-auto whitespace-normal text-left" asChild><a href={r.url} target="_blank" rel="noreferrer">{r.label}<ExternalLink className="h-3 w-3 ml-2 shrink-0" /></a></Button>)}</div>
         </>}
       </section>
+
+      {videoChannels.length > 0 && (
+        <section className="mb-8 space-y-3" aria-label="Video learning channels">
+          <h2 className="text-xl font-semibold">Learn with videos</h2>
+          <p className="text-sm text-muted-foreground">Top teachers for Grade {grade?.grade_level ?? "—"} {subject.name}, on YouTube.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {videoChannels.map((channel) => (
+              <a key={channel.name} href={channelUrl(channel, grade?.grade_level ?? 0)} target="_blank" rel="noreferrer" className="glass rounded-2xl p-4 flex flex-col gap-1.5 hover:ring-1 hover:ring-primary/40 transition">
+                <div className="flex items-center gap-2">
+                  <Video className="h-4 w-4 text-primary shrink-0" />
+                  <span className="font-semibold text-sm">{channel.name}</span>
+                  {channel.url && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-label="Verified channel" />}
+                </div>
+                <p className="text-xs text-muted-foreground">{channel.blurb}</p>
+                <span className="text-xs font-medium text-primary mt-auto">Open channel <ExternalLink className="h-3 w-3 inline ml-0.5" /></span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       <h2 className="text-xl font-semibold mb-3">School curriculum</h2>
       {chaptersLoading && <p role="status" className="text-muted-foreground">Loading school chapters…</p>}
       <div className="space-y-3">
