@@ -94,3 +94,11 @@ export function youtubeTopicSearch(grade: number, subject: string, topic?: strin
     : `${subject} class ${grade} full course`;
   return ytSearch(q);
 }
+
+/** YouTube search limited to one channel's videos for a chapter/topic. */
+export function youtubeChannelTopicSearch(channel: VideoChannel, grade: number, subject: string, topic?: string | null): string {
+  const q = topic
+    ? `${channel.name} ${subject} class ${grade} ${topic}`
+    : `${channel.name} ${subject} class ${grade} full course`;
+  return ytSearch(q);
+}
