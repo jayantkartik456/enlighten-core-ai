@@ -11,7 +11,7 @@ import { gradeLabel } from "@/lib/curriculum";
 import {
   NCERT_LIBRARY, resourcesForBoard,
 } from "@/lib/ebooks";
-import { verifiedSchoolBook, ncertBookUrl, ncertChapterUrl } from "@/lib/verified-school-books";
+import { verifiedSchoolBook, verifiedBookUrl, verifiedChapterFileUrl } from "@/lib/verified-school-books";
 
 export const Route = createFileRoute("/_authenticated/school/subjects")({
   head: () => ({
@@ -223,7 +223,7 @@ function SchoolSubjectsPage() {
 function SubjectCard({ school, grade, subject }: { school: SchoolRow; grade: GradeRow; subject: SubjectRow }) {
   const book = verifiedSchoolBook(school.board, grade.grade_level, subject.name, subject.is_custom);
   const ownBookUrl = subject.book_url && subject.book_url !== NCERT_LIBRARY ? subject.book_url : null;
-  const url = book ? ncertBookUrl(book.code) : ownBookUrl;
+  const url = book ? verifiedBookUrl(book) : ownBookUrl;
   return (
     <article className="glass shadow-card rounded-lg p-5 flex flex-col">
       <div className="flex items-center gap-3">
@@ -236,7 +236,10 @@ function SubjectCard({ school, grade, subject }: { school: SchoolRow; grade: Gra
       </div>
       {book ? <>
         <p className="mt-3 text-xs text-muted-foreground">{book.edition} · {book.chapters.length} verified chapters · archived edition</p>
-        <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Textbook chapters</summary><div className="mt-2 space-y-1">{book.chapters.map((title, i) => <Button key={title} variant="ghost" size="sm" className="h-auto w-full justify-start whitespace-normal text-left" asChild><a href={ncertChapterUrl(book.code, i + 1)} target="_blank" rel="noreferrer">{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button>)}</div></details>
+        <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Textbook chapters</summary><div className="mt-2 space-y-1">{book.chapters.map((title, i) => {
+          const chapterUrl = verifiedChapterFileUrl(book, i + 1);
+          return chapterUrl ? <Button key={title} variant="ghost" size="sm" className="h-auto w-full justify-start whitespace-normal text-left" asChild><a href={chapterUrl} target="_blank" rel="noreferrer">{i + 1}. {title}<ExternalLink className="h-3 w-3 ml-auto shrink-0" /></a></Button> : <p key={title} className="px-3 py-2 text-sm text-muted-foreground">{i + 1}. {title} · PDF not available</p>;
+        })}</div></details>
       </> : <p className="mt-3 text-xs text-muted-foreground">Content not yet added. Chapter titles and edition have not been verified for this subject.</p>}
       <div className="mt-3 space-y-1">{resourcesForBoard(school.board).map((r) => <Button key={r.url} variant="link" size="sm" className="h-auto p-0 whitespace-normal text-left justify-start" asChild><a href={r.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3 w-3 mr-1 shrink-0" />{r.label}</a></Button>)}</div>
     </article>
