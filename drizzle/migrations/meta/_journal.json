@@ -15,6 +15,13 @@
       "when": 1793703603620,
       "tag": "0001_unique_subject_names_per_grade",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793929101532,
+      "tag": "0002_add_account_learning_preferences",
+      "breakpoints": true
     }
   ]
 }

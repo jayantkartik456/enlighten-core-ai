@@ -1575,10 +1575,12 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age: number | null
           avatar_url: string | null
           coins: number
           created_at: string
           display_name: string | null
+          grade: number | null
           id: string
           last_active_date: string | null
           notify_announcements: boolean
@@ -1586,15 +1588,18 @@ export type Database = {
           notify_attendance: boolean
           notify_exams: boolean
           notify_grading: boolean
+          preferred_language: string
           streak: number
           updated_at: string
           xp: number
         }
         Insert: {
+          age?: number | null
           avatar_url?: string | null
           coins?: number
           created_at?: string
           display_name?: string | null
+          grade?: number | null
           id: string
           last_active_date?: string | null
           notify_announcements?: boolean
@@ -1602,15 +1607,18 @@ export type Database = {
           notify_attendance?: boolean
           notify_exams?: boolean
           notify_grading?: boolean
+          preferred_language?: string
           streak?: number
           updated_at?: string
           xp?: number
         }
         Update: {
+          age?: number | null
           avatar_url?: string | null
           coins?: number
           created_at?: string
           display_name?: string | null
+          grade?: number | null
           id?: string
           last_active_date?: string | null
           notify_announcements?: boolean
@@ -1618,6 +1626,7 @@ export type Database = {
           notify_attendance?: boolean
           notify_exams?: boolean
           notify_grading?: boolean
+          preferred_language?: string
           streak?: number
           updated_at?: string
           xp?: number
