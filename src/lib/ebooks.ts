@@ -130,12 +130,9 @@ export const NCERT_BY_GRADE: Record<number, EbookEntry[]> = {
 /** Best-effort match of a school subject name to its NCERT book for a grade. */
 export function bookForSubject(grade: number, subject: string): EbookEntry | undefined {
   const list = NCERT_BY_GRADE[grade] ?? [];
-  const norm = subject.trim().toLowerCase();
-  return (
-    list.find((b) => b.subject.toLowerCase() === norm) ??
-    list.find((b) => norm.includes(b.subject.toLowerCase().split(" ")[0]!)) ??
-    list.find((b) => b.subject.toLowerCase().includes(norm))
-  );
+  const norm = subject.trim().replace(/\s+/g, " ").toLowerCase();
+  const normalized = norm === "math" || norm === "maths" ? "mathematics" : norm;
+  return list.find((book) => book.subject.trim().toLowerCase() === normalized);
 }
 
 /** Direct textbook URL for a school subject, falling back to the NCERT library. */

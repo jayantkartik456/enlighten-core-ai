@@ -23,8 +23,11 @@ import {
   TrendingUp,
   CheckCircle2,
   Play,
+  ExternalLink,
+  Shuffle,
 } from "lucide-react";
 import { StudyTimer } from "@/components/StudyTimer";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -51,6 +54,39 @@ const QUOTES = [
   { q: "An investment in knowledge pays the best interest.", a: "Benjamin Franklin" },
 ];
 
+const CURIOSITY_FACTS = [
+  {
+    title: "A Venus day outlasts its year",
+    fact: "Venus takes about 243 Earth days to rotate once, but only about 225 Earth days to orbit the Sun.",
+    source: "NASA · Venus facts",
+    url: "https://science.nasa.gov/venus/venus-facts/",
+  },
+  {
+    title: "The Moon is slowly moving away",
+    fact: "Laser measurements show the Moon is receding from Earth by roughly 3.8 centimetres each year.",
+    source: "NASA · Moon facts",
+    url: "https://science.nasa.gov/moon/facts/",
+  },
+  {
+    title: "Saturn would float in water",
+    fact: "Saturn's average density is lower than water's. The comparison is theoretical: no ocean could hold a planet-sized Saturn.",
+    source: "NASA · Saturn facts",
+    url: "https://science.nasa.gov/saturn/facts/",
+  },
+  {
+    title: "Mars has a giant volcano",
+    fact: "Olympus Mons rises about 22 kilometres above the surrounding plains, making it the tallest volcano in the Solar System we know of.",
+    source: "NASA · Mars facts",
+    url: "https://science.nasa.gov/mars/facts/",
+  },
+  {
+    title: "Neptune has supersonic winds",
+    fact: "Some winds on Neptune reach around 2,000 kilometres per hour—faster than the speed of sound in Earth's atmosphere.",
+    source: "NASA · Neptune facts",
+    url: "https://science.nasa.gov/neptune/facts/",
+  },
+];
+
 function greeting() {
   const h = new Date().getHours();
   if (h < 5) return "Still up";
@@ -65,6 +101,7 @@ function Dashboard() {
   const [userId, setUserId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [curiosityIndex, setCuriosityIndex] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -89,6 +126,7 @@ function Dashboard() {
     const idx = Math.floor(Date.now() / (1000 * 60 * 60 * 24)) % QUOTES.length;
     return QUOTES[idx];
   }, []);
+  const curiosity = CURIOSITY_FACTS[curiosityIndex];
 
   const { data: profile } = useQuery({
     queryKey: ["profile", userId],
@@ -362,6 +400,36 @@ function Dashboard() {
           </div>
         </div>
       </motion.section>
+
+      {curiosity && (
+        <section className="glass shadow-card mt-4 flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Curiosity surprise">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase text-accent">Curiosity · surprise me</p>
+              <h2 className="mt-1 font-display text-base font-bold">{curiosity.title}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{curiosity.fact}</p>
+              <a className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" href={curiosity.url} target="_blank" rel="noreferrer">
+                {curiosity.source}<ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            className="shrink-0 self-start sm:self-center"
+            onClick={() => setCuriosityIndex((current) => {
+              const count = CURIOSITY_FACTS.length;
+              if (count < 2) return 0;
+              const offset = Math.floor(Math.random() * (count - 1)) + 1;
+              return (current + offset) % count;
+            })}
+          >
+            <Shuffle className="mr-2 h-4 w-4" />Surprise me
+          </Button>
+        </section>
+      )}
 
       {/* Stats */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">

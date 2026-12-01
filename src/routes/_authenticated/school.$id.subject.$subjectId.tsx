@@ -11,7 +11,7 @@ import ReactMarkdown from "react-markdown";
 import { aiPost, sb } from "@/lib/lms";
 import { resourcesForBoard } from "@/lib/ebooks";
 import { verifiedSchoolBook, verifiedChapterUrl, verifiedBookUrl, verifiedChapterFileUrl } from "@/lib/verified-school-books";
-import { channelsForGrade, channelUrl, youtubeChannelTopicSearch, youtubeTopicSearch } from "@/lib/video-channels";
+import { channelsForGrade, channelUrl, youtubeChannelTopicSearch } from "@/lib/video-channels";
 
 export const Route = createFileRoute("/_authenticated/school/$id/subject/$subjectId")({
   component: SubjectPage,
@@ -120,7 +120,11 @@ function SubjectPage() {
   if (!subject) return <div className="p-8">Subject not found</div>;
   const book = verifiedSchoolBook(school?.board ?? "", grade?.grade_level ?? 0, subject.name, subject.is_custom);
   const textbookUrl = book ? verifiedBookUrl(book) : subject.book_url && !subject.book_url.includes("ncert.nic.in/textbook.php") ? subject.book_url : null;
-  const videoChannels = channelsForGrade(grade?.grade_level ?? 0, subject.name);
+  const gradeLevel = grade?.grade_level ?? 0;
+  const videoChannels = channelsForGrade(gradeLevel, subject.name);
+  const chapterVideoChannels = videoChannels.filter((channel) =>
+    ["Physics Wallah", "Khan Academy India (English)", "Next Toppers"].includes(channel.name),
+  );
   const primaryChannel = videoChannels[0];
 
   return (
@@ -204,6 +208,25 @@ function SubjectPage() {
                 </div>
               </div>
             </Button>
+
+            {chapterVideoChannels.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2" aria-label={`${ch.title} video lessons`}>
+                <span className="mr-1 text-xs text-muted-foreground">Chapter videos:</span>
+                {chapterVideoChannels.map((channel) => (
+                  <Button key={channel.name} variant="outline" size="sm" className="h-8 px-2.5 text-xs" asChild>
+                    <a
+                      href={youtubeChannelTopicSearch(channel, gradeLevel, subject.name, ch.title)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open ${ch.title} videos from ${channel.name}`}
+                      title={`Search ${ch.title} on ${channel.name}`}
+                    >
+                      <Video className="mr-1.5 h-3.5 w-3.5" />{channel.name}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            )}
 
             {openId === ch.id && (
               <div className="mt-4 space-y-4">

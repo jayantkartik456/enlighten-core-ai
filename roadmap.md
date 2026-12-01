@@ -1,5 +1,7 @@
 - [x] Fix the three selected database access rules while preserving classroom joins
 - [x] Fix authenticated dashboard crash with loading and specific errors
+- [ ] Finish Stage 1 chapter-specific video links and exact Computer Science textbook matching; verify
+- [ ] Add source-linked Curiosity Surprise feature to the dashboard; verify
 - [ ] Wire real learning activity into daily challenges and reward refresh
 - [ ] Complete subject-page navigation, official textbook links, and custom-subject duplicate validation; verify signed in
 - [ ] Keep curriculum chapters limited to verified content
