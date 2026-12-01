@@ -2735,6 +2735,13 @@ export type Database = {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
+      lookup_classroom_by_join_code: {
+        Args: { _join_code: string }
+        Returns: {
+          id: string
+          school_id: string
+        }[]
+      }
       purge_expired_courses: {
         Args: Record<PropertyKey, never>
         Returns: number

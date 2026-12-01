@@ -12,3 +12,4 @@
 - Keep school overview content in `school.$id.index.tsx` and render `Outlet` from `school.$id.tsx` so nested subject pages mount correctly.
 - Validate custom subject names against trimmed, case-insensitive names within the grade; database uniqueness is the final concurrency guard.
 - Only map chapter PDFs to exact verified textbook titles, never to a school chapter's ordinal number; school-authored curricula may differ from textbook order.
+- Resolve classroom invite codes through a narrow authenticated lookup function while keeping classroom reads owner/member-scoped, so joining works without exposing all classrooms.

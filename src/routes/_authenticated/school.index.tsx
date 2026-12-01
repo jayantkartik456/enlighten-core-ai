@@ -203,9 +203,11 @@ function JoinPanel({ userId, onJoined, onCancel }: { userId: string; onJoined: (
   async function join() {
     setBusy(true);
     try {
-      const { data: cls, error } = await sb
-        .from("classrooms").select("id, school_id").eq("join_code", code.trim().toUpperCase()).maybeSingle();
+      const { data: classrooms, error } = await sb.rpc("lookup_classroom_by_join_code", {
+        _join_code: code.trim().toUpperCase(),
+      });
       if (error) throw error;
+      const cls = classrooms?.[0] ?? null;
       if (!cls) return toast.error("Invalid code");
       if (cls.school_id) {
         await sb.from("school_members").insert({ school_id: cls.school_id, user_id: userId, role: "student" });
