@@ -6,4 +6,6 @@
 - [ ] Complete subject-page navigation, official textbook links, and custom-subject duplicate validation; verify signed in
 - [ ] Keep curriculum chapters limited to verified content
 - [ ] Finish custom-course trash, restore, permanent deletion, and account settings
+- [ ] Complete Stage 2: course redo/revision, profile age/grade/language, avatar switching, and varied curiosity facts
+- [ ] Keep live classroom as a later-stage item; do not build it in this stage
 - [ ] Verify key signed-in flows and resolve preview errors
