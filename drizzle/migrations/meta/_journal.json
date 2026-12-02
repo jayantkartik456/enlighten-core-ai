@@ -29,6 +29,13 @@
       "when": 1796127156792,
       "tag": "0003_tighten_selected_rls_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796208611523,
+      "tag": "0004_add_course_redo_rpc",
+      "breakpoints": true
     }
   ]
 }

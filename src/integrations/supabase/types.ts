@@ -2755,6 +2755,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      reset_course_progress: { Args: { _course_id: string }; Returns: number }
       submit_quiz_attempt: {
         Args: {
           _answers: Json
