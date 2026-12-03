@@ -1,11 +1,10 @@
 - [x] Fix the three selected database access rules while preserving classroom joins
 - [x] Fix authenticated dashboard crash with loading and specific errors
-- [ ] Finish Stage 1 chapter-specific video links and exact Computer Science textbook matching; verify
-- [ ] Add source-linked Curiosity Surprise feature to the dashboard; verify
-- [ ] Wire real learning activity into daily challenges and reward refresh
-- [ ] Complete subject-page navigation, official textbook links, and custom-subject duplicate validation; verify signed in
-- [ ] Keep curriculum chapters limited to verified content
-- [ ] Finish custom-course trash, restore, permanent deletion, and account settings
-- [ ] Complete Stage 2: course redo/revision, profile age/grade/language, avatar switching, and varied curiosity facts
-- [ ] Keep live classroom as a later-stage item; do not build it in this stage
-- [ ] Verify key signed-in flows and resolve preview errors
+- [ ] Verify subject-page video links, exact textbook matching, and custom-subject flows
+- [ ] Make curiosity facts varied, sourced, randomized, and non-repeating
+- [ ] Connect real learning actions to daily challenges, mystery boxes, and reward refresh
+- [ ] Make purchased shop items visibly usable and persist equipped loadout changes
+- [ ] Complete course redo/revision plus soft-delete, restore, and permanent-delete controls
+- [ ] Finish Settings: profile, age, grade, language, time zone, avatar, notifications, and password
+- [ ] Build a real, privacy-safe live classroom flow with stored sessions and participant controls
+- [ ] Verify signed-in flows end-to-end, inspect preview errors, and close every task above
