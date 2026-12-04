@@ -1463,6 +1463,78 @@ export type Database = {
           },
         ]
       }
+      live_class_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          session_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_class_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_class_sessions: {
+        Row: {
+          classroom_id: string
+          created_by: string
+          ended_at: string | null
+          id: string
+          started_at: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          classroom_id: string
+          created_by: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          title: string
+        }
+        Update: {
+          classroom_id?: string
+          created_by?: string
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_class_sessions_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mind_maps: {
         Row: {
           course_id: string | null
@@ -1625,6 +1697,7 @@ export type Database = {
           notify_grading: boolean
           preferred_language: string
           streak: number
+          time_zone: string
           updated_at: string
           xp: number
         }
@@ -1645,6 +1718,7 @@ export type Database = {
           notify_grading?: boolean
           preferred_language?: string
           streak?: number
+          time_zone?: string
           updated_at?: string
           xp?: number
         }
@@ -1664,6 +1738,7 @@ export type Database = {
           notify_grading?: boolean
           preferred_language?: string
           streak?: number
+          time_zone?: string
           updated_at?: string
           xp?: number
         }
