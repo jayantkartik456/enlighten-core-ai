@@ -1,0 +1,1 @@
+GRANT UPDATE (time_zone) ON public.profiles TO authenticated;
