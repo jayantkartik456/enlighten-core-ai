@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 import { LogoMark } from "@/components/LogoMark";
 import { Loader2, Mail, Lock, ArrowRight } from "lucide-react";
@@ -28,6 +27,21 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Surface an error if Supabase OAuth redirected back with a failure.
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const err =
+      url.searchParams.get("error_description") ||
+      hash.get("error_description") ||
+      url.searchParams.get("error") ||
+      hash.get("error");
+    if (err) {
+      toast.error(err.replace(/\+/g, " "));
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -68,12 +82,30 @@ function AuthPage() {
 
   const google = async () => {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) toast.error(result.error.message ?? "Google sign-in failed");
-    if (!result.redirected && !result.error) navigate({ to: "/dashboard" });
-    setLoading(false);
+    try {
+      // Check whether Google OAuth is enabled on the Supabase project first,
+      // so we show a clear message instead of a dead redirect.
+      const check = await fetch("/api/google-oauth")
+        .then((r) => r.json())
+        .catch(() => null);
+      if (!check?.enabled) {
+        toast.error(
+          check?.message ??
+            "Google sign-in isn't configured yet. Use email & password instead.",
+          { duration: 8000 },
+        );
+        return;
+      }
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/dashboard" },
+      });
+      if (error) throw error;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Google sign-in failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

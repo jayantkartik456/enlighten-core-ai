@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { GRADES, STREAMS, gradeLabel, streamRequired, HOUSES } from "@/lib/curriculum";
-import { generateGradeCurriculum, randomCode, sb, notify } from "@/lib/lms";
+import { generateGradeCurriculum, randomCode, sb } from "@/lib/lms";
 import { HouseArena } from "@/components/HouseArena";
 import { bookForSubject, boardHasCatalogue, ncertBookUrl } from "@/lib/ebooks";
 import { validateSubjectName } from "@/lib/subject-validation";
@@ -302,7 +302,7 @@ function SchoolHub() {
             <AnnouncementForm onSubmit={async (title, body) => {
               const { error } = await sb.from("announcements").insert({ school_id: id, author_id: userId, title, body });
               if (error) { toast.error(error.message); return; }
-              await notify((members ?? []).map((m: any) => m.user_id).filter((u: string) => u !== userId), title, body);
+              // Notifications are fanned out by the database trigger on announcements insert.
               toast.success("Announcement posted");
               qc.invalidateQueries({ queryKey: ["school-announcements", id] });
             }} />

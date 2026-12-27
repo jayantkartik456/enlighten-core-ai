@@ -1,33 +1,41 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { getLeaderboard } from "@/lib/quiz.functions";
-
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
+import type { User } from "@supabase/supabase-js";
 import {
-  Flame,
-  Zap,
-  Coins,
-  BookOpen,
-  Sparkles,
   ArrowRight,
-  Trophy,
-  Target,
-  StickyNote,
   Award,
-  Calendar as CalendarIcon,
-  Rocket,
-  Quote,
-  TrendingUp,
+  BookOpen,
   CheckCircle2,
-  Play,
+  Clock,
+  Coins,
   ExternalLink,
+  Flame,
+  Lightbulb,
+  Play,
+  Quote,
+  Rocket,
   Shuffle,
+  Sparkles,
+  StickyNote,
+  Target,
+  TrendingUp,
+  Trophy,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { useAvatar } from "@/hooks/useAvatar";
+import { cosmeticsFrom } from "@/lib/player-cosmetics";
+import { PlayerAvatar, PlayerNameplate } from "@/components/PlayerAvatar";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Button } from "@/components/ui/button";
+import { getLeaderboard, type LeaderboardRow } from "@/lib/quiz.functions";
+import { curiosityBank } from "@/lib/curiosity-facts";
+import type { Fact } from "@/lib/curiosity-facts";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -54,213 +62,459 @@ const QUOTES = [
   { q: "An investment in knowledge pays the best interest.", a: "Benjamin Franklin" },
 ];
 
-const CURIOSITY_FACTS = [
-  {
-    title: "A Venus day outlasts its year",
-    fact: "Venus takes about 243 Earth days to rotate once, but only about 225 Earth days to orbit the Sun.",
-    source: "NASA · Venus facts",
-    url: "https://science.nasa.gov/venus/venus-facts/",
-  },
-  {
-    title: "The Moon is slowly moving away",
-    fact: "Laser measurements show the Moon is receding from Earth by roughly 3.8 centimetres each year.",
-    source: "NASA · Moon facts",
-    url: "https://science.nasa.gov/moon/facts/",
-  },
-  {
-    title: "Saturn would float in water",
-    fact: "Saturn's average density is lower than water's. The comparison is theoretical: no ocean could hold a planet-sized Saturn.",
-    source: "NASA · Saturn facts",
-    url: "https://science.nasa.gov/saturn/facts/",
-  },
-  {
-    title: "Mars has a giant volcano",
-    fact: "Olympus Mons rises about 22 kilometres above the surrounding plains, making it the tallest volcano in the Solar System we know of.",
-    source: "NASA · Mars facts",
-    url: "https://science.nasa.gov/mars/facts/",
-  },
-  {
-    title: "Neptune has supersonic winds",
-    fact: "Some winds on Neptune reach around 2,000 kilometres per hour—faster than the speed of sound in Earth's atmosphere.",
-    source: "NASA · Neptune facts",
-    url: "https://science.nasa.gov/neptune/facts/",
-  },
-];
+type EnrolledCourse = {
+  id: string;
+  courseId: string;
+  slug: string;
+  title: string;
+  emoji: string | null;
+  category: string;
+  progress: number;
+};
+
+type NextLesson = {
+  id: string;
+  title: string;
+  courseSlug: string;
+  courseTitle: string;
+  emoji: string | null;
+};
+
+type RecentNote = {
+  id: string;
+  content: string;
+  updatedAt: string;
+  lessonTitle: string;
+  courseSlug: string | null;
+};
+
+type FeaturedCourse = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  emoji: string | null;
+  level: string;
+  category: string;
+  duration_hours: number | null;
+  color: string | null;
+};
+
+type QuizAttempt = { score: number; total: number; created_at: string };
+
+type StatItem = {
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  suffix?: string;
+  sub: string;
+  tone: string;
+};
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
+
+/** Counts up smoothly to `value`; jumps straight there when reduced motion is preferred. */
+function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const reduced = usePrefersReducedMotion();
+  const [display, setDisplay] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    if (reduced) {
+      fromRef.current = value;
+      setDisplay(value);
+      return;
+    }
+    const from = fromRef.current;
+    const start = performance.now();
+    const duration = 700;
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(from + (value - from) * eased));
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        fromRef.current = value;
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduced]);
+
+  return (
+    <>
+      {display}
+      {suffix}
+    </>
+  );
+}
 
 function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return "Still up";
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  if (h < 22) return "Good evening";
-  return "Good night";
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function DashboardSkeleton() {
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8" aria-busy="true" aria-label="Loading dashboard">
+      <div className="glass-strong shadow-card h-48 animate-pulse rounded-3xl" />
+      <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="glass shadow-card h-32 animate-pulse rounded-2xl" />
+        ))}
+      </div>
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="glass shadow-card h-40 animate-pulse rounded-2xl" />
+        <div className="glass shadow-card h-40 animate-pulse rounded-2xl" />
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="space-y-6 xl:col-span-2">
+          <div className="glass shadow-card h-64 animate-pulse rounded-3xl" />
+          <div className="glass shadow-card h-52 animate-pulse rounded-3xl" />
+        </div>
+        <div className="space-y-6">
+          <div className="glass shadow-card h-72 animate-pulse rounded-3xl" />
+          <div className="glass shadow-card h-56 animate-pulse rounded-3xl" />
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function Dashboard() {
-  const queryClient = useQueryClient();
+  const getLeaderboardFn = useServerFn(getLeaderboard);
+  const { data: myAvatar } = useAvatar();
+
+  // ---- Session / account ----
   const [userId, setUserId] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState<string>("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [curiosityIndex, setCuriosityIndex] = useState(0);
-  const [authReady, setAuthReady] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [accountPhoto, setAccountPhoto] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (error) setAuthError(`Your account could not be verified: ${error.message}`);
-      setUserId(data.user?.id ?? null);
-      setDisplayName(
-        (data.user?.user_metadata?.full_name as string) ||
-          (data.user?.email as string)?.split("@")[0] ||
-          "Learner",
-      );
-      setAvatarUrl((data.user?.user_metadata?.avatar_url as string) ?? null);
-      setAuthReady(true);
-    }).catch((error: unknown) => {
-      setAuthError(error instanceof Error ? `Your account could not be verified: ${error.message}` : "Your account could not be verified.");
-      setAuthReady(true);
-    });
+    let active = true;
+    const apply = (user: User | null | undefined) => {
+      if (!active) return;
+      setUserId(user?.id ?? null);
+      const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+      const fullName =
+        typeof meta.full_name === "string"
+          ? meta.full_name
+          : typeof meta.name === "string"
+            ? meta.name
+            : "";
+      setAccountName(fullName || (user?.email ? user.email.split("@")[0] : ""));
+      setAccountPhoto(typeof meta.avatar_url === "string" ? meta.avatar_url : null);
+      setSessionChecked(true);
+    };
+    supabase.auth.getSession().then(({ data }) => apply(data.session?.user));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => apply(session?.user));
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
-  const quote = useMemo(() => {
-    const idx = Math.floor(Date.now() / (1000 * 60 * 60 * 24)) % QUOTES.length;
-    return QUOTES[idx];
+  // ---- Quote of the day (set after mount to avoid SSR clock drift) ----
+  const [quote, setQuote] = useState<{ q: string; a: string } | null>(null);
+  useEffect(() => {
+    const idx = Math.floor(Date.now() / 86_400_000) % QUOTES.length;
+    setQuote(QUOTES[idx]);
   }, []);
-  const curiosity = CURIOSITY_FACTS[curiosityIndex];
 
-  const { data: profile } = useQuery({
+  // ---- Queries ----
+  const profileQuery = useQuery({
     queryKey: ["profile", userId],
     enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", userId ?? "")
+        .eq("id", userId!)
         .maybeSingle();
       if (error) throw new Error(`Profile could not be loaded: ${error.message}`);
       return data;
     },
   });
+  const profile = profileQuery.data;
 
-  const { data: enrollments } = useQuery({
+  const enrollmentsQuery = useQuery({
     queryKey: ["enrollments", userId],
     enabled: !!userId,
-    queryFn: async () => {
+    queryFn: async (): Promise<EnrolledCourse[]> => {
       const { data, error } = await supabase
         .from("enrollments")
         .select("id, course_id, progress_percent, enrolled_at, courses!inner(id, slug, title, emoji, category, deleted_at)")
-        .eq("user_id", userId ?? "")
+        .eq("user_id", userId!)
         .is("courses.deleted_at", null)
         .order("enrolled_at", { ascending: false });
       if (error) throw new Error(`Enrolled courses could not be loaded: ${error.message}`);
-      return data ?? [];
+      const rows = (data ?? []) as unknown as Array<{
+        id: string;
+        course_id: string;
+        progress_percent: number | null;
+        courses: { slug: string; title: string; emoji: string | null; category: string };
+      }>;
+      return rows.map((row) => ({
+        id: row.id,
+        courseId: row.course_id,
+        slug: row.courses.slug,
+        title: row.courses.title,
+        emoji: row.courses.emoji,
+        category: row.courses.category,
+        progress: row.progress_percent ?? 0,
+      }));
     },
   });
+  const enrollments = enrollmentsQuery.data;
 
-  const { data: featured } = useQuery({
+  const featuredQuery = useQuery({
     queryKey: ["featured-courses"],
-    queryFn: async () => {
+    enabled: !!userId,
+    queryFn: async (): Promise<FeaturedCourse[]> => {
       const { data, error } = await supabase
         .from("courses")
-        .select("*")
+        .select("id, slug, title, description, emoji, level, category, duration_hours, color")
         .eq("is_featured", true)
         .is("deleted_at", null)
         .order("sort_order");
       if (error) throw new Error(`Featured courses could not be loaded: ${error.message}`);
-      return data ?? [];
+      return (data ?? []) as FeaturedCourse[];
     },
   });
+  const featured = featuredQuery.data;
 
-  // Today's lessons = next incomplete lessons across enrolled courses
-  const { data: todaysLessons } = useQuery({
-    queryKey: ["todays-lessons", userId, enrollments?.length],
-    enabled: !!userId && !!enrollments,
-    queryFn: async () => {
-      if (!enrollments || enrollments.length === 0) return [];
-      const courseIds = enrollments.map((e) => e.course_id);
+  const courseKey = (enrollments ?? []).map((e) => e.courseId).join(",");
+
+  const todaysLessonsQuery = useQuery({
+    queryKey: ["todays-lessons", userId, courseKey],
+    enabled: !!userId && !!enrollments && enrollments.length > 0,
+    queryFn: async (): Promise<NextLesson[]> => {
+      const list = enrollments ?? [];
+      if (!list.length) return [];
+      const courseIds = list.map((e) => e.courseId);
       const { data: lessons, error: lessonsError } = await supabase
         .from("lessons")
         .select("id, title, course_id, sort_order")
         .in("course_id", courseIds)
         .order("sort_order");
-      if (lessonsError) throw new Error(`Today's lessons could not be loaded: ${lessonsError.message}`);
+      if (lessonsError) throw new Error(`Lessons could not be loaded: ${lessonsError.message}`);
       const { data: done, error: doneError } = await supabase
         .from("lesson_progress")
         .select("lesson_id")
-        .eq("user_id", userId ?? "");
+        .eq("user_id", userId!);
       if (doneError) throw new Error(`Lesson progress could not be loaded: ${doneError.message}`);
       const doneSet = new Set((done ?? []).map((d) => d.lesson_id));
-      const byCourse = new Map<string, { id: string; title: string; course_id: string }>();
-      for (const l of lessons ?? []) {
-        if (doneSet.has(l.id)) continue;
-        if (!byCourse.has(l.course_id)) byCourse.set(l.course_id, l);
+      const courseMap = new Map(list.map((e) => [e.courseId, e]));
+      const nextByCourse = new Map<string, NextLesson>();
+      for (const lesson of lessons ?? []) {
+        if (doneSet.has(lesson.id) || nextByCourse.has(lesson.course_id)) continue;
+        const course = courseMap.get(lesson.course_id);
+        if (!course) continue;
+        nextByCourse.set(lesson.course_id, {
+          id: lesson.id,
+          title: lesson.title,
+          courseSlug: course.slug,
+          courseTitle: course.title,
+          emoji: course.emoji,
+        });
       }
-      const courseMap = new Map(enrollments.map((e) => [e.course_id, e.courses]));
-      return Array.from(byCourse.values())
-        .slice(0, 4)
-        .map((l) => ({ ...l, course: courseMap.get(l.course_id) }))
-        .filter((l) => l.course);
+      return Array.from(nextByCourse.values()).slice(0, 4);
     },
   });
+  const todaysLessons = todaysLessonsQuery.data;
 
-  const { data: recentNotes } = useQuery({
+  const recentNotesQuery = useQuery({
     queryKey: ["recent-notes", userId],
     enabled: !!userId,
-    queryFn: async () => {
+    queryFn: async (): Promise<RecentNote[]> => {
       const { data, error } = await supabase
         .from("lesson_notes")
         .select("id, content, updated_at, lesson_id, lessons(title, course_id, courses(slug, title))")
-        .eq("user_id", userId ?? "")
+        .eq("user_id", userId!)
         .order("updated_at", { ascending: false })
         .limit(4);
       if (error) throw new Error(`Recent notes could not be loaded: ${error.message}`);
-      return data ?? [];
+      const rows = (data ?? []) as unknown as Array<{
+        id: string;
+        content: string;
+        updated_at: string;
+        lessons:
+          | {
+              title?: string | null;
+              courses?: { slug?: string | null } | Array<{ slug?: string | null }> | null;
+            }
+          | null;
+      }>;
+      return rows.map((row) => {
+        const lesson = row.lessons;
+        const course = Array.isArray(lesson?.courses) ? lesson?.courses[0] : lesson?.courses;
+        return {
+          id: row.id,
+          content: row.content,
+          updatedAt: row.updated_at,
+          lessonTitle: lesson?.title ?? "Note",
+          courseSlug: course?.slug ?? null,
+        };
+      });
     },
   });
+  const recentNotes = recentNotesQuery.data;
 
-  const getLeaderboardFn = useServerFn(getLeaderboard);
-  const { data: leaderboard } = useQuery({
-    queryKey: ["dashboard-leaderboard"],
-    queryFn: async () => {
-      const rows = await getLeaderboardFn({ data: { limit: 5 } });
-      return rows ?? [];
-    },
-  });
-
-
-  const { data: quizStats } = useQuery({
+  const quizStatsQuery = useQuery({
     queryKey: ["quiz-stats", userId],
     enabled: !!userId,
-    queryFn: async () => {
+    queryFn: async (): Promise<QuizAttempt[]> => {
       const { data, error } = await supabase
         .from("quiz_attempts")
         .select("score, total, created_at")
-        .eq("user_id", userId ?? "")
+        .eq("user_id", userId!)
         .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw new Error(`Quiz results could not be loaded: ${error.message}`);
-      return data ?? [];
+      return (data ?? []) as QuizAttempt[];
     },
   });
+  const quizStats = quizStatsQuery.data;
 
+  const weekActivityQuery = useQuery({
+    queryKey: ["week-activity", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<number[]> => {
+      const since = new Date();
+      since.setDate(since.getDate() - 6);
+      since.setHours(0, 0, 0, 0);
+      const [{ data: lp }, { data: qa }] = await Promise.all([
+        supabase
+          .from("lesson_progress")
+          .select("completed_at")
+          .eq("user_id", userId!)
+          .gte("completed_at", since.toISOString()),
+        supabase
+          .from("quiz_attempts")
+          .select("created_at")
+          .eq("user_id", userId!)
+          .gte("created_at", since.toISOString()),
+      ]);
+      const buckets = [0, 0, 0, 0, 0, 0, 0];
+      const bucketFor = (iso: string) => {
+        const diff = Math.floor((new Date(iso).getTime() - since.getTime()) / 86_400_000);
+        return Math.max(0, Math.min(6, diff));
+      };
+      (lp ?? []).forEach((r) => {
+        if (r.completed_at) buckets[bucketFor(r.completed_at)] += 1;
+      });
+      (qa ?? []).forEach((r) => {
+        if (r.created_at) buckets[bucketFor(r.created_at)] += 1;
+      });
+      return buckets;
+    },
+  });
+  const weekActivity = weekActivityQuery.data;
+
+  const leaderboardQuery = useQuery({
+    queryKey: ["leaderboard-preview", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<LeaderboardRow[]> =>
+      (await getLeaderboardFn({ data: { limit: 5 } })) as unknown as LeaderboardRow[],
+  });
+  const leaderboard = leaderboardQuery.data;
+
+  // ---- Curiosity corner (real fact bank, no repeats this session) ----
+  const [fact, setFact] = useState<Fact | null>(null);
+  const [factBusy, setFactBusy] = useState(false);
+  const factRequested = useRef(false);
+
+  async function showNextFact() {
+    if (factBusy) return;
+    setFactBusy(true);
+    try {
+      await curiosityBank.initUser();
+      const next = await curiosityBank.getRandomFact();
+      if (next) {
+        setFact(next);
+        void curiosityBank.markShown(next.id);
+      }
+    } catch {
+      // The curiosity corner is optional — never block the dashboard on it.
+    } finally {
+      setFactBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!userId || factRequested.current) return;
+    factRequested.current = true;
+    void showNextFact();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  // ---- Derived values ----
   const xp = profile?.xp ?? 0;
   const coins = profile?.coins ?? 0;
   const streak = profile?.streak ?? 0;
   const level = Math.floor(xp / 100) + 1;
   const xpInLevel = xp % 100;
 
-  const completedCourses = (enrollments ?? []).filter((e) => e.progress_percent === 100).length;
-  const totalLessonsDone = (enrollments ?? []).reduce((sum, e) => sum + (e.progress_percent ?? 0), 0);
+  const completedCourses = (enrollments ?? []).filter((e) => e.progress >= 100).length;
+  const avgProgress =
+    enrollments && enrollments.length > 0
+      ? Math.round(enrollments.reduce((sum, e) => sum + e.progress, 0) / enrollments.length)
+      : 0;
   const avgQuiz =
     quizStats && quizStats.length > 0
       ? Math.round(
-          (quizStats.reduce((s, a) => s + (a.total ? a.score / a.total : 0), 0) /
-            quizStats.length) *
-            100,
+          (quizStats.reduce((sum, a) => sum + (a.total ? a.score / a.total : 0), 0) / quizStats.length) * 100,
         )
       : 0;
 
-  // Achievements from real data
+  const stats: StatItem[] = [
+    {
+      icon: Zap,
+      label: "Total XP",
+      value: xp,
+      sub: `Level ${level} · ${xpInLevel}/100 to next`,
+      tone: "from-primary to-accent",
+    },
+    {
+      icon: Coins,
+      label: "Coins",
+      value: coins,
+      sub: "Spend them in Rewards",
+      tone: "from-amber-400 to-orange-500",
+    },
+    {
+      icon: Flame,
+      label: "Day streak",
+      value: streak,
+      suffix: "d",
+      sub: streak > 0 ? "Keep it going!" : "Answer a quiz to start",
+      tone: "from-orange-500 to-rose-500",
+    },
+    {
+      icon: Target,
+      label: "Quiz average",
+      value: avgQuiz,
+      suffix: "%",
+      sub: `${quizStats?.length ?? 0} recent ${quizStats?.length === 1 ? "attempt" : "attempts"}`,
+      tone: "from-emerald-500 to-teal-600",
+    },
+  ];
+
   const achievements = [
     { id: "first-step", label: "First Steps", desc: "Enrolled in a course", icon: Rocket, unlocked: (enrollments?.length ?? 0) > 0 },
     { id: "streak-3", label: "On Fire", desc: "3-day streak", icon: Flame, unlocked: streak >= 3 },
@@ -273,531 +527,624 @@ function Dashboard() {
   ];
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
-  // Learning week (last 7 days) — real data from lesson_progress + quiz_attempts
-  const { data: weekActivity } = useQuery({
-    queryKey: ["week-activity", userId],
-    enabled: !!userId,
-    queryFn: async () => {
-      const since = new Date();
-      since.setDate(since.getDate() - 6);
-      since.setHours(0, 0, 0, 0);
-      const [{ data: lp }, { data: qa }] = await Promise.all([
-        supabase
-          .from("lesson_progress")
-          .select("completed_at")
-          .eq("user_id", userId ?? "")
-          .gte("completed_at", since.toISOString()),
-        supabase
-          .from("quiz_attempts")
-          .select("created_at")
-          .eq("user_id", userId ?? "")
-          .gte("created_at", since.toISOString()),
-      ]);
-      if (!lp && !qa) throw new Error("Learning activity could not be loaded from your account.");
-      const buckets = Array(7).fill(0);
-      const key = (d: string) => {
-        const dt = new Date(d);
-        const diff = Math.floor((dt.getTime() - since.getTime()) / 86400000);
-        return Math.max(0, Math.min(6, diff));
-      };
-      (lp ?? []).forEach((r) => r.completed_at && buckets[key(r.completed_at)]++);
-      (qa ?? []).forEach((r) => r.created_at && buckets[key(r.created_at)]++);
-      return buckets;
-    },
-  });
+  // Last 7 days (oldest → today) powers both the activity chart and the mini calendar.
+  const weekDays = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - 6 + i);
+        return {
+          key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+          weekday: d.toLocaleDateString(undefined, { weekday: "short" }),
+          dayNum: d.getDate(),
+          dayLetter: d.toLocaleDateString(undefined, { weekday: "narrow" }),
+          isToday: i === 6,
+        };
+      }),
+    [],
+  );
+  const maxAct = Math.max(1, ...(weekActivity ?? [0]));
+  const totalActivity = (weekActivity ?? []).reduce((a, b) => a + b, 0);
 
-  const weekLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const today = new Date();
-  const todayIdx = (today.getDay() + 6) % 7;
-  const maxAct = Math.max(1, ...(weekActivity ?? [1]));
+  const cosmetics = cosmeticsFrom(myAvatar ?? undefined);
+  const displayName = myAvatar?.displayName || profile?.display_name || accountName || "Learner";
+  const photoUrl = myAvatar?.photoUrl ?? accountPhoto ?? profile?.avatar_url ?? null;
 
-  const loading = !authReady || (!!userId && (
-    profile === undefined || enrollments === undefined || featured === undefined ||
-    quizStats === undefined || weekActivity === undefined
-  ));
-  const dashboardError = authError ?? [
-    profileQueryError(["profile", userId]),
-    profileQueryError(["enrollments", userId]),
-    profileQueryError(["featured-courses"]),
-    profileQueryError(["quiz-stats", userId]),
-    profileQueryError(["week-activity", userId]),
-  ].find(Boolean) ?? null;
-  function profileQueryError(key: (string | null)[]) {
-    const query = queryClient.getQueryState(key);
-    return query?.status === "error" ? (query.error instanceof Error ? query.error.message : `${key[0]} request failed`) : null;
-  }
+  const profileFailed = profileQuery.isError;
+  const loading = !sessionChecked || (!!userId && !profileQuery.isFetched && !profileQuery.isError);
 
-  if (loading) return <main className="mx-auto grid min-h-[60vh] max-w-7xl place-items-center px-4"><div className="text-center"><div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /><p className="mt-3 text-sm text-muted-foreground">Loading your learning dashboard…</p></div></main>;
-  if (dashboardError) return <main className="mx-auto max-w-3xl px-4 py-16"><section role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6"><h1 className="font-display text-xl font-bold">Dashboard data could not be loaded</h1><p className="mt-2 text-sm text-muted-foreground">{dashboardError}</p><button onClick={() => window.location.reload()} className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Try again</button></section></main>;
-  if (!userId) return <main className="mx-auto max-w-3xl px-4 py-16"><section role="alert" className="rounded-xl border border-border p-6"><h1 className="font-display text-xl font-bold">No signed-in learner found</h1><p className="mt-2 text-sm text-muted-foreground">Sign in again to view your learning dashboard.</p></section></main>;
+  if (!sessionChecked) return <DashboardSkeleton />;
+  if (!userId) return null;
+  if (loading) return <DashboardSkeleton />;
+
+  const ringRadius = 54;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (avgProgress / 100) * ringCirc;
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Hero greeting */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-strong shadow-elevated relative overflow-hidden rounded-3xl p-6 sm:p-8"
-      >
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl animate-aurora" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 h-72 w-72 rounded-full bg-primary/20 blur-3xl animate-aurora" />
-        <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-          <div className="flex min-w-0 items-start gap-4">
-            <div className="relative shrink-0">
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-nova text-xl font-bold text-white shadow-glow ring-4 ring-white">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={displayName} className="h-full w-full rounded-2xl object-cover" />
-                ) : (
-                  displayName.slice(0, 1).toUpperCase()
-                )}
+    <MotionConfig reducedMotion="user">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        {profileFailed && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm"
+          >
+            <span className="text-foreground">
+              Some profile details couldn&apos;t be loaded right now.
+            </span>
+            <Button variant="outline" size="sm" className="rounded-xl" onClick={() => void profileQuery.refetch()}>
+              Try again
+            </Button>
+          </div>
+        )}
+
+        {/* ============================================================ HERO */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="glass-strong shadow-elevated relative overflow-hidden rounded-3xl p-6 sm:p-8"
+        >
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-nova/15 blur-3xl animate-aurora" />
+          <div
+            className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-accent/15 blur-3xl animate-aurora"
+            style={{ animationDelay: "-6s" }}
+          />
+          <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+              <div className="relative shrink-0">
+                <PlayerAvatar cosmetics={cosmetics} name={displayName} photoUrl={photoUrl} size="xl" />
+                <span
+                  className="absolute -bottom-1 -right-1 z-30 grid h-7 min-w-7 place-items-center rounded-full bg-gradient-nova px-1.5 text-[11px] font-bold text-white shadow-glow ring-2 ring-card"
+                  title={`Level ${level}`}
+                >
+                  {level}
+                </span>
               </div>
-              <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-[10px] font-bold text-white ring-2 ring-white">
-                {level}
+              <div className="min-w-0 pt-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">{greeting()}</p>
+                <h1 className="mt-1 truncate font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
+                  <span className="text-gradient-nova">{displayName}</span>
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <PlayerNameplate cosmetics={cosmetics} />
+                  {streak > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600">
+                      <Flame className="h-3 w-3" /> {streak}-day streak
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Ready to start a new streak?</span>
+                  )}
+                </div>
+                <div className="mt-3 max-w-xs">
+                  <div className="mb-1 flex justify-between text-[11px] font-medium text-muted-foreground">
+                    <span>Level {level}</span>
+                    <span>{xpInLevel}/100 XP</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${xpInLevel}%` }}
+                      transition={{ duration: 0.9, ease: "easeOut", delay: 0.15 }}
+                      className="h-full rounded-full bg-gradient-nova"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-accent">
-                {greeting()}
+
+            <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+              <Link
+                to="/ai-tutor"
+                className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-nova px-5 py-3 text-sm font-semibold text-nova-foreground glow-nova transition-transform hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Sparkles className="h-4 w-4 transition-transform group-hover:rotate-12" /> Ask AI Tutor
+              </Link>
+              <Link
+                to="/courses"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BookOpen className="h-4 w-4" /> Browse courses
+              </Link>
+              <Link
+                to="/study-planner"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Clock className="h-4 w-4" /> Study planner
+              </Link>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* =========================================================== STATS */}
+        <section className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Your stats">
+          {stats.map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.06 * i, ease: "easeOut" }}
+              whileHover={{ y: -4 }}
+              className="glass shadow-card group relative overflow-hidden rounded-2xl p-4 sm:p-5"
+            >
+              <div
+                className={`pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${stat.tone} opacity-10 blur-2xl transition-opacity duration-300 group-hover:opacity-30`}
+              />
+              <span
+                className={`relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${stat.tone} text-white shadow-card`}
+              >
+                <stat.icon className="h-5 w-5" />
+              </span>
+              <div className="relative mt-3 font-display text-2xl font-bold tabular-nums sm:text-3xl">
+                <AnimatedNumber value={stat.value} suffix={stat.suffix} />
               </div>
-              <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl md:text-4xl">
-                <span className="text-shimmer">{displayName}</span>
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {streak > 0 ? (
-                  <>
-                    <Flame className="mr-1 inline h-3.5 w-3.5 text-orange-500" />
-                    {streak}-day streak · keep it going!
-                  </>
-                ) : (
-                  "Ready to start a new streak?"
-                )}
+              <div className="relative mt-0.5 text-xs font-semibold text-foreground/85">{stat.label}</div>
+              <div className="relative truncate text-[11px] text-muted-foreground">{stat.sub}</div>
+            </motion.div>
+          ))}
+        </section>
+
+        {/* ============================================== QUOTE + CURIOSITY */}
+        <section className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="glass shadow-card relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-5">
+            <Quote className="pointer-events-none absolute -right-1 -top-1 h-16 w-16 text-nova/10" />
+            <div className="relative">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-nova">Quote of the day</p>
+              <p className="mt-2 font-display text-base font-medium leading-snug text-foreground/90">
+                {quote ? `“${quote.q}”` : "\u00A0"}
               </p>
             </div>
+            <p className="relative mt-3 text-xs font-medium text-muted-foreground">
+              — {quote?.a ?? ""}
+            </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/ai-tutor"
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-nova px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-105"
-            >
-              <Sparkles className="h-4 w-4" /> Ask AI Tutor
-            </Link>
-            <Link
-              to="/courses"
-              className="inline-flex items-center gap-2 rounded-2xl border border-border bg-white px-5 py-3 text-sm font-semibold text-primary transition hover:bg-hover"
-            >
-              <BookOpen className="h-4 w-4" /> Browse courses
-            </Link>
-          </div>
-        </div>
-
-        {/* Daily quote strip */}
-        <div className="relative mt-6 flex items-start gap-3 rounded-2xl border border-accent/20 bg-accent/5 p-4">
-          <Quote className="h-4 w-4 shrink-0 text-accent" />
-          <div className="min-w-0">
-            <div className="text-sm italic text-foreground/85">"{quote.q}"</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">— {quote.a}</div>
-          </div>
-        </div>
-      </motion.section>
-
-      {curiosity && (
-        <section className="glass shadow-card mt-4 flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Curiosity surprise">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
-              <Sparkles className="h-5 w-5" />
+          <div className="glass shadow-card relative flex h-full flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
+                  <Lightbulb className="h-3.5 w-3.5" /> Curiosity corner
+                </p>
+                {fact && (
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+                    {fact.category}
+                  </span>
+                )}
+              </div>
+              {fact ? (
+                <>
+                  <h2 className="mt-2 font-display text-base font-bold leading-snug">{fact.title}</h2>
+                  <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{fact.content}</p>
+                </>
+              ) : (
+                <div className="mt-3 space-y-2" aria-hidden="true">
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-secondary" />
+                  <div className="h-3 w-full animate-pulse rounded bg-secondary" />
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-secondary" />
+                </div>
+              )}
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase text-accent">Curiosity · surprise me</p>
-              <h2 className="mt-1 font-display text-base font-bold">{curiosity.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{curiosity.fact}</p>
-              <a className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" href={curiosity.url} target="_blank" rel="noreferrer">
-                {curiosity.source}<ExternalLink className="h-3 w-3" />
-              </a>
+            <div className="mt-4 flex items-center justify-between gap-2">
+              {fact?.source_url ? (
+                <a
+                  href={fact.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-primary"
+                >
+                  <ExternalLink className="h-3 w-3" /> Source
+                </a>
+              ) : (
+                <span />
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => void showNextFact()}
+                disabled={factBusy}
+              >
+                <Shuffle className={`mr-1.5 h-3.5 w-3.5 ${factBusy ? "animate-spin" : ""}`} /> Surprise me
+              </Button>
             </div>
           </div>
-          <Button
-            variant="outline"
-            className="shrink-0 self-start sm:self-center"
-            onClick={() => setCuriosityIndex((current) => {
-              const count = CURIOSITY_FACTS.length;
-              if (count < 2) return 0;
-              const offset = Math.floor(Math.random() * (count - 1)) + 1;
-              return (current + offset) % count;
-            })}
-          >
-            <Shuffle className="mr-2 h-4 w-4" />Surprise me
-          </Button>
         </section>
-      )}
 
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { icon: Zap, label: "XP", value: xp, sub: `Lvl ${level} · ${xpInLevel}/100`, tone: "from-blue-500 to-indigo-600" },
-          { icon: Coins, label: "Coins", value: coins, sub: "Currency", tone: "from-amber-400 to-orange-500" },
-          { icon: Flame, label: "Streak", value: `${streak}d`, sub: streak > 0 ? "Keep going!" : "Start today", tone: "from-orange-500 to-rose-500" },
-          { icon: Target, label: "Quiz avg", value: `${avgQuiz}%`, sub: `${quizStats?.length ?? 0} attempts`, tone: "from-emerald-500 to-teal-600" },
-        ].map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 * i }}
-            className="glass shadow-card group rounded-2xl p-4 transition hover:-translate-y-1"
-          >
-            <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${s.tone} text-white shadow-glow`}>
-              <s.icon className="h-4 w-4" />
-            </div>
-            <div className="mt-3 font-display text-2xl font-bold tabular-nums">{s.value}</div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{s.label}</div>
-            <div className="text-[10px] text-muted-foreground/80">{s.sub}</div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Main grid */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        {/* Left column */}
-        <div className="space-y-6 lg:col-span-2">
-          {/* Continue learning */}
-          {enrollments && enrollments.length > 0 && (
-            <section className="glass shadow-card rounded-3xl p-6">
-              <div className="mb-4 flex items-center justify-between">
+        {/* ======================================================== MAIN GRID */}
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+          {/* ---------------- Left column ---------------- */}
+          <div className="min-w-0 space-y-6 xl:col-span-2">
+            {/* Continue learning */}
+            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-bold">Continue learning</h2>
                   <p className="text-xs text-muted-foreground">Pick up where you left off</p>
                 </div>
-                <Link to="/courses" className="text-xs font-semibold text-accent hover:underline">
-                  View all →
+                <Link
+                  to="/courses"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  View all <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {enrollments.slice(0, 4).map((e) => (
-                  <Link
-                    key={e.id}
-                    to="/courses/$slug"
-                    params={{ slug: e.courses.slug }}
-                    className="group relative overflow-hidden rounded-2xl border border-border bg-white p-4 transition hover:border-accent/50 hover:shadow-glow"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="text-3xl">{e.courses.emoji}</div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold">{e.courses.title}</div>
-                        <div className="text-[11px] text-muted-foreground">{e.courses.category}</div>
-                      </div>
-                      <Play className="h-4 w-4 shrink-0 text-accent opacity-0 transition group-hover:opacity-100" />
-                    </div>
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all"
-                        style={{ width: `${e.progress_percent}%` }}
-                      />
-                    </div>
-                    <div className="mt-2 flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-muted-foreground">{e.progress_percent}% complete</span>
-                      {e.progress_percent === 100 && (
-                        <span className="inline-flex items-center gap-1 text-success">
-                          <CheckCircle2 className="h-3 w-3" /> Done
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
 
-          {/* Today's lessons */}
-          {todaysLessons && todaysLessons.length > 0 && (
-            <section className="glass shadow-card rounded-3xl p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-lg font-bold">Today's lessons</h2>
-                  <p className="text-xs text-muted-foreground">Suggested next steps</p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                {todaysLessons.map((l, i) => (
-                  <Link
-                    key={l.id}
-                    to="/courses/$slug"
-                    params={{ slug: (l.course as { slug?: string })?.slug ?? "" }}
-                    className="group flex items-center gap-3 rounded-xl border border-border bg-white p-3 transition hover:border-accent/50 hover:bg-hover"
-                  >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-nova text-xs font-bold text-white">
-                      {i + 1}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">{l.title}</div>
-                      <div className="truncate text-[11px] text-muted-foreground">
-                        {(l.course as { title?: string })?.title}
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-accent" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Featured courses */}
-          {featured && featured.length > 0 && (
-            <section>
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Explore new</h2>
-                <Link to="/courses" className="text-xs font-semibold text-accent hover:underline">
-                  Browse all →
-                </Link>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {featured.slice(0, 3).map((c) => (
-                  <Link
-                    key={c.id}
-                    to="/courses/$slug"
-                    params={{ slug: c.slug }}
-                    className="glass shadow-card group relative overflow-hidden rounded-2xl p-5 transition hover:-translate-y-1"
-                  >
-                    <div
-                      className="absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-30 blur-2xl transition group-hover:opacity-50"
-                      style={{ background: c.color ?? "var(--accent)" }}
-                    />
-                    <div className="relative">
-                      <div className="text-3xl">{c.emoji}</div>
-                      <h3 className="mt-3 font-display text-base font-bold">{c.title}</h3>
-                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.description}</p>
-                      <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className="rounded-md bg-secondary px-2 py-0.5 font-medium">{c.level}</span>
-                        <span className="flex items-center gap-1">
-                          <BookOpen className="h-3 w-3" /> {c.duration_hours}h
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Recent notes */}
-          {recentNotes && recentNotes.length > 0 && (
-            <section className="glass shadow-card rounded-3xl p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-lg font-bold">Recent notes</h2>
-                  <p className="text-xs text-muted-foreground">Your latest thoughts</p>
-                </div>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {recentNotes.map((n) => {
-                  const lesson = n.lessons as { title?: string; courses?: { slug?: string; title?: string } } | null;
-                  const slug = lesson?.courses?.slug;
-                  return (
+              {enrollments && enrollments.length > 0 ? (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {enrollments.slice(0, 4).map((e) => (
                     <Link
-                      key={n.id}
-                      to={slug ? "/courses/$slug" : "/dashboard"}
-                      params={slug ? { slug } : undefined}
-                      className="group rounded-2xl border border-border bg-gradient-to-br from-yellow-50 to-amber-50 p-4 transition hover:shadow-glow"
+                      key={e.id}
+                      to="/courses/$slug"
+                      params={{ slug: e.slug }}
+                      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card"
                     >
-                      <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-700">
-                        <StickyNote className="h-3 w-3" />
-                        {lesson?.title ?? "Note"}
+                      <div className="flex items-start gap-3">
+                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-2xl">
+                          {e.emoji ?? "📘"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="line-clamp-2 font-semibold leading-snug">{e.title}</div>
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">{e.category}</div>
+                        </div>
+                        <Play className="mt-0.5 h-4 w-4 shrink-0 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
                       </div>
-                      <p className="mt-2 line-clamp-3 text-sm text-foreground/85">{n.content}</p>
-                      <div className="mt-2 text-[10px] text-muted-foreground">
-                        {new Date(n.updated_at as string).toLocaleDateString()}
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${e.progress}%` }}
+                          transition={{ duration: 0.8, ease: "easeOut" }}
+                          className="h-full rounded-full bg-gradient-nova"
+                        />
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-muted-foreground">{e.progress}% complete</span>
+                        {e.progress >= 100 && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-[color:var(--success)]">
+                            <CheckCircle2 className="h-3 w-3" /> Done
+                          </span>
+                        )}
                       </div>
                     </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card/50 px-4 py-8 text-center">
+                  <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-nova text-white shadow-glow">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                  <p className="mt-3 font-semibold">You haven&apos;t enrolled in a course yet</p>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    Browse the catalog and pick something that sparks your curiosity.
+                  </p>
+                  <Link
+                    to="/courses"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground shadow-glow transition-transform hover:scale-[1.03]"
+                  >
+                    Explore courses <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              )}
+            </section>
+
+            {/* Next up */}
+            {todaysLessons && todaysLessons.length > 0 && (
+              <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">Next up</h2>
+                    <p className="text-xs text-muted-foreground">Your next lesson from each course</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  {todaysLessons.map((lesson, i) => (
+                    <Link
+                      key={lesson.id}
+                      to="/courses/$slug"
+                      params={{ slug: lesson.courseSlug }}
+                      className="group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card"
+                    >
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-nova text-lg text-white shadow-card">
+                        {lesson.emoji ?? i + 1}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold">{lesson.title}</div>
+                        <div className="truncate text-[11px] text-muted-foreground">{lesson.courseTitle}</div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Explore new */}
+            {featured && featured.length > 0 && (
+              <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">Explore new</h2>
+                    <p className="text-xs text-muted-foreground">Featured courses picked for you</p>
+                  </div>
+                  <Link
+                    to="/courses"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    Browse all <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {featured.slice(0, 6).map((c) => (
+                    <Link
+                      key={c.id}
+                      to="/courses/$slug"
+                      params={{ slug: c.slug }}
+                      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-card"
+                    >
+                      <div
+                        className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-15 blur-2xl transition-opacity group-hover:opacity-35"
+                        style={{ background: c.color ?? "var(--accent)" }}
+                      />
+                      <div className="relative">
+                        <div className="text-3xl">{c.emoji ?? "📘"}</div>
+                        <h3 className="mt-2 line-clamp-2 font-display text-base font-bold leading-snug">
+                          {c.title}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.description}</p>
+                        <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
+                          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium">{c.level}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" /> {c.duration_hours ?? 10}h
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Recent notes */}
+            {recentNotes && recentNotes.length > 0 && (
+              <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold">Recent notes</h2>
+                    <p className="text-xs text-muted-foreground">Your latest thoughts from lessons</p>
+                  </div>
+                  <Link
+                    to="/notebook"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    Notebook <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {recentNotes.map((note) => {
+                    const body = (
+                      <>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                          <StickyNote className="h-3 w-3" /> {note.lessonTitle}
+                        </div>
+                        <p className="mt-2 line-clamp-3 text-sm text-foreground/85">{note.content}</p>
+                        <p className="mt-2 text-[10px] text-muted-foreground">
+                          {new Date(note.updatedAt).toLocaleDateString()}
+                        </p>
+                      </>
+                    );
+                    const cardClass =
+                      "block rounded-2xl border border-border bg-card p-4 transition-all duration-300";
+                    return note.courseSlug ? (
+                      <Link
+                        key={note.id}
+                        to="/courses/$slug"
+                        params={{ slug: note.courseSlug }}
+                        className={`${cardClass} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card`}
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div key={note.id} className={cardClass}>
+                        {body}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* ---------------- Right rail ---------------- */}
+          <aside className="space-y-6">
+            <StudyTimer userId={userId} />
+
+            {/* This week */}
+            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-primary text-white shadow-card">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-bold">This week</h2>
+                  <p className="text-[11px] text-muted-foreground">Lessons completed &amp; quizzes taken</p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-end gap-1.5 sm:gap-2" aria-hidden="true">
+                {weekDays.map((day, i) => {
+                  const val = weekActivity?.[i] ?? 0;
+                  const height = Math.max(8, Math.round((val / maxAct) * 100));
+                  return (
+                    <div key={day.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                      <div className="relative flex h-24 w-full items-end justify-center">
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${height}%` }}
+                          transition={{ duration: 0.6, delay: 0.05 * i, ease: "easeOut" }}
+                          className={`w-full max-w-7 rounded-lg ${
+                            val > 0 ? "bg-gradient-nova shadow-card" : "bg-secondary"
+                          } ${day.isToday ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-card" : ""}`}
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold ${
+                          day.isToday ? "text-primary" : "text-muted-foreground"
+                        }`}
+                      >
+                        {day.weekday}
+                      </span>
+                    </div>
                   );
                 })}
               </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
+                <div className="flex gap-1">
+                  {weekDays.map((day, i) => {
+                    const active = (weekActivity?.[i] ?? 0) > 0;
+                    return (
+                      <span
+                        key={day.key}
+                        title={`${day.weekday} ${day.dayNum}`}
+                        className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-semibold transition-colors ${
+                          day.isToday
+                            ? "bg-gradient-nova text-white shadow-glow"
+                            : active
+                              ? "bg-accent/15 text-accent"
+                              : "bg-secondary text-muted-foreground"
+                        }`}
+                      >
+                        {day.dayNum}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="text-right">
+                  <div className="font-display text-lg font-bold tabular-nums leading-none">{totalActivity}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">activities</div>
+                </div>
+              </div>
             </section>
-          )}
-        </div>
 
-        {/* Right column */}
-        <div className="space-y-6">
-          <StudyTimer userId={userId} />
-
-          {/* Weekly activity */}
-          <section className="glass shadow-card rounded-3xl p-6">
-            <div className="mb-4 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-accent" />
-              <h2 className="font-display text-sm font-bold">This week</h2>
-            </div>
-            <div className="flex items-end justify-between gap-1.5">
-              {weekLabels.map((lbl, i) => {
-                const val = weekActivity?.[i] ?? 0;
-                const h = 10 + (val / maxAct) * 70;
-                const isToday = i === todayIdx;
-                return (
-                  <div key={lbl} className="flex flex-1 flex-col items-center gap-1.5">
-                    <div className="relative flex h-24 w-full items-end">
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: `${h}%` }}
-                        transition={{ delay: i * 0.05 }}
-                        className={`w-full rounded-md ${
-                          val > 0
-                            ? "bg-gradient-to-t from-primary to-accent"
-                            : "bg-secondary"
-                        } ${isToday ? "ring-2 ring-accent ring-offset-2 ring-offset-white" : ""}`}
-                      />
-                    </div>
-                    <div className={`text-[10px] font-medium ${isToday ? "text-accent" : "text-muted-foreground"}`}>
-                      {lbl}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-[11px]">
-              <span className="text-muted-foreground">Total activity</span>
-              <span className="font-bold tabular-nums">
-                {(weekActivity ?? []).reduce((a, b) => a + b, 0)}
-              </span>
-            </div>
-          </section>
-
-          {/* Achievements */}
-          <section className="glass shadow-card rounded-3xl p-6">
-            <div className="mb-4 flex items-center justify-between">
+            {/* Overall progress ring */}
+            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
               <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-accent" />
-                <h2 className="font-display text-sm font-bold">Achievements</h2>
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-card">
+                  <Target className="h-4 w-4" />
+                </span>
+                <h2 className="font-display text-sm font-bold">Overall progress</h2>
               </div>
-              <span className="text-xs font-semibold text-muted-foreground">
-                {unlockedCount}/{achievements.length}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {achievements.map((a) => (
-                <div
-                  key={a.id}
-                  title={`${a.label} — ${a.desc}`}
-                  className={`group relative aspect-square rounded-xl border p-2 transition ${
-                    a.unlocked
-                      ? "border-accent/40 bg-gradient-to-br from-primary/10 to-accent/10 text-primary hover:scale-105"
-                      : "border-border bg-secondary/40 text-muted-foreground/40"
-                  }`}
-                >
-                  <a.icon className={`mx-auto h-5 w-5 ${a.unlocked ? "" : "opacity-40"}`} />
-                  <div className="mt-1 truncate text-center text-[9px] font-semibold">
-                    {a.label}
+              <div className="relative mx-auto mt-4 h-36 w-36">
+                <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="64" cy="64" r={ringRadius} strokeWidth="10" className="fill-none stroke-secondary" />
+                  <motion.circle
+                    cx="64"
+                    cy="64"
+                    r={ringRadius}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    initial={{ strokeDashoffset: ringCirc }}
+                    animate={{ strokeDashoffset: ringOffset }}
+                    transition={{ duration: 1.1, ease: "easeOut" }}
+                    className="fill-none"
+                    style={{ stroke: "var(--accent)" }}
+                  />
+                </svg>
+                <div className="absolute inset-0 grid place-items-center">
+                  <div className="text-center">
+                    <div className="font-display text-3xl font-bold tabular-nums">
+                      <AnimatedNumber value={avgProgress} suffix="%" />
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      avg progress
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Leaderboard preview */}
-          {leaderboard && leaderboard.length > 0 && (
-            <section className="glass shadow-card rounded-3xl p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-amber-500" />
-                  <h2 className="font-display text-sm font-bold">Leaderboard</h2>
-                </div>
-                <Link to="/leaderboard" className="text-xs font-semibold text-accent hover:underline">
-                  Full →
-                </Link>
               </div>
-              <ol className="space-y-2">
-                {leaderboard.map((row: { user_id: string; display_name: string | null; total_xp: number }, i: number) => {
-                  const isMe = row.user_id === userId;
-                  const medals = ["🥇", "🥈", "🥉"];
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                {completedCourses} of {enrollments?.length ?? 0}{" "}
+                {enrollments?.length === 1 ? "course" : "courses"} completed
+              </p>
+            </section>
+
+            {/* Achievements */}
+            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-card">
+                    <Award className="h-4 w-4" />
+                  </span>
+                  <h2 className="font-display text-sm font-bold">Achievements</h2>
+                </div>
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                  {unlockedCount}/{achievements.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {achievements.map((ach) => {
+                  const Icon = ach.icon;
                   return (
-                    <li
-                      key={row.user_id}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${
-                        isMe ? "bg-gradient-to-r from-primary/10 to-accent/10 ring-1 ring-accent/30" : ""
+                    <div
+                      key={ach.id}
+                      title={`${ach.label} — ${ach.desc}`}
+                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition ${
+                        ach.unlocked
+                          ? "border-primary/25 bg-gradient-to-br from-primary/10 to-accent/10 text-primary"
+                          : "border-border bg-secondary/50 text-muted-foreground/50"
                       }`}
                     >
-                      <span className="w-6 text-center text-base">{medals[i] ?? `${i + 1}`}</span>
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {row.display_name ?? "Learner"}
-                        {isMe && <span className="ml-1 text-[10px] font-bold text-accent">YOU</span>}
-                      </span>
-                      <span className="text-xs font-bold tabular-nums text-accent">{row.total_xp} XP</span>
-                    </li>
+                      <Icon className="h-4 w-4" />
+                      <span className="w-full truncate text-[9px] font-semibold leading-tight">{ach.label}</span>
+                    </div>
                   );
                 })}
-              </ol>
-            </section>
-          )}
-
-          {/* Calendar (this week) */}
-          <section className="glass shadow-card rounded-3xl p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <CalendarIcon className="h-4 w-4 text-accent" />
-              <h2 className="font-display text-sm font-bold">
-                {today.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-              </h2>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-center">
-              {weekLabels.map((d) => (
-                <div key={d} className="text-[10px] font-semibold text-muted-foreground">
-                  {d[0]}
-                </div>
-              ))}
-              {Array.from({ length: 7 }).map((_, i) => {
-                const d = new Date();
-                d.setDate(d.getDate() - todayIdx + i);
-                const isToday = i === todayIdx;
-                const active = (weekActivity?.[i] ?? 0) > 0;
-                return (
-                  <div
-                    key={i}
-                    className={`grid aspect-square place-items-center rounded-lg text-xs font-medium ${
-                      isToday
-                        ? "bg-gradient-nova text-white shadow-glow"
-                        : active
-                          ? "bg-accent/15 text-accent"
-                          : "bg-secondary/60 text-muted-foreground"
-                    }`}
-                  >
-                    {d.getDate()}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Progress ring */}
-          <section className="glass shadow-card relative overflow-hidden rounded-3xl p-6 text-center">
-            <h2 className="font-display text-sm font-bold">Overall progress</h2>
-            <div className="relative mx-auto mt-3 h-32 w-32">
-              <svg className="h-full w-full -rotate-90">
-                <circle cx="64" cy="64" r="54" strokeWidth="10" className="fill-none stroke-secondary" />
-                <motion.circle
-                  cx="64"
-                  cy="64"
-                  r="54"
-                  strokeWidth="10"
-                  strokeLinecap="round"
-                  className="fill-none stroke-accent"
-                  initial={{ strokeDasharray: "0 340" }}
-                  animate={{
-                    strokeDasharray: `${Math.min(340, (totalLessonsDone / Math.max(1, (enrollments?.length ?? 1) * 100)) * 340)} 340`,
-                  }}
-                  transition={{ duration: 1.2, ease: "easeOut" }}
-                />
-              </svg>
-              <div className="absolute inset-0 grid place-items-center">
-                <div>
-                  <div className="font-display text-2xl font-bold">
-                    {Math.round(totalLessonsDone / Math.max(1, enrollments?.length ?? 1))}%
-                  </div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">avg</div>
-                </div>
               </div>
-            </div>
-            <div className="mt-3 text-xs text-muted-foreground">
-              {completedCourses} of {enrollments?.length ?? 0} courses completed
-            </div>
-          </section>
+            </section>
+
+            {/* Leaderboard preview */}
+            {leaderboard && leaderboard.length > 0 && (
+              <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white shadow-card">
+                      <Trophy className="h-4 w-4" />
+                    </span>
+                    <h2 className="font-display text-sm font-bold">Leaderboard</h2>
+                  </div>
+                  <Link to="/leaderboard" className="text-xs font-semibold text-primary hover:underline">
+                    Full →
+                  </Link>
+                </div>
+                <ol className="space-y-1.5">
+                  {leaderboard.map((row, i) => {
+                    const isMe = row.user_id === userId;
+                    const medal = ["🥇", "🥈", "🥉"][i] ?? `${i + 1}`;
+                    return (
+                      <li
+                        key={row.user_id}
+                        className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${
+                          isMe ? "bg-primary/10 ring-1 ring-primary/20" : ""
+                        }`}
+                      >
+                        <span className="w-6 text-center text-sm font-bold tabular-nums">{medal}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                          {row.display_name || "Learner"}
+                          {isMe && (
+                            <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">
+                              You
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-xs font-bold tabular-nums text-primary">{row.total_xp} XP</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
+          </aside>
         </div>
-      </div>
-    </main>
+      </main>
+    </MotionConfig>
   );
 }

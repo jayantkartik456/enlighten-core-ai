@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Layers, Sparkles, Loader2, Trash2, Play, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { apiFetch } from "@/lib/api-client";
 import { saveFlashcardDeck, deleteFlashcardDeck } from "@/lib/learning.functions";
 
 export const Route = createFileRoute("/_authenticated/flashcards/")({
@@ -69,7 +70,7 @@ function FlashcardDecks() {
     setBusy(true);
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/flashcards", {
+      const res = await apiFetch("/api/flashcards", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

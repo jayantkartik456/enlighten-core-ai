@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { apiFetch } from "@/lib/api-client";
 import { Sparkles, Wand2, Loader2, BookOpen, Target, Users, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -62,7 +63,7 @@ function CreateCoursePage() {
         setPhase(phases[i]);
       }, 8000);
 
-      const res = await fetch("/api/course-creator", {
+      const res = await apiFetch("/api/course-creator", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ topic: t, level, num_lessons: numLessons, audience }),

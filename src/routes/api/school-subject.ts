@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { jsonChat, requireUser, type ChatMsg } from "@/lib/ai.server";
+import { jsonChat, requireUser, languageFromRequest, type ChatMsg } from "@/lib/ai.server";
 
 type GenPayload = {
   syllabus: string;
@@ -61,7 +61,7 @@ Generate the full curriculum JSON.`,
           },
         ];
 
-        const result = await jsonChat<GenPayload>(messages);
+        const result = await jsonChat<GenPayload>(messages, { language: languageFromRequest(request) });
         if (!result.ok) return result.response;
         return Response.json(result.data);
       },

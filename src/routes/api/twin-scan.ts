@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, jsonChat } from "@/lib/ai.server";
+import { requireUser, jsonChat, languageFromRequest } from "@/lib/ai.server";
 
 const SYSTEM = `You are a learner's AI Twin — a model of HOW THEY LEARN, built from their real activity data.
 Speak about the learner in second person ("you"), warm but blunt. Never invent activity that is not in the data.
@@ -41,7 +41,7 @@ Learner activity data (JSON):
 ${JSON.stringify(body.signals).slice(0, 20000)}`,
             },
           ],
-          "google/gemini-3.5-flash",
+          { model: "gemini-3.5-flash-lite", language: languageFromRequest(request) },
         );
 
         if (!result.ok) return result.response;

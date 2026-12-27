@@ -8,11 +8,13 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, type ReactNode, useState } from "react";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { I18nProvider } from "../lib/i18n";
+import { AppIntro } from "@/components/AppIntro";
 
 function NotFoundComponent() {
   return (
@@ -109,12 +111,40 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const INTRO_SESSION_KEY = "edunova:intro-seen:v1";
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [showIntro, setShowIntro] = useState(false);
+
+  // The intro is a one-time cinematic overlay that plays once per browser
+  // session. It mounts after hydration on top of the already-rendered app so
+  // it never delays the initial page load.
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(INTRO_SESSION_KEY)) return;
+    } catch {
+      // Storage unavailable — still show the intro for this page load.
+    }
+    setShowIntro(true);
+  }, []);
+
+  const finishIntro = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage failures; the intro simply plays again next load.
+    }
+    setShowIntro(false);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <Toaster theme="dark" position="top-right" richColors />
+      <I18nProvider>
+        <Outlet />
+        <Toaster theme="dark" position="top-right" richColors />
+        {showIntro && <AppIntro onDone={finishIntro} />}
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { requireUser, jsonChat, languageFromRequest } from "@/lib/ai.server";
 
 const SYSTEM = `You design complete, high-quality micro-courses for learners.
 Return ONLY a JSON object matching this schema — no prose, no markdown fences:
@@ -13,8 +14,8 @@ Return ONLY a JSON object matching this schema — no prose, no markdown fences:
   "duration_hours": number,              // integer, sum of lessons
   "lessons": [                           // 6-12 lessons
     {
-      "title": string,                   // 3-8 words
-      "content": string,                 // rich Markdown lesson content: intro, sections with ##, examples, code blocks with language, key takeaways bullet list. 400-900 words.
+      "title": string,                   // 3-8 words — a clear, specific chapter title
+      "content": string,                 // deep Markdown lesson: "## Learning objectives" (3 bullets), "## Core idea" explanation, concept sections with ##, a worked example, "## Common mistakes", "## Practice" (2-3 questions with answers), "## Key takeaways" (3-4 bullets), and "## Research & explore" (what to look up with the AI Tutor). 320-520 words (use 250-380 words when there are more than 8 lessons). Include fenced code blocks with language tags for code/math where useful.
       "duration_minutes": number         // 8-25
     }
   ],
@@ -26,7 +27,7 @@ Return ONLY a JSON object matching this schema — no prose, no markdown fences:
         "type": "mcq" | "true_false" | "fill_blank",
         "question": string,
         "options"?: string[],            // for mcq: 4 options
-        "correct_index"?: number,        // for mcq/true_false
+        "correct_index"?: number,        // for mcq/true_false (0 = True, 1 = False)
         "correct_answers"?: string[],    // for fill_blank: acceptable answers (lowercase)
         "explanation": string
       }
@@ -34,25 +35,11 @@ Return ONLY a JSON object matching this schema — no prose, no markdown fences:
   }
 }
 Rules:
-- Lesson content is real teaching material — no "Lorem" or placeholders.
+- Lesson content is real, teachable material — no "Lorem", placeholders, or one-line introductions. Every lesson must actually teach its topic with explanation, an example, practice, and takeaways.
+- Lessons build on each other in a logical sequence from fundamentals to applied mastery.
 - Use fenced code blocks with language tags for code.
-- Keep JSON valid; escape newlines in strings as \\n.`;
-
-async function requireUser(request: Request): Promise<string | null> {
-  const auth = request.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return null;
-  const token = auth.slice(7);
-  if (token.split(".").length !== 3) return null;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
-  const supa = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await supa.auth.getClaims(token);
-  if (error || !data?.claims?.sub) return null;
-  return data.claims.sub as string;
-}
+- Keep JSON valid; escape newlines in strings as \\n.
+- Titles, descriptions and explanations must follow the requested output language.`;
 
 type GeneratedCourse = {
   title: string;
@@ -77,19 +64,24 @@ type GeneratedCourse = {
   };
 };
 
-function tryParse(raw: string): GeneratedCourse | null {
-  const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end < 0) return null;
-  try {
-    const obj = JSON.parse(cleaned.slice(start, end + 1)) as GeneratedCourse;
-    if (!obj?.title || !Array.isArray(obj.lessons) || !obj.lessons.length) return null;
-    return obj;
-  } catch {
-    return null;
-  }
+const NOTES_SYSTEM = `You write a complete, exam-ready Notes Book for a course.
+Return ONLY a JSON object with this exact shape:
+{
+  "title": string,               // e.g. "Notes Book — <course title>"
+  "summary": string,             // 3-5 sentence course overview
+  "key_points": [ { "point": string, "why": string } ],  // 8-12 most important ideas
+  "formulas": [ { "name": string, "expression": string, "when": string } ], // [] if none apply
+  "exam_notes": string           // Markdown Notes Book: "## Lesson-by-lesson recap" with a heading per lesson (key idea, worked example/formula, one practice question with answer), then "## Exam traps", "## 60-second recap"
 }
+Rules: precise, dense, grounded in the supplied lesson material, zero filler. No LaTeX delimiters in expressions. Follow the requested output language.`;
+
+type GeneratedNotes = {
+  title: string;
+  summary: string;
+  key_points: Array<{ point: string; why?: string }>;
+  formulas: Array<{ name: string; expression: string; when?: string }>;
+  exam_notes: string;
+};
 
 function slugify(s: string) {
   return s
@@ -106,11 +98,9 @@ export const Route = createFileRoute("/api/course-creator")({
         const userId = await requireUser(request);
         if (!userId) return new Response("Unauthorized", { status: 401 });
 
-        const key = process.env.LOVABLE_API_KEY;
         const supaUrl = process.env.SUPABASE_URL;
         const supaKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!key || !supaUrl || !supaKey)
-          return new Response("Server not configured", { status: 500 });
+        if (!supaUrl || !supaKey) return new Response("Server not configured", { status: 500 });
 
         const body = (await request.json()) as {
           topic?: string;
@@ -118,47 +108,28 @@ export const Route = createFileRoute("/api/course-creator")({
           num_lessons?: number;
           audience?: string;
         };
-        const topic = (body.topic || "").trim();
+        const topic = (body.topic || "").trim().slice(0, 500);
         if (!topic) return new Response("Missing topic", { status: 400 });
-        const level = body.level || "Beginner";
-        const num = Math.min(12, Math.max(6, Number(body.num_lessons) || 8));
-        const audience = (body.audience || "self-learners").trim();
+        const level = body.level === "Intermediate" || body.level === "Advanced" ? body.level : "Beginner";
+        const num = Math.min(12, Math.max(6, Math.floor(Number(body.num_lessons) || 8)));
+        const audience = (body.audience || "self-learners").trim().slice(0, 120);
 
         const userPrompt = `Design a ${level} level course on: ${topic}.
 Audience: ${audience}.
 Include ${num} lessons and a 6-question mixed quiz. Return JSON only.`;
 
-        const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${key}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
-            response_format: { type: "json_object" },
-            messages: [
-              { role: "system", content: SYSTEM },
-              { role: "user", content: userPrompt },
-            ],
-          }),
-        });
-
-        if (!upstream.ok) {
-          const text = await upstream.text().catch(() => "");
-          if (upstream.status === 429)
-            return new Response("Rate limit — try again shortly.", { status: 429 });
-          if (upstream.status === 402)
-            return new Response("AI credits exhausted for this workspace.", { status: 402 });
-          return new Response(text || "AI upstream failed", { status: upstream.status });
+        const result = await jsonChat<GeneratedCourse>(
+          [
+            { role: "system", content: SYSTEM },
+            { role: "user", content: userPrompt },
+          ],
+          { language: languageFromRequest(request) },
+        );
+        if (!result.ok) return result.response;
+        const parsed = result.data;
+        if (!parsed?.title || !Array.isArray(parsed.lessons) || !parsed.lessons.length) {
+          return new Response("AI returned unparseable course", { status: 502 });
         }
-
-        const json = (await upstream.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const raw = json.choices?.[0]?.message?.content ?? "";
-        const parsed = tryParse(raw);
-        if (!parsed) return new Response("AI returned unparseable course", { status: 502 });
 
         // Persist using the caller's Supabase session (RLS applies)
         const supa = createClient(supaUrl, supaKey, {
@@ -232,7 +203,7 @@ Include ${num} lessons and a 6-question mixed quiz. Return JSON only.`;
                 base.options = ["True", "False"];
                 base.correct_index = typeof q.correct_index === "number" ? q.correct_index : 0;
               } else {
-                base.correct_answer = { answers: (q.correct_answers ?? []).map((a) => a.toLowerCase()) };
+                base.correct_answer = { answers: (q.correct_answers ?? []).map((a) => String(a).toLowerCase()) };
               }
               return base;
             });
@@ -245,7 +216,53 @@ Include ${num} lessons and a 6-question mixed quiz. Return JSON only.`;
           .from("enrollments")
           .insert({ user_id: userId, course_id: course.id, progress_percent: 0 });
 
-        return new Response(JSON.stringify({ slug: course.slug, id: course.id }), {
+        // Generate the course Notes Book up front ("a notes book for every
+        // course the user wants"). Best-effort: never fail the course if the
+        // notes pass has an issue — the Notes tab can regenerate it later.
+        let notesBookId: string | null = null;
+        try {
+          const material = parsed.lessons
+            .map((l, i) => `## Lesson ${i + 1}: ${l.title}\n${String(l.content || "").slice(0, 4000)}`)
+            .join("\n\n")
+            .slice(0, 28000);
+          const notesTopic = `Notes Book — ${parsed.title}`;
+          const notesRes = await jsonChat<GeneratedNotes>(
+            [
+              { role: "system", content: NOTES_SYSTEM },
+              {
+                role: "user",
+                content: `Topic: ${notesTopic}
+Course: ${parsed.title} (${parsed.level || level})
+Description: ${parsed.description || ""}
+
+Lesson material:
+${material}`,
+              },
+            ],
+            { language: languageFromRequest(request) },
+          );
+          if (notesRes.ok && notesRes.data) {
+            const nb = notesRes.data;
+            const { data: noteRow } = await supa
+              .from("revision_notes")
+              .insert({
+                user_id: userId,
+                course_id: course.id,
+                title: (nb.title || notesTopic).slice(0, 200),
+                summary: nb.summary || parsed.description || "",
+                key_points: (Array.isArray(nb.key_points) ? nb.key_points : []) as never,
+                formulas: (Array.isArray(nb.formulas) ? nb.formulas : []) as never,
+                exam_notes: nb.exam_notes || "",
+              })
+              .select("id")
+              .single();
+            if (noteRow) notesBookId = noteRow.id;
+          }
+        } catch {
+          /* notes book can be generated from the course Notes tab */
+        }
+
+        return new Response(JSON.stringify({ slug: course.slug, id: course.id, notesBookId }), {
           headers: { "Content-Type": "application/json" },
         });
       },

@@ -1,3 +1,13 @@
+/**
+ * Curiosity Facts Bank — curated, sourced facts with a no-repeat shuffled bag.
+ *
+ * - 14 facts across 5 categories, every source is an HTTPS link
+ * - A shuffled bag shows every fact once before any repeats
+ * - The remaining bag is persisted so reloads keep the rotation going
+ * - No database calls: works offline and never logs 404s when the
+ *   optional `curiosity_facts` table is not provisioned
+ */
+
 export const CURIOSITY_FACTS = [
   {
     category: "Space",
@@ -99,6 +109,20 @@ export const CURIOSITY_FACTS = [
   },
 ] as const;
 
+/** Fact record shape used by the UI. */
+export type Fact = {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  source_url: string;
+  times_shown: number;
+  times_asked: number;
+};
+
+const clampSample = (value: number) => Math.min(0.9999999999999999, Math.max(0, value));
+
+/** Pick a random index other than the current one when alternatives exist. */
 export function nextCuriosityIndex(
   currentIndex: number,
   total: number,
@@ -106,7 +130,176 @@ export function nextCuriosityIndex(
 ): number {
   if (total <= 1) return 0;
   const current = ((Math.trunc(currentIndex) % total) + total) % total;
-  const sample = Math.min(0.9999999999999999, Math.max(0, random()));
+  const sample = clampSample(random());
   const alternate = Math.floor(sample * (total - 1));
   return alternate >= current ? alternate + 1 : alternate;
+}
+
+/**
+ * Draw the next index from a shuffled bag.
+ *
+ * - Invalid or duplicate queue entries (e.g. from corrupted storage) are dropped.
+ * - When the queue runs out it is refilled with a fresh permutation of every
+ *   index, never leading with the index that was just shown.
+ * - Returns the picked index plus the remaining queue to persist.
+ */
+export function nextInBag(
+  queue: readonly number[],
+  last: number,
+  total: number,
+  random: () => number = Math.random,
+): { index: number; queue: number[] } {
+  if (!Number.isFinite(total) || total <= 0) return { index: 0, queue: [] };
+  const count = Math.trunc(total);
+  const isValid = (value: unknown): value is number =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 && value < count;
+
+  const cleaned: number[] = [];
+  const seen = new Set<number>();
+  for (const entry of Array.isArray(queue) ? queue : []) {
+    if (isValid(entry) && !seen.has(entry)) {
+      seen.add(entry);
+      cleaned.push(entry);
+    }
+  }
+
+  if (cleaned.length > 0) {
+    const [index, ...rest] = cleaned;
+    return { index, queue: rest };
+  }
+
+  const bag = Array.from({ length: count }, (_, i) => i);
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(clampSample(random()) * (i + 1)));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+
+  if (count > 1 && bag[0] === last) {
+    const swapWith = 1 + Math.floor(clampSample(random()) * (count - 1));
+    [bag[0], bag[swapWith]] = [bag[swapWith], bag[0]];
+  }
+
+  const [index, ...rest] = bag;
+  return { index, queue: rest };
+}
+
+const STORAGE_KEY = "edunova:curiosity-bag:v1";
+
+/** Manages the local fact set, the shuffled bag and lightweight session stats. */
+export class FactBank {
+  private facts: Fact[] = CURIOSITY_FACTS.map((fact, index) => ({
+    id: `fact-${index + 1}`,
+    category: fact.category,
+    title: fact.title,
+    content: fact.fact,
+    source_url: fact.url,
+    times_shown: 0,
+    times_asked: 0,
+  }));
+  private shownThisSession: Set<string> = new Set();
+  private queue: number[] = [];
+  private lastIndex = -1;
+  private bagLoaded = false;
+
+  /** Kept for API compatibility; facts are bundled locally so there is no DB user to load. */
+  async initUser(): Promise<void> {
+    // Intentionally empty.
+  }
+
+  private loadBag(): void {
+    if (this.bagLoaded) return;
+    this.bagLoaded = true;
+    try {
+      if (typeof window === "undefined") return;
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { queue?: unknown; last?: unknown };
+      if (Array.isArray(parsed.queue)) {
+        this.queue = parsed.queue.filter(
+          (n): n is number => typeof n === "number" && Number.isInteger(n),
+        );
+      }
+      if (typeof parsed.last === "number" && Number.isInteger(parsed.last)) {
+        this.lastIndex = parsed.last;
+      }
+    } catch {
+      this.queue = [];
+      this.lastIndex = -1;
+    }
+  }
+
+  private saveBag(): void {
+    try {
+      if (typeof window === "undefined") return;
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ queue: this.queue, last: this.lastIndex }),
+      );
+    } catch {
+      // Storage may be unavailable (private mode / quota); the in-memory bag still works.
+    }
+  }
+
+  /** Get the next fact, never repeating until every fact has been shown. */
+  async getRandomFact(): Promise<Fact | null> {
+    if (!this.facts.length) return null;
+    this.loadBag();
+    const draw = nextInBag(this.queue, this.lastIndex, this.facts.length);
+    this.queue = draw.queue;
+    this.lastIndex = draw.index;
+    this.saveBag();
+
+    const selected = this.facts[draw.index] ?? this.facts[0];
+    this.shownThisSession.add(selected.id);
+    selected.times_asked += 1;
+    selected.times_shown += 1;
+    return { ...selected };
+  }
+
+  /** Record that a fact was displayed. Local counters only — no network calls. */
+  async markShown(factId: string): Promise<void> {
+    const fact = this.facts.find((f) => f.id === factId);
+    if (fact) {
+      this.shownThisSession.add(factId);
+      this.saveBag();
+    }
+  }
+
+  /** Reset the shuffled bag and session stats. */
+  async resetSession(): Promise<void> {
+    this.shownThisSession.clear();
+    this.queue = [];
+    this.lastIndex = -1;
+    this.saveBag();
+  }
+
+  /** Stats for dashboards/tests. */
+  getStats(): {
+    total: number;
+    shownThisSession: number;
+    categories: Map<string, number>;
+    avgTimesShown: number;
+  } {
+    const categories = new Map<string, number>();
+    for (const fact of this.facts) {
+      categories.set(fact.category, (categories.get(fact.category) ?? 0) + 1);
+    }
+    const avgTimesShown =
+      this.facts.length > 0
+        ? this.facts.reduce((sum, fact) => sum + fact.times_shown, 0) / this.facts.length
+        : 0;
+    return {
+      total: this.facts.length,
+      shownThisSession: this.shownThisSession.size,
+      categories,
+      avgTimesShown,
+    };
+  }
+}
+
+export const curiosityBank = new FactBank();
+
+/** Reset all shown facts for a new session (e.g., a new day). */
+export async function resetSessionFacts(): Promise<void> {
+  await curiosityBank.resetSession();
 }

@@ -16,7 +16,8 @@ export async function authHeaders(): Promise<Record<string, string>> {
 }
 
 export async function aiPost(path: string, body: unknown): Promise<Response> {
-  return fetch(path, {
+  const { apiFetch } = await import("@/lib/api-client");
+  return apiFetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify(body),

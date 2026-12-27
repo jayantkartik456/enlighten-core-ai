@@ -50,6 +50,20 @@
       "when": 1796434743735,
       "tag": "0006_allow_profile_timezone_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0007_security_and_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798286400000,
+      "tag": "0008_shop_catalog_expansion",
+      "breakpoints": true
     }
   ]
 }

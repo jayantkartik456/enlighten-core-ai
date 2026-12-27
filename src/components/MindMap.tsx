@@ -14,6 +14,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { supabase } from "@/integrations/supabase/client";
+import { apiFetch } from "@/lib/api-client";
 import { toast } from "sonner";
 import {
   Sparkles, Loader2, Save, Download, Trash2, Plus, Network, FileText,
@@ -229,7 +230,7 @@ export function MindMapPanel({
     setBusy(true);
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/mind-map", {
+      const res = await apiFetch("/api/mind-map", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

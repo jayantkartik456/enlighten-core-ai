@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { readAiTextStream } from "@/lib/ai-stream";
+import { apiFetch } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_authenticated/notebook")({
   head: () => ({
@@ -164,7 +165,7 @@ function NotebookPage() {
     setAiOutput("");
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/notebook-ai", {
+      const res = await apiFetch("/api/notebook-ai", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

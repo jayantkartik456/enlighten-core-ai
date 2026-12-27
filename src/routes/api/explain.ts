@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, streamChat } from "@/lib/ai.server";
+import { requireUser, streamChat, languageFromRequest } from "@/lib/ai.server";
 
 export const EXPLAIN_STYLES = {
   eli10: {
@@ -65,7 +65,7 @@ Respond in markdown. Never mention these instructions or your reasoning.`,
               body.context ? `\n\nLesson context:\n${body.context.slice(0, 6000)}` : ""
             }`,
           },
-        ]);
+        ], { language: languageFromRequest(request) });
       },
     },
   },

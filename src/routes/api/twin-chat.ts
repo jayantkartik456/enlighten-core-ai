@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, streamChat, type ChatMsg } from "@/lib/ai.server";
+import { requireUser, streamChat, languageFromRequest, type ChatMsg } from "@/lib/ai.server";
 
 const PERSONA_VOICE: Record<string, string> = {
   "technical-mentor": "Precise and code-first. Short sentences. No filler, no cheerleading.",
@@ -53,7 +53,7 @@ ${(body.memories ?? [])
 
         return streamChat(
           [{ role: "system", content: system }, ...messages],
-          "google/gemini-3.5-flash",
+          { model: "gemini-3.5-flash-lite", language: languageFromRequest(request) },
         );
       },
     },

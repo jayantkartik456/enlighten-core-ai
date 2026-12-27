@@ -22,6 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { StreakFire } from "@/components/StreakFire";
+import { PlayerAvatar } from "@/components/PlayerAvatar";
+import type { PlayerCosmetics } from "@/lib/player-cosmetics";
 import {
   getGameState,
   claimChallenge,
@@ -63,12 +65,28 @@ const KINDS = [
 
 const UNLOCKS = [
   { level: 2, text: "Dark Blue theme + Astronaut avatar" },
-  { level: 3, text: "Purple & Forest themes, Silver frame" },
+  { level: 3, text: "Purple, Forest & Sakura themes, Silver frame" },
   { level: 5, text: "Code Ninja + Math Wizard avatars, Neon Glow" },
   { level: 6, text: "AMOLED theme + Gold frame" },
-  { level: 7, text: "Baby Dragon pet + Streak Flames" },
-  { level: 8, text: "Aurora animated frame" },
+  { level: 7, text: "Baby Dragon, Streak Flames, Rose Gold frame" },
+  { level: 8, text: "Aurora frame, Ocean theme, Hero avatar, Thunder Charge" },
+  { level: 9, text: "Sunset theme, Emerald frame + Frost Aura" },
+  { level: 10, text: "Graduate avatar + Dream Unicorn pet" },
+  { level: 11, text: "Developer & Artist avatars, unlocked at level 11+" },
+  { level: 12, text: "Professor, Detective & Hero avatars, unlocked at level 12+" },
 ];
+
+/** Rarest live shop items, shown in the Mythic tab (resolved against data.items). */
+const MYTHIC_CODES = [
+  "effect-frost",
+  "effect-thunder",
+  "avatar-graduate",
+  "frame-emerald",
+  "theme-sunset",
+  "theme-ocean",
+  "avatar-hero",
+  "frame-rose",
+] as const;
 
 function Rewards() {
   const qc = useQueryClient();
@@ -89,6 +107,7 @@ function Rewards() {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["game-state"] });
     qc.invalidateQueries({ queryKey: ["profile-sidebar"] });
+    qc.invalidateQueries({ queryKey: ["my-avatar"] });
   };
 
   const run = async (key: string, fn: () => Promise<unknown>) => {
@@ -126,35 +145,21 @@ function Rewards() {
             <h1 className="font-display text-2xl font-bold md:text-3xl">
               Level {p.level} · {p.displayName}
             </h1>
-            <div className="mt-3 w-64 max-w-full">
-              <div className="flex justify-between text-[11px] opacity-90">
-                <span>{p.xpInLevel}/100 XP</span>
-                <span>Level {p.level + 1}</span>
+            <div className="flex items-center gap-3">
+              <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
+                <Zap className="mx-auto h-4 w-4" />
+                <div className="mt-1 text-lg font-bold">{p.xp}</div>
+                <div className="text-[10px] uppercase opacity-80">XP</div>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/25">
-                <motion.div
-                  className="h-full rounded-full bg-white"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${p.xpInLevel}%` }}
-                  transition={{ duration: 0.7 }}
-                />
+              <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
+                <Coins className="mx-auto h-4 w-4" />
+                <div className="mt-1 text-lg font-bold">{p.coins}</div>
+                <div className="text-[10px] uppercase opacity-80">Coins</div>
               </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
-              <Zap className="mx-auto h-4 w-4" />
-              <div className="mt-1 text-lg font-bold">{p.xp}</div>
-              <div className="text-[10px] uppercase opacity-80">XP</div>
-            </div>
-            <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
-              <Coins className="mx-auto h-4 w-4" />
-              <div className="mt-1 text-lg font-bold">{p.coins}</div>
-              <div className="text-[10px] uppercase opacity-80">Coins</div>
-            </div>
-            <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
-              <StreakFire streak={p.streak} size="sm" />
-              <div className="text-[10px] uppercase opacity-80">Streak</div>
+              <div className="rounded-2xl bg-white/15 px-4 py-3 text-center">
+                <StreakFire streak={p.streak} size="sm" />
+                <div className="text-[10px] uppercase opacity-80">Streak</div>
+              </div>
             </div>
           </div>
         </div>
@@ -166,6 +171,7 @@ function Rewards() {
           <TabsTrigger value="shop">Coin shop</TabsTrigger>
           <TabsTrigger value="luck">Box & wheel</TabsTrigger>
           <TabsTrigger value="badges">Badges</TabsTrigger>
+          <TabsTrigger value="mythic">Mythic</TabsTrigger>
         </TabsList>
 
         {/* -------------------------------------------------- challenges */}
@@ -213,42 +219,6 @@ function Rewards() {
               );
             })}
           </div>
-
-          <Card className="rounded-2xl p-4 shadow-card">
-            <div className="mb-2 text-sm font-semibold">How you earn XP</div>
-            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
-              <div>Lesson finished · +30 XP</div>
-              <div>Quiz finished · +50 XP</div>
-              <div>Daily login · +20 XP</div>
-              <div>Homework solved · +100 XP</div>
-              <div>Note written · +15 XP</div>
-              <div>Mind map created · +25 XP</div>
-              <div>Flashcard deck · +20 XP</div>
-              <div>Revision notes · +25 XP</div>
-            </div>
-          </Card>
-
-          <Card className="rounded-2xl p-4 shadow-card">
-            <div className="mb-2 text-sm font-semibold">Recent rewards</div>
-            {data.events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nothing yet — finish a lesson to get started.
-              </p>
-            ) : (
-              <ul className="space-y-1.5 text-sm">
-                {data.events.map((e, i) => (
-                  <li key={i} className="flex items-center justify-between gap-3">
-                    <span className="truncate text-muted-foreground">
-                      {(e.meta as { label?: string })?.label ?? e.action}
-                    </span>
-                    <span className="shrink-0 font-medium">
-                      +{e.xp} XP · +{e.coins} 🪙
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
         </TabsContent>
 
         {/* -------------------------------------------------------- shop */}
@@ -308,7 +278,7 @@ function Rewards() {
                               ) : equipped ? (
                                 <Check className="h-4 w-4" />
                               ) : (
-                                "Equip"
+                                "Buy"
                               )}
                             </Button>
                           ) : (
@@ -317,8 +287,13 @@ function Rewards() {
                               disabled={locked || busy === i.code || p.coins < i.price_coins}
                               onClick={() =>
                                 run(i.code, async () => {
-                                  await buy({ data: { code: i.code } });
-                                  toast.success(`${i.name} unlocked!`);
+                                  const res = await buy({ data: { code: i.code } });
+                                  await equip({ data: { code: i.code, kind: k.key } });
+                                  toast.success(
+                                    res?.alreadyOwned
+                                      ? `${i.name} equipped!`
+                                      : `${i.name} unlocked and equipped!`,
+                                  );
                                 })
                               }
                             >
@@ -343,6 +318,20 @@ function Rewards() {
           })}
 
           <Card className="rounded-2xl p-4 shadow-card">
+            <div className="mb-2 text-sm font-semibold">How you earn XP</div>
+            <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
+              <div>Lesson finished · +30 XP</div>
+              <div>Quiz finished · +50 XP</div>
+              <div>Daily login · +20 XP</div>
+              <div>Homework solved · +100 XP</div>
+              <div>Note written · +15 XP</div>
+              <div>Mind map created · +25 XP</div>
+              <div>Flashcard deck · +20 XP</div>
+              <div>Revision notes · +25 XP</div>
+            </div>
+          </Card>
+
+          <Card className="rounded-2xl p-4 shadow-card">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <Sparkles className="h-4 w-4 text-accent" /> Level unlocks
             </div>
@@ -357,6 +346,134 @@ function Rewards() {
                 </li>
               ))}
             </ul>
+          </Card>
+
+        </TabsContent>
+
+        {/* -------------------------------------------------------- mythic showcase */}
+        <TabsContent value="mythic" className="mt-4">
+          <Card className="relative overflow-hidden rounded-2xl p-6 shadow-glow">
+            <div className="landing-grid" aria-hidden="true" />
+            <div className="relative">
+              <h2 className="mb-2 text-center font-display text-2xl font-bold">
+                <Sparkles className="mr-2 inline h-6 w-6 text-warning" />
+                Mythic Showcase
+              </h2>
+              <p className="mb-6 text-center text-sm text-muted-foreground">
+                The rarest live items — previewed on your profile, ready to buy and equip.
+              </p>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                {MYTHIC_CODES.map((code) => {
+                  const item = data.items.find((i) => i.code === code);
+                  if (!item) return null;
+                  const kind = item.kind as (typeof KINDS)[number]["key"];
+                  const locked = p.level < item.min_level;
+                  const equipped = loadout[kind] === item.code;
+                  const cosmetic = {
+                    code: item.code,
+                    name: item.name,
+                    emoji: item.emoji ?? null,
+                    payload: (item.payload ?? {}) as Record<string, string>,
+                  };
+                  const preview: PlayerCosmetics = {
+                    avatar: kind === "avatar" ? cosmetic : null,
+                    frame: kind === "frame" ? cosmetic : null,
+                    pet: kind === "pet" ? cosmetic : null,
+                    effect: kind === "effect" ? cosmetic : null,
+                  };
+                  return (
+                    <div
+                      key={item.code}
+                      className="group relative rounded-2xl border border-border bg-card/90 p-3 text-center shadow-card backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:shadow-glow"
+                    >
+                      {equipped && (
+                        <Badge className="absolute right-2 top-2 z-10 bg-success/15 text-success">
+                          Equipped
+                        </Badge>
+                      )}
+                      <div className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-2xl bg-gradient-nova shadow-glow">
+                        {kind === "theme" ? (
+                          <span className="landing-float text-4xl" aria-hidden="true">
+                            {item.emoji}
+                          </span>
+                        ) : (
+                          <PlayerAvatar
+                            cosmetics={preview}
+                            name={item.name}
+                            size="xl"
+                            title={item.name}
+                          />
+                        )}
+                      </div>
+                      <p className="truncate text-sm font-semibold">{item.name}</p>
+                      <p className="mt-0.5 line-clamp-2 min-h-8 text-xs text-muted-foreground">
+                        {item.description}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-muted-foreground">
+                        {item.owned ? (
+                          <span className="text-success">Owned</span>
+                        ) : (
+                          <>
+                            <Coins className="mr-1 inline h-3.5 w-3.5 text-warning" />
+                            {item.price_coins} · Lv {item.min_level}+
+                          </>
+                        )}
+                      </p>
+                      <div className="mt-3">
+                        {item.owned ? (
+                          <Button
+                            size="sm"
+                            className="w-full"
+                            variant={equipped ? "secondary" : "default"}
+                            disabled={equipped || busy === item.code}
+                            onClick={() =>
+                              run(item.code, () =>
+                                equip({ data: { code: item.code, kind } }),
+                              )
+                            }
+                          >
+                            {busy === item.code ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : equipped ? (
+                              <Check className="h-4 w-4" />
+                            ) : (
+                              "Equip"
+                            )}
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            className="w-full"
+                            disabled={locked || busy === item.code || p.coins < item.price_coins}
+                            onClick={() =>
+                              run(item.code, async () => {
+                                const res = await buy({ data: { code: item.code } });
+                                await equip({ data: { code: item.code, kind } });
+                                toast.success(
+                                  res?.alreadyOwned
+                                    ? `${item.name} equipped!`
+                                    : `${item.name} unlocked and equipped!`,
+                                );
+                              })
+                            }
+                          >
+                            {busy === item.code ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : locked ? (
+                              <>
+                                <Lock className="mr-1 h-3.5 w-3.5" /> Lv {item.min_level}
+                              </>
+                            ) : (
+                              "Buy & equip"
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </Card>
         </TabsContent>
 
@@ -448,9 +565,7 @@ function Rewards() {
               return (
                 <Card
                   key={b.id}
-                  className={`flex items-center gap-3 rounded-2xl p-4 shadow-card ${
-                    earned ? "" : "opacity-55"
-                  }`}
+                  className={`flex items-center gap-3 rounded-2xl p-4 shadow-card ${earned ? "" : "opacity-55"}`}
                 >
                   <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-hover text-xl">
                     {earned ? b.emoji : "🔒"}

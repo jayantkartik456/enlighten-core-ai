@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, streamChat, type ChatContent } from "@/lib/ai.server";
+import { requireUser, streamChat, languageFromRequest, type ChatContent } from "@/lib/ai.server";
 
 const SYSTEM = `You are EduNova AI, a patient homework tutor.
 Solve the problem(s) the student uploaded, showing every step.
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/homework")({
             { role: "system", content: SYSTEM },
             { role: "user", content: parts },
           ],
-          "google/gemini-2.5-pro",
+          { model: "gemini-3.5-flash-lite", language: languageFromRequest(request) },
         );
       },
     },

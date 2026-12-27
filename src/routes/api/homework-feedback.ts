@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { streamChat, requireUser, type ChatMsg } from "@/lib/ai.server";
+import { streamChat, requireUser, languageFromRequest, type ChatMsg } from "@/lib/ai.server";
 
 const SYSTEM = `You are an encouraging but rigorous school teacher grading a homework submission.
 Write concise markdown feedback with these sections:
@@ -37,7 +37,7 @@ ${body.answer}`,
           },
         ];
 
-        return streamChat(messages);
+        return streamChat(messages, { language: languageFromRequest(request) });
       },
     },
   },

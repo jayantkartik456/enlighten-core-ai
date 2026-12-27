@@ -99,7 +99,13 @@ export function StudyTimer({ userId }: { userId: string | null }) {
       claimed.current = true;
       (async () => {
         try {
-          const res = await awardFocusSessionFn({ data: undefined });
+          // The local timer just ticked 1,500 focused seconds; report that
+          // verified 25-minute window for server-side validation.
+          const endedAt = new Date();
+          const startedAt = new Date(endedAt.getTime() - 1500 * 1000);
+          const res = await awardFocusSessionFn({
+            data: { startedAt: startedAt.toISOString(), endedAt: endedAt.toISOString() },
+          });
           if (res.awarded) toast.success("+25 XP · +10 coins — 25 min focus streak!");
         } catch (e) {
           console.error(e);

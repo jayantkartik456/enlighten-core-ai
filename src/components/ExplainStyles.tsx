@@ -12,6 +12,7 @@ import {
   Save,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { apiFetch } from "@/lib/api-client";
 import { readAiTextStream } from "@/lib/ai-stream";
 import { saveExplanation } from "@/lib/learning.functions";
 
@@ -44,7 +45,7 @@ export function ExplainStyles({ topic, context, lessonId, compact }: Props) {
     setLoading(style);
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/explain", {
+      const res = await apiFetch("/api/explain", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

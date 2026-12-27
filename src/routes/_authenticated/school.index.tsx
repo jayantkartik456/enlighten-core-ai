@@ -210,11 +210,20 @@ function JoinPanel({ userId, onJoined, onCancel }: { userId: string; onJoined: (
       const cls = classrooms?.[0] ?? null;
       if (!cls) return toast.error("Invalid code");
       if (cls.school_id) {
-        await sb.from("school_members").insert({ school_id: cls.school_id, user_id: userId, role: "student" });
+        // Self-join as an unapproved student; school admins approve later.
+        const { error: schoolErr } = await sb
+          .from("school_members")
+          .insert({ school_id: cls.school_id, user_id: userId, role: "student", approved: false });
+        const duplicateSchool =
+          schoolErr &&
+          (schoolErr.code === "23505" || `${schoolErr.message ?? ""}`.toLowerCase().includes("duplicate"));
+        if (schoolErr && !duplicateSchool) throw schoolErr;
       }
       const { error: iErr } = await sb
         .from("classroom_members").insert({ classroom_id: cls.id, user_id: userId, role: "student", approved: false });
-      if (iErr && !`${iErr.message}`.includes("duplicate")) throw iErr;
+      const duplicateClass =
+        iErr && (iErr.code === "23505" || `${iErr.message ?? ""}`.toLowerCase().includes("duplicate"));
+      if (iErr && !duplicateClass) throw iErr;
       toast.success("Request sent — you're in, pending teacher approval");
       onJoined(cls.id);
     } catch (e) {

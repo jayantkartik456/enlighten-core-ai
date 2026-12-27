@@ -1,13 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyAvatar } from "@/lib/gamify.functions";
+import type { PlayerCosmetics } from "@/lib/player-cosmetics";
 
-/** Equipped shop avatar + profile photo for the sidebar, dashboard and settings. */
+type MyAvatar = {
+  displayName: string | null;
+  photoUrl: string | null;
+  avatar: PlayerCosmetics["avatar"];
+  frame: PlayerCosmetics["frame"];
+  pet: PlayerCosmetics["pet"];
+  effect: PlayerCosmetics["effect"];
+};
+
+/** Equipped shop look (avatar, frame, pet, effect) + profile photo for the navbar, sidebar, dashboard and settings. */
 export function useAvatar() {
   const fetchAvatar = useServerFn(getMyAvatar);
-  return useQuery({
+  return useQuery<MyAvatar>({
     queryKey: ["my-avatar"],
-    queryFn: () => fetchAvatar({ data: undefined as never }),
-    staleTime: 60_000,
+    // The server function's generated type is intentionally loose; narrow it here.
+    queryFn: async () => (await fetchAvatar({ data: undefined as never })) as unknown as MyAvatar,
+    staleTime: 30_000,
   });
 }

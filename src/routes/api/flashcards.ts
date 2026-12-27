@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, jsonChat } from "@/lib/ai.server";
+import { requireUser, jsonChat, languageFromRequest } from "@/lib/ai.server";
 
 const SYSTEM = `You create high-quality study flashcards.
 Return ONLY a JSON object:
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/flashcards")({
 Topic: ${topic}
 ${body.content ? `Material:\n${body.content.slice(0, 12000)}` : ""}`,
           },
-        ]);
+        ], { language: languageFromRequest(request) });
 
         if (!result.ok) return result.response;
         return Response.json(result.data);

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,8 +35,17 @@ export function GameSync() {
   }, []);
 
   // Shop item codes look like "theme-midnight"; the CSS palettes are keyed on
-  // the bare name ([data-theme="midnight"]), so strip the prefix.
-  const theme = (data?.loadout?.theme ?? "navy").replace(/^theme-/, "");
+  // the bare name ([data-theme="midnight"]), so strip the prefix. While the
+  // first request is still in flight, keep the last theme applied on this
+  // device instead of flashing back to the default palette.
+  const [deviceTheme] = useState(() => {
+    try {
+      return localStorage.getItem("edunova-theme") || "navy";
+    } catch {
+      return "navy";
+    }
+  });
+  const theme = data ? (data.loadout?.theme ?? "navy").replace(/^theme-/, "") : deviceTheme;
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -45,7 +54,6 @@ export function GameSync() {
       /* storage unavailable */
     }
   }, [theme]);
-
 
   return null;
 }

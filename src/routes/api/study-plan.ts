@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser, jsonChat } from "@/lib/ai.server";
+import { requireUser, jsonChat, languageFromRequest } from "@/lib/ai.server";
 
 const SYSTEM = `You are an expert study coach. Build a realistic day-by-day study schedule.
 Return ONLY a JSON object:
@@ -53,7 +53,7 @@ Exam date: ${body.examDate || "none"}
 Daily budget: ${Math.max(15, Math.min(600, body.dailyMinutes ?? 60))} minutes
 Allowed dates (${dates.length}): ${dates.join(", ")}`,
           },
-        ]);
+        ], { language: languageFromRequest(request) });
 
         if (!result.ok) return result.response;
         return Response.json(result.data);

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api-client";
 import {
   CalendarDays,
   Sparkles,
@@ -148,7 +149,7 @@ function Planner() {
     setGenerating(true);
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/study-plan", {
+      const res = await apiFetch("/api/study-plan", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

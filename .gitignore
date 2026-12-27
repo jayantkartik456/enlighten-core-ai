@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 .output
+
+# Local runtime data (course discussion board)
+.data/
 .vinxi
 .tanstack/**
 .nitro

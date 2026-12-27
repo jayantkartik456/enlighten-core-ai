@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { readAiTextStream } from "@/lib/ai-stream";
+import { apiFetch } from "@/lib/api-client";
 import { saveFlashcardDeck } from "@/lib/learning.functions";
 import {
   PERSONAS,
@@ -94,7 +95,7 @@ function TwinPage() {
     if (!signals) return;
     setScanning(true);
     try {
-      const res = await fetch("/api/twin-scan", {
+      const res = await apiFetch("/api/twin-scan", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ signals, persona: twin?.persona }),
@@ -119,7 +120,7 @@ function TwinPage() {
     setInput("");
     setStreaming(true);
     try {
-      const res = await fetch("/api/twin-chat", {
+      const res = await apiFetch("/api/twin-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({
@@ -157,7 +158,7 @@ function TwinPage() {
     }
     setDeckBusy(true);
     try {
-      const res = await fetch("/api/flashcards", {
+      const res = await apiFetch("/api/flashcards", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ topic: `Weak-spot recall: ${topics.join(", ")}`, count: 15 }),

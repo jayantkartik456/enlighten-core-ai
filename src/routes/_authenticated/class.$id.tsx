@@ -1,18 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "motion/react";
 import {
   ArrowLeft, Loader2, Users, ClipboardList, CalendarCheck, FileText, Copy, Plus, Trash2, Check, Trophy,
+  Radio, Send, Video, Square, MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { sb, notify, pct, gradeFromPct, toCsv, downloadFile } from "@/lib/lms";
+import { sb, pct, gradeFromPct, toCsv, downloadFile } from "@/lib/lms";
 import { EXAM_TYPES } from "@/lib/curriculum";
+import { getClassroomParticipants, type ClassroomParticipant } from "@/lib/classroom.functions";
+import { PlayerAvatar, PlayerNameplate } from "@/components/PlayerAvatar";
 
 export const Route = createFileRoute("/_authenticated/class/$id")({
   component: ClassroomPage,
@@ -54,6 +58,16 @@ function ClassroomPage() {
     queryFn: async () => (await supabase.from("profiles").select("id, display_name, xp").in("id", members!.map((m: any) => m.user_id))).data ?? [],
   });
 
+  // Roster names + equipped cosmetics resolved server-side (profiles RLS hides other users).
+  const fetchParticipants = useServerFn(getClassroomParticipants);
+  const { data: participantData } = useQuery({
+    queryKey: ["class-participants", id],
+    enabled: !!id,
+    retry: false,
+    queryFn: () => fetchParticipants({ data: { classroomId: id } }),
+  });
+  const participants: ClassroomParticipant[] = participantData?.participants ?? [];
+
   const { data: homework } = useQuery({
     queryKey: ["class-homework", id],
     queryFn: async () => (await sb.from("homework").select("*").eq("classroom_id", id).order("created_at", { ascending: false })).data ?? [],
@@ -82,9 +96,13 @@ function ClassroomPage() {
   });
 
   const isTeacher = !!cls && !!userId && (cls.owner_id === userId ||
-    (members ?? []).some((m: any) => m.user_id === userId && m.role === "teacher"));
+    (members ?? []).some((m: any) => m.user_id === userId && m.role === "teacher" && m.approved));
   const students = (members ?? []).filter((m: any) => m.role !== "teacher");
-  const nameOf = (uid: string) => (profiles ?? []).find((p: any) => p.id === uid)?.display_name ?? "Student";
+  const playerOf = (uid: string) => participants.find((p) => p.user_id === uid);
+  const nameOf = (uid: string) =>
+    playerOf(uid)?.display_name ??
+    (profiles ?? []).find((p: any) => p.id === uid)?.display_name ??
+    (uid === userId ? "You" : "Student");
 
   async function mark(studentId: string, status: string) {
     const existing = (attendance ?? []).find((a: any) => a.student_id === studentId);
@@ -126,6 +144,7 @@ function ClassroomPage() {
           <TabsTrigger value="attendance"><CalendarCheck className="h-4 w-4 mr-1.5" />Attendance</TabsTrigger>
           <TabsTrigger value="exams"><FileText className="h-4 w-4 mr-1.5" />Exams</TabsTrigger>
           <TabsTrigger value="roster"><Users className="h-4 w-4 mr-1.5" />Roster ({members?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="live"><Radio className="h-4 w-4 mr-1.5" />Live</TabsTrigger>
         </TabsList>
 
         {/* HOMEWORK */}
@@ -137,7 +156,7 @@ function ClassroomPage() {
                 due_at: v.dueAt ? new Date(v.dueAt).toISOString() : null, max_marks: v.maxMarks,
               });
               if (error) { toast.error(error.message); return; }
-              await notify(students.map((m: any) => m.user_id), "New homework", v.title, `/class/${id}`);
+              // Notifications are delivered by the database trigger (push_notify respects user preferences).
               toast.success("Homework assigned");
               qc.invalidateQueries({ queryKey: ["class-homework", id] });
             }} />
@@ -235,7 +254,7 @@ function ClassroomPage() {
                 scheduled_at: v.at ? new Date(v.at).toISOString() : null,
               });
               if (error) { toast.error(error.message); return; }
-              await notify(students.map((m: any) => m.user_id), "New exam scheduled", v.title, `/class/${id}`);
+              // Notifications are delivered by the database trigger on exams insert.
               toast.success("Exam scheduled");
               qc.invalidateQueries({ queryKey: ["class-exams", id] });
             }} />
@@ -294,11 +313,17 @@ function ClassroomPage() {
             {(members ?? []).map((m: any) => (
               <div key={m.id} className="flex items-center justify-between p-4 gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 text-primary grid place-items-center font-semibold">
-                    {nameOf(m.user_id).charAt(0).toUpperCase()}
-                  </div>
+                  <PlayerAvatar
+                    cosmetics={playerOf(m.user_id)?.cosmetics}
+                    name={nameOf(m.user_id)}
+                    photoUrl={playerOf(m.user_id)?.photo_url}
+                    size="sm"
+                  />
                   <div className="min-w-0">
-                    <div className="font-medium truncate">{nameOf(m.user_id)}</div>
+                    <div className="flex items-center gap-2 font-medium">
+                      <span className="truncate">{nameOf(m.user_id)}</span>
+                      <PlayerNameplate cosmetics={playerOf(m.user_id)?.cosmetics} />
+                    </div>
                     <div className="text-xs text-muted-foreground capitalize">
                       {m.role}{m.approved ? "" : " · pending"}{m.house ? ` · ${m.house}` : ""}
                     </div>
@@ -317,8 +342,434 @@ function ClassroomPage() {
             ))}
           </div>
         </TabsContent>
+
+        {/* LIVE CLASSROOM */}
+        <TabsContent value="live" className="mt-6">
+          <LiveClassroom classroomId={id} userId={userId} isTeacher={isTeacher} participants={participants} />
+        </TabsContent>
       </Tabs>
     </main>
+  );
+}
+
+type LiveSession = {
+  id: string;
+  classroom_id: string;
+  created_by: string;
+  title: string;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
+type LiveMessage = {
+  id: string;
+  session_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+};
+
+function LiveClassroom({
+  classroomId,
+  userId,
+  isTeacher,
+  participants,
+}: {
+  classroomId: string;
+  userId: string | null;
+  isTeacher: boolean;
+  participants: ClassroomParticipant[];
+}) {
+  const qc = useQueryClient();
+  const [title, setTitle] = useState("Live class");
+  const [starting, setStarting] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const playerOf = (uid: string) => participants.find((p) => p.user_id === uid);
+
+  const { data: sessions } = useQuery({
+    queryKey: ["live-sessions", classroomId],
+    queryFn: async () => {
+      const { data, error } = await sb
+        .from("live_class_sessions")
+        .select("*")
+        .eq("classroom_id", classroomId)
+        .order("started_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as LiveSession[];
+    },
+    refetchInterval: 5000,
+  });
+
+  const active = (sessions ?? []).find((s) => s.status === "live") ?? null;
+  const past = (sessions ?? []).filter((s) => s.status !== "live");
+  const activeId = active?.id ?? null;
+
+  const { data: messages, isError: messagesError } = useQuery({
+    queryKey: ["live-messages", activeId],
+    enabled: !!activeId,
+    queryFn: async () => {
+      const { data, error } = await sb
+        .from("live_class_messages")
+        .select("*")
+        .eq("session_id", activeId!)
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as LiveMessage[];
+    },
+    refetchInterval: activeId ? 4000 : false,
+  });
+
+  // Realtime: sessions starting/ending + new chat messages in the active session.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`live-class-sessions-${classroomId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_class_sessions", filter: `classroom_id=eq.${classroomId}` },
+        () => {
+          qc.invalidateQueries({ queryKey: ["live-sessions", classroomId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [classroomId, qc]);
+
+  useEffect(() => {
+    if (!activeId) return;
+    const channel = supabase
+      .channel(`live-chat-${activeId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "live_class_messages", filter: `session_id=eq.${activeId}` },
+        (payload) => {
+          const row = payload.new as LiveMessage;
+          if (!row?.id) return;
+          qc.setQueryData<LiveMessage[]>(["live-messages", activeId], (prev) => {
+            const list = prev ?? [];
+            if (list.some((m) => m.id === row.id)) return list;
+            return [...list, row];
+          });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [activeId, qc]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ block: "end" });
+  }, [messages?.length, activeId]);
+
+  async function startLive() {
+    if (!userId || starting) return;
+    setStarting(true);
+    const { error } = await sb.from("live_class_sessions").insert({
+      classroom_id: classroomId,
+      created_by: userId,
+      title: title.trim() || "Live class",
+      status: "live",
+    });
+    setStarting(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Live class started");
+    setTitle("Live class");
+    qc.invalidateQueries({ queryKey: ["live-sessions", classroomId] });
+  }
+
+  async function endLive() {
+    if (!active || ending) return;
+    setEnding(true);
+    const { error } = await sb
+      .from("live_class_sessions")
+      .update({ status: "ended", ended_at: new Date().toISOString() })
+      .eq("id", active.id);
+    setEnding(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Live class ended");
+    qc.invalidateQueries({ queryKey: ["live-sessions", classroomId] });
+  }
+
+  async function sendMessage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!active || !userId || sending) return;
+    const body = draft.trim();
+    if (!body) return;
+    if (body.length > 4000) {
+      toast.error("Message must be 4000 characters or fewer.");
+      return;
+    }
+    setSending(true);
+    const { error } = await sb.from("live_class_messages").insert({
+      session_id: active.id,
+      author_id: userId,
+      body,
+    });
+    setSending(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setDraft("");
+    qc.invalidateQueries({ queryKey: ["live-messages", active.id] });
+  }
+
+  // Student waiting / empty state
+  if (!isTeacher && !active) {
+    return (
+      <div className="glass rounded-3xl p-10 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <Radio className="h-7 w-7" />
+        </div>
+        <h2 className="mt-4 font-display text-xl font-bold">No live class right now</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+          Waiting for your teacher to go live. When a session starts, the presenter stage and live chat appear here
+          automatically.
+        </p>
+        {!!past.length && (
+          <p className="mt-4 text-xs text-muted-foreground">
+            {past.length} past session{past.length === 1 ? "" : "s"} · most recent: {past[0].title} (
+            {new Date(past[0].started_at).toLocaleString()})
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Teacher idle state (or no live session)
+  if (!active) {
+    return (
+      <div className="space-y-4">
+        <div className="glass rounded-3xl p-6">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Radio className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-bold">Start a live class</h2>
+              <p className="text-sm text-muted-foreground">
+                Open a live room with a presenter stage and real-time chat for your students.
+              </p>
+            </div>
+          </div>
+          <form
+            className="mt-4 flex flex-col gap-2 sm:flex-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void startLive();
+            }}
+          >
+            <Input
+              value={title}
+              maxLength={120}
+              placeholder="Session title (e.g. Algebra revision)"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <Button type="submit" disabled={starting || !userId}>
+              {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} Go live
+            </Button>
+          </form>
+        </div>
+        <div className="glass rounded-3xl p-10 text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
+            <MessageCircle className="h-7 w-7" />
+          </div>
+          <h3 className="mt-4 font-display text-lg font-bold">No active session</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Students see a waiting screen until you start a live class.
+          </p>
+          {!!past.length && (
+            <p className="mt-4 text-xs text-muted-foreground">
+              {past.length} past session{past.length === 1 ? "" : "s"} · most recent: {past[0].title}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const presenter = playerOf(active.created_by);
+  const presenterName = presenter?.display_name ?? (active.created_by === userId ? "You" : "Teacher");
+  const approvedParticipants = participants.filter((p) => p.approved || p.user_id === active.created_by);
+  const liveMessages = messages ?? [];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-600">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-500 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+            </span>
+            Live
+          </span>
+          <h2 className="font-display text-lg font-bold">{active.title}</h2>
+          <span className="text-xs text-muted-foreground">
+            Started {new Date(active.started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </span>
+        </div>
+        {isTeacher && (
+          <Button variant="destructive" size="sm" disabled={ending} onClick={() => void endLive()}>
+            {ending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />} End live class
+          </Button>
+        )}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-4">
+          {/* Presenter stage / stream placeholder */}
+          <div className="relative aspect-video overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-elevated">
+            <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-primary/30 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -right-10 h-56 w-56 rounded-full bg-accent/30 blur-3xl" />
+            <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+              {presenter ? (
+                <PlayerAvatar
+                  cosmetics={presenter.cosmetics}
+                  name={presenter.display_name}
+                  photoUrl={presenter.photo_url}
+                  size="xl"
+                />
+              ) : (
+                <div className="grid h-20 w-20 place-items-center rounded-3xl bg-white/10 backdrop-blur">
+                  <Video className="h-9 w-9" />
+                </div>
+              )}
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Presenting now</div>
+                <div className="mt-1 font-display text-2xl font-bold">{active.title}</div>
+                <div className="mt-1 flex items-center justify-center gap-2 text-sm text-white/75">
+                  <span>{presenterName}</span>
+                  {presenter && <PlayerNameplate cosmetics={presenter.cosmetics} />}
+                </div>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs text-white/80 backdrop-blur">
+                <Video className="h-3.5 w-3.5" /> Stream placeholder — video delivery isn't connected yet
+              </div>
+            </div>
+            <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+              <span className="h-1.5 w-1.5 rounded-full bg-white" /> Live
+            </div>
+            <div className="absolute bottom-4 right-4 rounded-md bg-black/50 px-2 py-1 text-[11px] font-medium backdrop-blur">
+              {approvedParticipants.length} in class
+            </div>
+          </div>
+
+          {/* Participants with equipped cosmetics */}
+          <div className="glass rounded-2xl p-4">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <Users className="h-4 w-4 text-primary" /> Participants ({approvedParticipants.length})
+            </div>
+            {approvedParticipants.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No approved participants yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {approvedParticipants.map((p) => (
+                  <div
+                    key={`${p.id}-${p.user_id}`}
+                    className="flex items-center gap-2 rounded-xl border border-border bg-card/70 px-2.5 py-2"
+                  >
+                    <PlayerAvatar cosmetics={p.cosmetics} name={p.display_name} photoUrl={p.photo_url} size="xs" />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold">
+                        {p.user_id === userId ? `${p.display_name} (you)` : p.display_name}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                          {p.role === "teacher" || p.user_id === active.created_by ? "Teacher" : "Student"}
+                        </span>
+                        <PlayerNameplate cosmetics={p.cosmetics} className="px-1.5 text-[8px]" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Live chat */}
+        <div className="glass flex min-h-[480px] flex-col rounded-2xl p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-8rem)]">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <MessageCircle className="h-4 w-4 text-primary" /> Live chat
+            </div>
+            <span className="text-[11px] text-muted-foreground">
+              {liveMessages.length} message{liveMessages.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+            {messagesError ? (
+              <div className="grid h-full min-h-[220px] place-items-center rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                Live chat is temporarily unavailable.
+              </div>
+            ) : liveMessages.length === 0 ? (
+              <div className="grid h-full min-h-[220px] place-items-center rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                No messages yet. Say hello to the class!
+              </div>
+            ) : (
+              liveMessages.map((m) => {
+                const author = playerOf(m.author_id);
+                const mine = m.author_id === userId;
+                return (
+                  <div key={m.id} className={`flex items-start gap-2.5 ${mine ? "flex-row-reverse" : ""}`}>
+                    <PlayerAvatar
+                      cosmetics={author?.cosmetics}
+                      name={author?.display_name}
+                      photoUrl={author?.photo_url}
+                      size="xs"
+                    />
+                    <div
+                      className={`max-w-[80%] min-w-0 rounded-2xl px-3 py-2 text-sm ${
+                        mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
+                      }`}
+                    >
+                      <div
+                        className={`flex flex-wrap items-center gap-1.5 text-[10px] ${
+                          mine ? "text-primary-foreground/80" : "text-muted-foreground"
+                        }`}
+                      >
+                        <span className="font-semibold">{author?.display_name ?? (mine ? "You" : "Learner")}</span>
+                        {author && <PlayerNameplate cosmetics={author.cosmetics} className="px-1.5 text-[8px]" />}
+                        <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                      </div>
+                      <p className="mt-1 break-words whitespace-pre-wrap">{m.body}</p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+          <form onSubmit={(e) => void sendMessage(e)} className="mt-3 flex items-center gap-2 border-t border-border pt-3">
+            <Input
+              value={draft}
+              maxLength={4000}
+              disabled={!userId || sending}
+              placeholder={userId ? "Message the class…" : "Sign in to chat"}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <Button type="submit" size="icon" disabled={!userId || sending || !draft.trim()} aria-label="Send message">
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </form>
+        </div>
+      </div>
+    </div>
   );
 }
 

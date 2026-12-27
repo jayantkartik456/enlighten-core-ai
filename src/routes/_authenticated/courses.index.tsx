@@ -25,7 +25,7 @@ function CoursesPage() {
   const { data: courses } = useQuery({
     queryKey: ["courses"],
     queryFn: async () => {
-      const { data } = await supabase.from("courses").select("*").order("sort_order");
+      const { data } = await supabase.from("courses").select("*").is("deleted_at", null).order("sort_order");
       return data ?? [];
     },
   });

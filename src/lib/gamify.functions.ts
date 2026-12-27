@@ -61,38 +61,6 @@ export const dailyCheckIn = createServerFn({ method: "POST" })
     return { streak: streak.streak, awarded: award.awarded, xp: award.xp, coins: award.coins };
   });
 
-/** Server-side XP for any tracked action. `ref` makes the award idempotent. */
-export const recordAction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: { action: Action; ref?: string | null; metricAmount?: number }) => {
-    if (!data?.action) throw new Error("action required");
-    return data;
-  })
-  .handler(async ({ data, context }) => {
-    const { userId } = context;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { awardAction, ACTION_REWARDS } = await import("@/lib/gamify.server");
-    if (!(data.action in ACTION_REWARDS)) throw new Error("Unknown action");
-    return awardAction(supabaseAdmin as never, userId, data.action, {
-      ref: data.ref ?? null,
-      metricAmount: data.metricAmount,
-    });
-  });
-
-/** Progress a challenge metric that isn't tied to a single XP action (minutes, cards, quiz questions). */
-export const trackMetric = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: { metric: string; amount?: number }) => {
-    if (!data?.metric) throw new Error("metric required");
-    return data;
-  })
-  .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { bumpMetric } = await import("@/lib/gamify.server");
-    await bumpMetric(supabaseAdmin as never, context.userId, data.metric, Math.min(200, Math.max(1, data.amount ?? 1)));
-    return { ok: true };
-  });
-
 export const claimChallenge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { id: string }) => {
@@ -219,28 +187,21 @@ export const openMysteryBox = createServerFn({ method: "POST" })
     return rollReward(supabaseAdmin as never, context.userId, "mystery");
   });
 
-/** Lightweight avatar lookup used by the sidebar, dashboard and settings. */
+/** Full equipped look (avatar, frame, pet, effect) used by the navbar, sidebar, dashboard, settings and classroom. */
 export const getMyAvatar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: prof }, { data: loadout }] = await Promise.all([
-      supabaseAdmin.from("profiles").select("display_name, avatar_url").eq("id", userId).maybeSingle(),
-      supabaseAdmin.from("user_loadout").select("avatar").eq("user_id", userId).maybeSingle(),
-    ]);
-    let avatar: { code: string; name: string; emoji: string } | null = null;
-    if (loadout?.avatar) {
-      const { data: item } = await supabaseAdmin
-        .from("shop_items")
-        .select("code, name, emoji")
-        .eq("code", loadout.avatar)
-        .maybeSingle();
-      if (item) avatar = { code: item.code, name: item.name, emoji: item.emoji ?? "🙂" };
-    }
+    const { loadPlayerProfiles } = await import("@/lib/player-cosmetics.server");
+    const resolved = await loadPlayerProfiles(supabaseAdmin as never, [userId]);
+    const me = resolved.get(userId);
     return {
-      displayName: prof?.display_name ?? null,
-      photoUrl: prof?.avatar_url ?? null,
-      avatar,
+      displayName: me?.displayName ?? null,
+      photoUrl: me?.photoUrl ?? null,
+      avatar: me?.cosmetics.avatar ?? null,
+      frame: me?.cosmetics.frame ?? null,
+      pet: me?.cosmetics.pet ?? null,
+      effect: me?.cosmetics.effect ?? null,
     };
   });

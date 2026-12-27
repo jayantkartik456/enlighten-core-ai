@@ -16,6 +16,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAiTutorRouteImport } from './routes/_authenticated/ai-tutor'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedEbookReaderRouteImport } from './routes/_authenticated/ebook-reader'
 import { Route as AuthenticatedEbooksRouteImport } from './routes/_authenticated/ebooks'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
@@ -24,12 +25,17 @@ import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedShortsRouteImport } from './routes/_authenticated/shorts'
+import { Route as AuthenticatedStudyPlannerRouteImport } from './routes/_authenticated/study-planner'
 import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
 import { Route as AuthenticatedWhiteboardRouteImport } from './routes/_authenticated/whiteboard'
 import { Route as ApiAiTutorRouteImport } from './routes/api/ai-tutor'
 import { Route as ApiCourseCreatorRouteImport } from './routes/api/course-creator'
+import { Route as ApiCourseDiscussionRouteImport } from './routes/api/course-discussion'
+import { Route as ApiEbookPdfRouteImport } from './routes/api/ebook-pdf'
 import { Route as ApiExplainRouteImport } from './routes/api/explain'
 import { Route as ApiFlashcardsRouteImport } from './routes/api/flashcards'
+import { Route as ApiGoogleOauthRouteImport } from './routes/api/google-oauth'
 import { Route as ApiHomeworkRouteImport } from './routes/api/homework'
 import { Route as ApiHomeworkFeedbackRouteImport } from './routes/api/homework-feedback'
 import { Route as ApiMindMapRouteImport } from './routes/api/mind-map'
@@ -37,6 +43,7 @@ import { Route as ApiNotebookAiRouteImport } from './routes/api/notebook-ai'
 import { Route as ApiQuizExplainRouteImport } from './routes/api/quiz-explain'
 import { Route as ApiRevisionNotesRouteImport } from './routes/api/revision-notes'
 import { Route as ApiSchoolSubjectRouteImport } from './routes/api/school-subject'
+import { Route as ApiShortsRouteImport } from './routes/api/shorts'
 import { Route as ApiStudyPlanRouteImport } from './routes/api/study-plan'
 import { Route as ApiTwinChatRouteImport } from './routes/api/twin-chat'
 import { Route as ApiTwinScanRouteImport } from './routes/api/twin-scan'
@@ -88,6 +95,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedEbookReaderRoute =
+  AuthenticatedEbookReaderRouteImport.update({
+    id: '/ebook-reader',
+    path: '/ebook-reader',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedEbooksRoute = AuthenticatedEbooksRouteImport.update({
   id: '/ebooks',
   path: '/ebooks',
@@ -129,6 +142,17 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedShortsRoute = AuthenticatedShortsRouteImport.update({
+  id: '/shorts',
+  path: '/shorts',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStudyPlannerRoute =
+  AuthenticatedStudyPlannerRouteImport.update({
+    id: '/study-planner',
+    path: '/study-planner',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTwinRoute = AuthenticatedTwinRouteImport.update({
   id: '/twin',
   path: '/twin',
@@ -149,6 +173,16 @@ const ApiCourseCreatorRoute = ApiCourseCreatorRouteImport.update({
   path: '/api/course-creator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCourseDiscussionRoute = ApiCourseDiscussionRouteImport.update({
+  id: '/api/course-discussion',
+  path: '/api/course-discussion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEbookPdfRoute = ApiEbookPdfRouteImport.update({
+  id: '/api/ebook-pdf',
+  path: '/api/ebook-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExplainRoute = ApiExplainRouteImport.update({
   id: '/api/explain',
   path: '/api/explain',
@@ -157,6 +191,11 @@ const ApiExplainRoute = ApiExplainRouteImport.update({
 const ApiFlashcardsRoute = ApiFlashcardsRouteImport.update({
   id: '/api/flashcards',
   path: '/api/flashcards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleOauthRoute = ApiGoogleOauthRouteImport.update({
+  id: '/api/google-oauth',
+  path: '/api/google-oauth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHomeworkRoute = ApiHomeworkRouteImport.update({
@@ -192,6 +231,11 @@ const ApiRevisionNotesRoute = ApiRevisionNotesRouteImport.update({
 const ApiSchoolSubjectRoute = ApiSchoolSubjectRouteImport.update({
   id: '/api/school-subject',
   path: '/api/school-subject',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShortsRoute = ApiShortsRouteImport.update({
+  id: '/api/shorts',
+  path: '/api/shorts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStudyPlanRoute = ApiStudyPlanRouteImport.update({
@@ -291,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/create': typeof AuthenticatedCreateRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/ebooks': typeof AuthenticatedEbooksRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -299,12 +344,17 @@ export interface FileRoutesByFullPath {
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/shorts': typeof AuthenticatedShortsRoute
+  '/study-planner': typeof AuthenticatedStudyPlannerRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/course-discussion': typeof ApiCourseDiscussionRoute
+  '/api/ebook-pdf': typeof ApiEbookPdfRoute
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/google-oauth': typeof ApiGoogleOauthRoute
   '/api/homework': typeof ApiHomeworkRoute
   '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
@@ -312,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/school-subject': typeof ApiSchoolSubjectRoute
+  '/api/shorts': typeof ApiShortsRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -336,6 +387,7 @@ export interface FileRoutesByTo {
   '/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/create': typeof AuthenticatedCreateRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/ebooks': typeof AuthenticatedEbooksRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -344,12 +396,17 @@ export interface FileRoutesByTo {
   '/planner': typeof AuthenticatedPlannerRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/shorts': typeof AuthenticatedShortsRoute
+  '/study-planner': typeof AuthenticatedStudyPlannerRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/course-discussion': typeof ApiCourseDiscussionRoute
+  '/api/ebook-pdf': typeof ApiEbookPdfRoute
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/google-oauth': typeof ApiGoogleOauthRoute
   '/api/homework': typeof ApiHomeworkRoute
   '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
@@ -357,6 +414,7 @@ export interface FileRoutesByTo {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/school-subject': typeof ApiSchoolSubjectRoute
+  '/api/shorts': typeof ApiShortsRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -382,6 +440,7 @@ export interface FileRoutesById {
   '/_authenticated/ai-tutor': typeof AuthenticatedAiTutorRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/_authenticated/ebooks': typeof AuthenticatedEbooksRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -390,12 +449,17 @@ export interface FileRoutesById {
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/rewards': typeof AuthenticatedRewardsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/shorts': typeof AuthenticatedShortsRoute
+  '/_authenticated/study-planner': typeof AuthenticatedStudyPlannerRoute
   '/_authenticated/twin': typeof AuthenticatedTwinRoute
   '/_authenticated/whiteboard': typeof AuthenticatedWhiteboardRoute
   '/api/ai-tutor': typeof ApiAiTutorRoute
   '/api/course-creator': typeof ApiCourseCreatorRoute
+  '/api/course-discussion': typeof ApiCourseDiscussionRoute
+  '/api/ebook-pdf': typeof ApiEbookPdfRoute
   '/api/explain': typeof ApiExplainRoute
   '/api/flashcards': typeof ApiFlashcardsRoute
+  '/api/google-oauth': typeof ApiGoogleOauthRoute
   '/api/homework': typeof ApiHomeworkRoute
   '/api/homework-feedback': typeof ApiHomeworkFeedbackRoute
   '/api/mind-map': typeof ApiMindMapRoute
@@ -403,6 +467,7 @@ export interface FileRoutesById {
   '/api/quiz-explain': typeof ApiQuizExplainRoute
   '/api/revision-notes': typeof ApiRevisionNotesRoute
   '/api/school-subject': typeof ApiSchoolSubjectRoute
+  '/api/shorts': typeof ApiShortsRoute
   '/api/study-plan': typeof ApiStudyPlanRoute
   '/api/twin-chat': typeof ApiTwinChatRoute
   '/api/twin-scan': typeof ApiTwinScanRoute
@@ -429,6 +494,7 @@ export interface FileRouteTypes {
     | '/ai-tutor'
     | '/create'
     | '/dashboard'
+    | '/ebook-reader'
     | '/ebooks'
     | '/homework'
     | '/leaderboard'
@@ -437,12 +503,17 @@ export interface FileRouteTypes {
     | '/planner'
     | '/rewards'
     | '/settings'
+    | '/shorts'
+    | '/study-planner'
     | '/twin'
     | '/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/course-discussion'
+    | '/api/ebook-pdf'
     | '/api/explain'
     | '/api/flashcards'
+    | '/api/google-oauth'
     | '/api/homework'
     | '/api/homework-feedback'
     | '/api/mind-map'
@@ -450,6 +521,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/school-subject'
+    | '/api/shorts'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -474,6 +546,7 @@ export interface FileRouteTypes {
     | '/ai-tutor'
     | '/create'
     | '/dashboard'
+    | '/ebook-reader'
     | '/ebooks'
     | '/homework'
     | '/leaderboard'
@@ -482,12 +555,17 @@ export interface FileRouteTypes {
     | '/planner'
     | '/rewards'
     | '/settings'
+    | '/shorts'
+    | '/study-planner'
     | '/twin'
     | '/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/course-discussion'
+    | '/api/ebook-pdf'
     | '/api/explain'
     | '/api/flashcards'
+    | '/api/google-oauth'
     | '/api/homework'
     | '/api/homework-feedback'
     | '/api/mind-map'
@@ -495,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/school-subject'
+    | '/api/shorts'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -519,6 +598,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ai-tutor'
     | '/_authenticated/create'
     | '/_authenticated/dashboard'
+    | '/_authenticated/ebook-reader'
     | '/_authenticated/ebooks'
     | '/_authenticated/homework'
     | '/_authenticated/leaderboard'
@@ -527,12 +607,17 @@ export interface FileRouteTypes {
     | '/_authenticated/planner'
     | '/_authenticated/rewards'
     | '/_authenticated/settings'
+    | '/_authenticated/shorts'
+    | '/_authenticated/study-planner'
     | '/_authenticated/twin'
     | '/_authenticated/whiteboard'
     | '/api/ai-tutor'
     | '/api/course-creator'
+    | '/api/course-discussion'
+    | '/api/ebook-pdf'
     | '/api/explain'
     | '/api/flashcards'
+    | '/api/google-oauth'
     | '/api/homework'
     | '/api/homework-feedback'
     | '/api/mind-map'
@@ -540,6 +625,7 @@ export interface FileRouteTypes {
     | '/api/quiz-explain'
     | '/api/revision-notes'
     | '/api/school-subject'
+    | '/api/shorts'
     | '/api/study-plan'
     | '/api/twin-chat'
     | '/api/twin-scan'
@@ -565,8 +651,11 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAiTutorRoute: typeof ApiAiTutorRoute
   ApiCourseCreatorRoute: typeof ApiCourseCreatorRoute
+  ApiCourseDiscussionRoute: typeof ApiCourseDiscussionRoute
+  ApiEbookPdfRoute: typeof ApiEbookPdfRoute
   ApiExplainRoute: typeof ApiExplainRoute
   ApiFlashcardsRoute: typeof ApiFlashcardsRoute
+  ApiGoogleOauthRoute: typeof ApiGoogleOauthRoute
   ApiHomeworkRoute: typeof ApiHomeworkRoute
   ApiHomeworkFeedbackRoute: typeof ApiHomeworkFeedbackRoute
   ApiMindMapRoute: typeof ApiMindMapRoute
@@ -574,6 +663,7 @@ export interface RootRouteChildren {
   ApiQuizExplainRoute: typeof ApiQuizExplainRoute
   ApiRevisionNotesRoute: typeof ApiRevisionNotesRoute
   ApiSchoolSubjectRoute: typeof ApiSchoolSubjectRoute
+  ApiShortsRoute: typeof ApiShortsRoute
   ApiStudyPlanRoute: typeof ApiStudyPlanRoute
   ApiTwinChatRoute: typeof ApiTwinChatRoute
   ApiTwinScanRoute: typeof ApiTwinScanRoute
@@ -628,6 +718,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ebook-reader': {
+      id: '/_authenticated/ebook-reader'
+      path: '/ebook-reader'
+      fullPath: '/ebook-reader'
+      preLoaderRoute: typeof AuthenticatedEbookReaderRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/ebooks': {
@@ -686,6 +783,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/shorts': {
+      id: '/_authenticated/shorts'
+      path: '/shorts'
+      fullPath: '/shorts'
+      preLoaderRoute: typeof AuthenticatedShortsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/study-planner': {
+      id: '/_authenticated/study-planner'
+      path: '/study-planner'
+      fullPath: '/study-planner'
+      preLoaderRoute: typeof AuthenticatedStudyPlannerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/twin': {
       id: '/_authenticated/twin'
       path: '/twin'
@@ -714,6 +825,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCourseCreatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/course-discussion': {
+      id: '/api/course-discussion'
+      path: '/api/course-discussion'
+      fullPath: '/api/course-discussion'
+      preLoaderRoute: typeof ApiCourseDiscussionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ebook-pdf': {
+      id: '/api/ebook-pdf'
+      path: '/api/ebook-pdf'
+      fullPath: '/api/ebook-pdf'
+      preLoaderRoute: typeof ApiEbookPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/explain': {
       id: '/api/explain'
       path: '/api/explain'
@@ -726,6 +851,13 @@ declare module '@tanstack/react-router' {
       path: '/api/flashcards'
       fullPath: '/api/flashcards'
       preLoaderRoute: typeof ApiFlashcardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-oauth': {
+      id: '/api/google-oauth'
+      path: '/api/google-oauth'
+      fullPath: '/api/google-oauth'
+      preLoaderRoute: typeof ApiGoogleOauthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/homework': {
@@ -775,6 +907,13 @@ declare module '@tanstack/react-router' {
       path: '/api/school-subject'
       fullPath: '/api/school-subject'
       preLoaderRoute: typeof ApiSchoolSubjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shorts': {
+      id: '/api/shorts'
+      path: '/api/shorts'
+      fullPath: '/api/shorts'
+      preLoaderRoute: typeof ApiShortsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/study-plan': {
@@ -912,6 +1051,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAiTutorRoute: typeof AuthenticatedAiTutorRoute
   AuthenticatedCreateRoute: typeof AuthenticatedCreateRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedEbookReaderRoute: typeof AuthenticatedEbookReaderRoute
   AuthenticatedEbooksRoute: typeof AuthenticatedEbooksRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
@@ -920,6 +1060,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedShortsRoute: typeof AuthenticatedShortsRoute
+  AuthenticatedStudyPlannerRoute: typeof AuthenticatedStudyPlannerRoute
   AuthenticatedTwinRoute: typeof AuthenticatedTwinRoute
   AuthenticatedWhiteboardRoute: typeof AuthenticatedWhiteboardRoute
   AuthenticatedClassIdRoute: typeof AuthenticatedClassIdRoute
@@ -939,6 +1081,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAiTutorRoute: AuthenticatedAiTutorRoute,
   AuthenticatedCreateRoute: AuthenticatedCreateRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedEbookReaderRoute: AuthenticatedEbookReaderRoute,
   AuthenticatedEbooksRoute: AuthenticatedEbooksRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
@@ -947,6 +1090,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedShortsRoute: AuthenticatedShortsRoute,
+  AuthenticatedStudyPlannerRoute: AuthenticatedStudyPlannerRoute,
   AuthenticatedTwinRoute: AuthenticatedTwinRoute,
   AuthenticatedWhiteboardRoute: AuthenticatedWhiteboardRoute,
   AuthenticatedClassIdRoute: AuthenticatedClassIdRoute,
@@ -973,8 +1118,11 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAiTutorRoute: ApiAiTutorRoute,
   ApiCourseCreatorRoute: ApiCourseCreatorRoute,
+  ApiCourseDiscussionRoute: ApiCourseDiscussionRoute,
+  ApiEbookPdfRoute: ApiEbookPdfRoute,
   ApiExplainRoute: ApiExplainRoute,
   ApiFlashcardsRoute: ApiFlashcardsRoute,
+  ApiGoogleOauthRoute: ApiGoogleOauthRoute,
   ApiHomeworkRoute: ApiHomeworkRoute,
   ApiHomeworkFeedbackRoute: ApiHomeworkFeedbackRoute,
   ApiMindMapRoute: ApiMindMapRoute,
@@ -982,6 +1130,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQuizExplainRoute: ApiQuizExplainRoute,
   ApiRevisionNotesRoute: ApiRevisionNotesRoute,
   ApiSchoolSubjectRoute: ApiSchoolSubjectRoute,
+  ApiShortsRoute: ApiShortsRoute,
   ApiStudyPlanRoute: ApiStudyPlanRoute,
   ApiTwinChatRoute: ApiTwinChatRoute,
   ApiTwinScanRoute: ApiTwinScanRoute,

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { submitQuizAttempt } from "@/lib/quiz.functions";
+import { apiFetch } from "@/lib/api-client";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
@@ -104,6 +105,7 @@ function correctHuman(q: Question, r: Reveal | undefined): string {
 function QuizPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const submitQuizAttemptFn = useServerFn(submitQuizAttempt);
   const [userId, setUserId] = useState<string | null>(null);
   const [phase, setPhase] = useState<"start" | "playing" | "review">("start");
   const [current, setCurrent] = useState(0);
@@ -143,20 +145,11 @@ function QuizPage() {
   const { data: questions } = useQuery({
     queryKey: ["quiz_questions_safe", id],
     queryFn: async () => {
-      // Read from the safe view — answer columns are not exposed to the client.
-      const { data } = await (supabase as unknown as {
-        from: (t: string) => {
-          select: (c: string) => {
-            eq: (col: string, val: string) => {
-              order: (col: string) => Promise<{ data: unknown[] | null }>;
-            };
-          };
-        };
-      })
-        .from("quiz_questions_safe")
-        .select("*")
-        .eq("quiz_id", id)
-        .order("sort_order");
+      // Reads through the safe RPC — answer columns never leave the server.
+      const { data, error } = await (supabase as unknown as {
+        rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown[] | null; error: { message: string } | null }>;
+      }).rpc("get_quiz_questions", { _quiz_id: id });
+      if (error) toast.error(error.message);
       return (data ?? []) as unknown as Question[];
     },
   });
@@ -205,7 +198,6 @@ function QuizPage() {
     setPhase("playing");
   };
 
-  const submitQuizAttemptFn = useServerFn(submitQuizAttempt);
   const submit = async () => {
     if (submitting) return;
     setSubmitting(true);
@@ -238,7 +230,7 @@ function QuizPage() {
     try {
       const reveal = revealMap[q.id];
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/quiz-explain", {
+      const res = await apiFetch("/api/quiz-explain", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

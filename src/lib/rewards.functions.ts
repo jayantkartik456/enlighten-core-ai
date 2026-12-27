@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+const MIN_FOCUS_MS = 25 * 60 * 1000;
+const MAX_FOCUS_MS = 12 * 60 * 60 * 1000;
+const MAX_FUTURE_SKEW_MS = 2 * 60 * 1000;
+const MAX_SUBMIT_DELAY_MS = 10 * 60 * 1000;
+
 // Record lesson completion, insert progress, then award through the
 // gamification engine (30 XP, badge and challenge progress). Idempotent per lesson.
 export const awardLessonComplete = createServerFn({ method: "POST" })
@@ -12,6 +17,17 @@ export const awardLessonComplete = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // The lesson must actually belong to the claimed course before any XP is minted.
+    const { data: lesson, error: lessonErr } = await supabaseAdmin
+      .from("lessons")
+      .select("id, course_id")
+      .eq("id", data.lessonId)
+      .maybeSingle();
+    if (lessonErr) throw new Error(lessonErr.message);
+    if (!lesson || lesson.course_id !== data.courseId) {
+      throw new Error("Lesson does not belong to this course");
+    }
 
     // Insert progress row; if already present, do not award again.
     const { data: existing } = await supabaseAdmin
@@ -59,10 +75,41 @@ export const awardLessonComplete = createServerFn({ method: "POST" })
 
 // Award +25 XP and +10 coins for a completed 25-minute focus session and
 // progress the "study minutes" daily challenge. Rate-limited to at most one
-// award per 24 minutes per user, tracked in the database (not app memory).
+// award per 24 hours per user, tracked in the database (not app memory).
+const focusSessionInput = (data: { startedAt: string; endedAt: string }) => {
+  if (!data?.startedAt || !data?.endedAt) {
+    throw new Error("Focus session start and end times are required");
+  }
+  const started = Date.parse(data.startedAt);
+  const ended = Date.parse(data.endedAt);
+  if (!Number.isFinite(started) || !Number.isFinite(ended)) {
+    throw new Error("Invalid focus session timestamps");
+  }
+  const elapsed = ended - started;
+  if (elapsed < MIN_FOCUS_MS) {
+    throw new Error("Focus session must last at least 25 minutes");
+  }
+  if (elapsed > MAX_FOCUS_MS) {
+    throw new Error("Focus session is too long to verify");
+  }
+  const now = Date.now();
+  if (ended > now + MAX_FUTURE_SKEW_MS) {
+    throw new Error("Focus session cannot end in the future");
+  }
+  if (now - ended > MAX_SUBMIT_DELAY_MS) {
+    throw new Error("Focus session is too old to verify");
+  }
+  return {
+    startedAt: new Date(started).toISOString(),
+    endedAt: new Date(ended).toISOString(),
+    elapsedSeconds: Math.round(elapsed / 1000),
+  };
+};
+
 export const awardFocusSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator(focusSessionInput)
+  .handler(async ({ data, context }) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -84,7 +131,14 @@ export const awardFocusSession = createServerFn({ method: "POST" })
       action: "focus_session",
       xp: 25,
       coins: 10,
-      meta: { label: "25-minute focus session" },
+      // Unique (user, action, ref) prevents replaying the same session timestamp.
+      ref: data.startedAt,
+      meta: {
+        label: "25-minute focus session",
+        startedAt: data.startedAt,
+        endedAt: data.endedAt,
+        elapsedSeconds: data.elapsedSeconds,
+      },
     });
     if (error) return { awarded: false };
     await addCurrency(supabaseAdmin, userId, 25, 10);

@@ -1,14 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   NCERT_BY_GRADE,
   NCERT_LIBRARY,
   EPATHSHALA,
   cbseSyllabusUrl,
-  ncertBookUrl,
-  ncertChapterUrl,
 } from "@/lib/ebooks";
-import { BookOpen, Download, ExternalLink, FileText, GraduationCap } from "lucide-react";
+import { BookOpen, ExternalLink, FileText, GraduationCap } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/ebooks")({
   head: () => ({
@@ -115,14 +113,13 @@ function EbooksPage() {
                   </p>
                 </div>
               </div>
-              <a
-                href={ncertBookUrl(b.code)}
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to="/ebook-reader"
+                search={{ grade, code: b.code, chapter: 1 }}
                 className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs"
               >
-                <Download className="h-3.5 w-3.5" /> Book
-              </a>
+                <BookOpen className="h-3.5 w-3.5" /> Read
+              </Link>
             </div>
 
             <button
@@ -135,15 +132,14 @@ function EbooksPage() {
             {open === b.code && (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {Array.from({ length: b.chapters }, (_, i) => i + 1).map((n) => (
-                  <a
+                  <Link
                     key={n}
-                    href={ncertChapterUrl(b.code, n)}
-                    target="_blank"
-                    rel="noreferrer"
+                    to="/ebook-reader"
+                    search={{ grade, code: b.code, chapter: n }}
                     className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2.5 py-2 text-xs transition hover:border-nova"
                   >
                     <FileText className="h-3.5 w-3.5 text-muted-foreground" /> Chapter {n}
-                  </a>
+                  </Link>
                 ))}
               </div>
             )}

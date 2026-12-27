@@ -1398,6 +1398,7 @@ export type Database = {
           id: string
           resource_type: string
           resource_url: string
+          school_id: string | null
           tags: string[] | null
           title: string
           updated_at: string
@@ -1413,6 +1414,7 @@ export type Database = {
           id?: string
           resource_type?: string
           resource_url: string
+          school_id?: string | null
           tags?: string[] | null
           title: string
           updated_at?: string
@@ -1427,11 +1429,20 @@ export type Database = {
           id?: string
           resource_type?: string
           resource_url?: string
+          school_id?: string | null
           tags?: string[] | null
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "library_items_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       library_saves: {
         Row: {

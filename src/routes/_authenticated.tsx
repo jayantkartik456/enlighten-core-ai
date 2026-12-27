@@ -6,6 +6,26 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { Loader2 } from "lucide-react";
 import { GameSync } from "@/components/GameSync";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import { PlayerAvatar, PlayerNameplate } from "@/components/PlayerAvatar";
+import { useAvatar } from "@/hooks/useAvatar";
+import { cosmeticsFrom } from "@/lib/player-cosmetics";
+import { LanguageMenu } from "@/components/LanguageMenu";
+
+function TopbarPlayer() {
+  const { data: me } = useAvatar();
+  const cosmetics = cosmeticsFrom(me ?? undefined);
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-border/60 bg-card/60 py-1 pl-1 pr-3">
+      <PlayerAvatar cosmetics={cosmetics} name={me?.displayName} photoUrl={me?.photoUrl} size="xs" />
+      <div className="hidden min-w-0 flex-col items-start sm:flex">
+        <span className="max-w-[140px] truncate text-xs font-semibold leading-tight">
+          {me?.displayName || "Learner"}
+        </span>
+        <PlayerNameplate cosmetics={cosmetics} className="py-0 text-[9px]" />
+      </div>
+    </div>
+  );
+}
 
 
 export const Route = createFileRoute("/_authenticated")({
@@ -43,10 +63,12 @@ function AuthenticatedLayout() {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/50 bg-background/70 px-4 backdrop-blur-xl">
-            <SidebarTrigger className="rounded-lg" />
-            <div className="text-sm font-medium text-muted-foreground">EduNova AI</div>
-            <div className="ml-auto">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-3 shadow-sm sm:gap-3 sm:px-4">
+            <SidebarTrigger className="shrink-0 rounded-lg" />
+            <div className="hidden truncate text-sm font-medium text-muted-foreground sm:block">EduNova AI</div>
+            <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+              <LanguageMenu />
+              <TopbarPlayer />
               <NotificationCenter />
             </div>
           </header>

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sidebar,
@@ -15,7 +15,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PlayerAvatar, PlayerNameplate } from "@/components/PlayerAvatar";
+import { useAvatar } from "@/hooks/useAvatar";
+import { cosmeticsFrom } from "@/lib/player-cosmetics";
+import { useI18n } from "@/lib/i18n";
 import {
   LayoutDashboard,
   BookOpen,
@@ -39,36 +42,53 @@ import {
   Layers,
   Brain,
   LibraryBig,
+  Baby,
+  Clapperboard,
+  Settings as SettingsIcon,
+  Book,
+  FileText,
 } from "lucide-react";
 
 import { LogoMark } from "./LogoMark";
 
 const nav = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/courses", label: "Courses", icon: BookOpen },
-  { to: "/create", label: "Create Course", icon: Wand2 },
-  { to: "/planner", label: "Study Planner", icon: CalendarDays },
-  { to: "/homework", label: "Homework Solver", icon: ScanLine },
-  { to: "/flashcards", label: "Flashcards", icon: Layers },
-  { to: "/school", label: "School", icon: GraduationCap },
-  { to: "/school/subjects", label: "Subjects & E-Books", icon: LibraryBig },
-  { to: "/library", label: "Library", icon: Library },
-  { to: "/notebook", label: "Notebook", icon: BookMarked },
-  { to: "/whiteboard", label: "Whiteboard", icon: PenSquare },
-  { to: "/twin", label: "AI Twin", icon: Brain },
-  { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
-  { to: "/rewards", label: "Rewards & Shop", icon: Gift },
-  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
+  { to: "/courses", key: "nav.courses", icon: BookOpen },
+  { to: "/ebooks", key: "nav.ebooks", icon: Book },
+  { to: "/ebook-reader", key: "nav.ebookReader", icon: FileText },
+  { to: "/create", key: "nav.create", icon: Wand2 },
+  { to: "/planner", key: "nav.planner", icon: CalendarDays },
+  { to: "/homework", key: "nav.homework", icon: ScanLine },
+  { to: "/shorts", key: "nav.shorts", icon: Clapperboard },
+  { to: "/flashcards", key: "nav.flashcards", icon: Layers },
+  { to: "/school", key: "nav.school", icon: GraduationCap },
+  { to: "/school/subjects", key: "nav.subjects", icon: LibraryBig },
+  { to: "/library", key: "nav.library", icon: Library },
+  { to: "/notebook", key: "nav.notebook", icon: BookMarked },
+  { to: "/whiteboard", key: "nav.whiteboard", icon: PenSquare },
+  { to: "/twin", key: "nav.twin", icon: Brain },
+  { to: "/ai-tutor", key: "nav.tutor", icon: Sparkles },
+  { to: "/rewards", key: "nav.rewards", icon: Gift },
+  { to: "/leaderboard", key: "nav.leaderboard", icon: Trophy },
+  { to: "/parent", key: "nav.parent", icon: Baby },
+  { to: "/settings", key: "nav.settings", icon: SettingsIcon },
 ] as const;
 
 
 
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
+  const { t } = useI18n();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  // Close the mobile drawer after any navigation so it never sits over the new page.
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string>("");
@@ -123,22 +143,22 @@ export function AppSidebar() {
     refetchInterval: 60000,
   });
 
-  const initials = useMemo(
-    () =>
-      name
-        .split(/\s+/)
-        .map((n) => n[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join("")
-        .toUpperCase() || "L",
-    [name],
-  );
+  const { data: myAvatar } = useAvatar();
+  const cosmetics = cosmeticsFrom(myAvatar ?? undefined);
+  const displayName = myAvatar?.displayName || name;
 
   const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    // Don't leak the previous learner's cached look / economy to the next login.
+    queryClient.clear();
+    try {
+      document.documentElement.dataset.theme = "navy";
+      localStorage.removeItem("edunova-theme");
+    } catch {
+      /* storage unavailable */
+    }
     navigate({ to: "/" });
   };
 
@@ -189,17 +209,18 @@ export function AppSidebar() {
 
         {/* Nav */}
         <SidebarGroup>
-          {!collapsed && <SidebarGroupLabel>Learn</SidebarGroupLabel>}
+          {!collapsed && <SidebarGroupLabel>{t("nav.learn")}</SidebarGroupLabel>}
           <SidebarGroupContent>
             <SidebarMenu>
               {nav.map((item) => {
                 const active = isActive(item.to);
+                const label = t(item.key);
                 return (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton
                       asChild
                       isActive={active}
-                      tooltip={item.label}
+                      tooltip={label}
                       className={
                         "group/nav relative h-10 rounded-xl transition-all data-[active=true]:bg-gradient-to-r data-[active=true]:from-primary data-[active=true]:to-accent data-[active=true]:text-white data-[active=true]:shadow-glow hover:bg-hover"
                       }
@@ -213,7 +234,7 @@ export function AppSidebar() {
                             active ? "" : "text-muted-foreground"
                           }`}
                         />
-                        <span>{item.label}</span>
+                        <span>{label}</span>
                         {item.to === "/courses" && (notifCount ?? 0) > 0 && !collapsed && (
                           <span
                             className={`ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[10px] font-bold ${
@@ -238,16 +259,17 @@ export function AppSidebar() {
       <SidebarFooter className="border-t border-border/60 px-2 py-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton className="h-12 rounded-xl">
-              <Avatar className="h-8 w-8">
-                {avatar ? <AvatarImage src={avatar} alt={name} /> : null}
-                <AvatarFallback className="bg-gradient-nova text-xs font-bold text-white">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+            <SidebarMenuButton className="h-auto min-h-12 rounded-xl py-2">
+              <PlayerAvatar
+                cosmetics={cosmetics}
+                name={displayName}
+                photoUrl={myAvatar?.photoUrl ?? avatar}
+                size="sm"
+              />
               {!collapsed && (
-                <div className="ml-1 flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-semibold">{name}</span>
+                <div className="ml-1 flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                  <span className="truncate text-sm font-semibold">{displayName}</span>
+                  <PlayerNameplate cosmetics={cosmetics} />
                   <span className="truncate text-[11px] text-muted-foreground">{email}</span>
                 </div>
               )}
@@ -267,11 +289,11 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={signOut}
-              tooltip="Sign out"
+              tooltip={t("nav.signOut")}
               className="h-9 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
               <LogOut className="h-4 w-4" />
-              {!collapsed && <span>Sign out</span>}
+              {!collapsed && <span>{t("nav.signOut")}</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

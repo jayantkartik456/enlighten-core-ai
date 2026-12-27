@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
+import { apiFetch } from "@/lib/api-client";
 import {
   ScanLine,
   Upload,
@@ -107,7 +108,7 @@ function Homework() {
     setSaved(false);
     try {
       const { data: sess } = await supabase.auth.getSession();
-      const res = await fetch("/api/homework", {
+      const res = await apiFetch("/api/homework", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
