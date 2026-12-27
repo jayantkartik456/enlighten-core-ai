@@ -171,6 +171,45 @@ export const equipItem = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Shop codes for the student-facing theme picker (8 themes + the Navy Classic default). */
+export const THEME_PREFERENCE_CODES = [
+  "theme-navy",
+  "theme-midnight",
+  "theme-amoled",
+  "theme-neon",
+  "theme-purple",
+  "theme-green",
+  "theme-sakura",
+  "theme-sunset",
+  "theme-ocean",
+] as const;
+
+/**
+ * Saves the student's chosen theme from the dashboard picker. Themes are a
+ * personalisation preference, so this does not require shop ownership; the
+ * chosen code is stored on the same user_loadout.theme column GameSync reads.
+ */
+export const setThemePreference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { code: string }) => {
+    if (!data?.code || !THEME_PREFERENCE_CODES.includes(data.code as (typeof THEME_PREFERENCE_CODES)[number])) {
+      throw new Error("Unknown theme");
+    }
+    return { code: data.code };
+  })
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("user_loadout")
+      .upsert(
+        { user_id: userId, theme: data.code, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" },
+      );
+    if (error) throw new Error(error.message);
+    return { ok: true, theme: data.code };
+  });
+
 export const spinWheel = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

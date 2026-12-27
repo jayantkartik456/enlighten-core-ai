@@ -1,8 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { MotionConfig, motion } from "motion/react";
+import { toast } from "sonner";
+import { MotionConfig, Reorder, motion, useDragControls, useSpring } from "motion/react";
 import type { User } from "@supabase/supabase-js";
 import {
   ArrowRight,
@@ -13,6 +21,7 @@ import {
   Coins,
   ExternalLink,
   Flame,
+  GripVertical,
   Lightbulb,
   Play,
   Quote,
@@ -34,6 +43,7 @@ import { PlayerAvatar, PlayerNameplate } from "@/components/PlayerAvatar";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Button } from "@/components/ui/button";
 import { getLeaderboard, type LeaderboardRow } from "@/lib/quiz.functions";
+import { getGameState, setThemePreference } from "@/lib/gamify.functions";
 import { curiosityBank } from "@/lib/curiosity-facts";
 import type { Fact } from "@/lib/curiosity-facts";
 
@@ -51,6 +61,29 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
   component: Dashboard,
 });
+
+type ThemePreference =
+  | "navy"
+  | "midnight"
+  | "amoled"
+  | "neon"
+  | "purple"
+  | "green"
+  | "sakura"
+  | "sunset"
+  | "ocean";
+
+const THEME_OPTIONS: { code: string; theme: ThemePreference; label: string; swatch: string }[] = [
+  { code: "theme-navy", theme: "navy", label: "Navy Classic", swatch: "linear-gradient(135deg,#1e3a8a,#3b82f6)" },
+  { code: "theme-midnight", theme: "midnight", label: "Midnight", swatch: "linear-gradient(135deg,#0b1226,#334155)" },
+  { code: "theme-amoled", theme: "amoled", label: "AMOLED", swatch: "linear-gradient(135deg,#000000,#404040)" },
+  { code: "theme-neon", theme: "neon", label: "Neon", swatch: "linear-gradient(135deg,#06b6d4,#d946ef)" },
+  { code: "theme-purple", theme: "purple", label: "Purple Haze", swatch: "linear-gradient(135deg,#7c3aed,#c084fc)" },
+  { code: "theme-green", theme: "green", label: "Forest", swatch: "linear-gradient(135deg,#15803d,#86efac)" },
+  { code: "theme-sakura", theme: "sakura", label: "Sakura", swatch: "linear-gradient(135deg,#f472b6,#fce7f3)" },
+  { code: "theme-sunset", theme: "sunset", label: "Sunset", swatch: "linear-gradient(135deg,#f97316,#fbbf24)" },
+  { code: "theme-ocean", theme: "ocean", label: "Ocean", swatch: "linear-gradient(135deg,#0e7490,#7dd3fc)" },
+];
 
 const QUOTES = [
   { q: "The expert in anything was once a beginner.", a: "Helen Hayes" },
@@ -121,6 +154,166 @@ function usePrefersReducedMotion() {
     return () => media.removeEventListener("change", update);
   }, []);
   return reduced;
+}
+
+/** Right-rail study widgets that can be reordered by drag and drop. */
+const RAIL_WIDGET_IDS = ["timer", "week", "progress", "achievements", "leaderboard"] as const;
+type RailWidgetId = (typeof RAIL_WIDGET_IDS)[number];
+const RAIL_WIDGETS_STORAGE_KEY = "edunova-dashboard-widgets";
+
+function normalizeWidgetOrder(saved: unknown): RailWidgetId[] {
+  if (!Array.isArray(saved)) return [...RAIL_WIDGET_IDS];
+  const valid = saved.filter((id): id is RailWidgetId =>
+    RAIL_WIDGET_IDS.includes(id as RailWidgetId),
+  );
+  const unique = Array.from(new Set(valid));
+  return [...unique, ...RAIL_WIDGET_IDS.filter((id) => !unique.includes(id))];
+}
+
+/** Lightweight canvas particle field used behind the dashboard hero. */
+function ParticleField({ className }: { className?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    type Particle = { x: number; y: number; vx: number; vy: number; r: number; hue: number };
+    let width = 0;
+    let height = 0;
+    let raf = 0;
+    let particles: Particle[] = [];
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      width = parent?.clientWidth || window.innerWidth;
+      height = parent?.clientHeight || window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.min(64, Math.max(16, Math.round((width * height) / 28000)));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        r: 0.8 + Math.random() * 1.8,
+        hue: 195 + Math.random() * 85,
+      }));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const p of particles) {
+        if (!reduced) {
+          p.x += p.vx;
+          p.y += p.vy;
+        }
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+        if (p.y < -12) p.y = height + 12;
+        if (p.y > height + 12) p.y = -12;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${p.hue}, 90%, 72%, 0.55)`;
+        ctx.fill();
+      }
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const a = particles[i];
+          const b = particles[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < 110) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `hsla(${(a.hue + b.hue) / 2}, 90%, 72%, ${0.16 * (1 - dist / 110)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      if (!reduced) raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    draw();
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            if (reduced) draw();
+          })
+        : null;
+    observer?.observe(canvas.parentElement ?? canvas);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+    };
+  }, [reduced]);
+
+  return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
+}
+
+/** Reorderable widget wrapper — drag only from the grip handle so inner controls stay usable. */
+function DraggableWidget({ id, children }: { id: string; children: ReactNode }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      value={id}
+      dragListener={false}
+      dragControls={controls}
+      layout
+      whileDrag={{ scale: 1.02, zIndex: 30 }}
+      className="relative"
+    >
+      <button
+        type="button"
+        aria-label="Drag to reorder widget"
+        title="Drag to reorder"
+        onPointerDown={(event) => controls.start(event)}
+        className="absolute -top-2.5 right-6 z-20 flex h-5 w-10 cursor-grab touch-none items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-card transition-colors hover:border-primary/40 hover:text-primary active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <GripVertical className="h-3 w-3" />
+      </button>
+      {children}
+    </Reorder.Item>
+  );
+}
+
+/** Card wrapper with a springy 3D tilt that follows the pointer. */
+function TiltCard({ children, className, ...rest }: ComponentProps<typeof motion.div>) {
+  const reduced = usePrefersReducedMotion();
+  const rotateX = useSpring(0, { stiffness: 280, damping: 24, mass: 0.6 });
+  const rotateY = useSpring(0, { stiffness: 280, damping: 24, mass: 0.6 });
+  const style = (rest.style ?? {}) as unknown as Record<string, unknown>;
+
+  return (
+    <motion.div
+      {...rest}
+      className={className}
+      style={{ transformPerspective: 900, ...style, rotateX, rotateY }}
+      onMouseMove={(event) => {
+        if (reduced) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        rotateY.set(px * 14);
+        rotateX.set(-py * 14);
+      }}
+      onMouseLeave={(event) => {
+        rotateX.set(0);
+        rotateY.set(0);
+        rest.onMouseLeave?.(event);
+      }}
+    >
+      {children}
+    </motion.div>
+  );
 }
 
 /** Counts up smoothly to `value`; jumps straight there when reduced motion is preferred. */
@@ -204,6 +397,7 @@ function Dashboard() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [accountName, setAccountName] = useState("");
   const [accountPhoto, setAccountPhoto] = useState<string | null>(null);
+  const [uiBusy, setUiBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -228,6 +422,66 @@ function Dashboard() {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  // ---- Theme customization (persisted in Supabase via user_loadout.theme) ----
+  const queryClient = useQueryClient();
+  const getGameStateFn = useServerFn(getGameState);
+  const setThemePreferenceFn = useServerFn(setThemePreference);
+
+  const gameStateQuery = useQuery({
+    queryKey: ["game-state"],
+    queryFn: () => getGameStateFn({ data: undefined as never }),
+    staleTime: 60_000,
+  });
+
+  const rawEquippedTheme = gameStateQuery.data?.loadout?.theme ?? "navy";
+  const equippedTheme = rawEquippedTheme.startsWith("theme-") ? rawEquippedTheme : `theme-${rawEquippedTheme}`;
+
+  const [themeBusy, setThemeBusy] = useState<string | null>(null);
+  const [optimisticTheme, setOptimisticTheme] = useState<string | null>(null);
+  const activeTheme = optimisticTheme ?? equippedTheme;
+
+  async function changeTheme(code: string) {
+    if (themeBusy || code === activeTheme) return;
+    const previous = optimisticTheme;
+    setThemeBusy(code);
+    setOptimisticTheme(code);
+    try {
+      await setThemePreferenceFn({ data: { code } });
+      const bare = code.replace(/^theme-/, "");
+      document.documentElement.dataset.theme = bare;
+      try {
+        localStorage.setItem("edunova-theme", bare);
+      } catch {
+        /* storage unavailable */
+      }
+      await queryClient.invalidateQueries({ queryKey: ["game-state"] });
+      const label = THEME_OPTIONS.find((o) => o.code === code)?.label ?? "Theme";
+      toast.success(`${label} theme applied`);
+    } catch (error) {
+      setOptimisticTheme(previous);
+      toast.error(error instanceof Error ? error.message : "Could not change the theme");
+    } finally {
+      setThemeBusy(null);
+    }
+  }
+
+  // ---- Drag-and-drop right-rail widgets (order persisted per device) ----
+  const [widgetOrder, setWidgetOrder] = useState<RailWidgetId[]>(() => {
+    try {
+      return normalizeWidgetOrder(JSON.parse(localStorage.getItem(RAIL_WIDGETS_STORAGE_KEY) ?? "null"));
+    } catch {
+      return [...RAIL_WIDGET_IDS];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RAIL_WIDGETS_STORAGE_KEY, JSON.stringify(widgetOrder));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [widgetOrder]);
 
   // ---- Quote of the day (set after mount to avoid SSR clock drift) ----
   const [quote, setQuote] = useState<{ q: string; a: string } | null>(null);
@@ -527,6 +781,21 @@ function Dashboard() {
   ];
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
+  // ---- Dynamic recommendations: surface courses that match enrolled categories ----
+  const enrolledCategories = useMemo(
+    () => new Set((enrollments ?? []).map((e) => e.category)),
+    [enrollments],
+  );
+  const recommendedCourses = useMemo(() => {
+    const list = featured ?? [];
+    if (enrolledCategories.size === 0) return list;
+    return [...list].sort((a, b) => {
+      const aMatch = enrolledCategories.has(a.category) ? 1 : 0;
+      const bMatch = enrolledCategories.has(b.category) ? 1 : 0;
+      return bMatch - aMatch;
+    });
+  }, [featured, enrolledCategories]);
+
   // Last 7 days (oldest → today) powers both the activity chart and the mini calendar.
   const weekDays = useMemo(
     () =>
@@ -553,6 +822,37 @@ function Dashboard() {
   const profileFailed = profileQuery.isError;
   const loading = !sessionChecked || (!!userId && !profileQuery.isFetched && !profileQuery.isError);
 
+  // ---- Achievement unlock celebration ----
+  // The first settled snapshot seeds the baseline silently; only achievements
+  // that flip to unlocked afterwards get the burst animation + toast.
+  const unlockedKey = achievements
+    .filter((a) => a.unlocked)
+    .map((a) => a.id)
+    .join(",");
+  const seenUnlockedRef = useRef<string[] | null>(null);
+  const [celebrating, setCelebrating] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (loading) return;
+    const current = unlockedKey ? unlockedKey.split(",") : [];
+    const previous = seenUnlockedRef.current;
+    seenUnlockedRef.current = current;
+    if (previous === null) return;
+    const fresh = current.filter((id) => !previous.includes(id));
+    if (fresh.length === 0) return;
+    setCelebrating(fresh);
+    const first = achievements.find((a) => a.id === fresh[0]);
+    toast.success(
+      fresh.length === 1 && first
+        ? `Achievement unlocked: ${first.label}`
+        : `${fresh.length} achievements unlocked!`,
+      { description: fresh.length === 1 && first ? first.desc : undefined },
+    );
+    const timer = window.setTimeout(() => setCelebrating([]), 2400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlockedKey, loading]);
+
   if (!sessionChecked) return <DashboardSkeleton />;
   if (!userId) return null;
   if (loading) return <DashboardSkeleton />;
@@ -561,9 +861,240 @@ function Dashboard() {
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = ringCirc - (avgProgress / 100) * ringCirc;
 
+  // Right-rail study widgets — reorderable by drag and drop (see DraggableWidget).
+  const railWidgets: Record<RailWidgetId, ReactNode> = {
+    timer: <StudyTimer userId={userId} />,
+
+    week: (
+      <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-primary text-white shadow-card">
+            <TrendingUp className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="font-display text-sm font-bold">This week</h2>
+            <p className="text-[11px] text-muted-foreground">Lessons completed &amp; quizzes taken</p>
+          </div>
+        </div>
+
+        <div className="mt-7 flex items-end gap-1.5 sm:gap-2">
+          {weekDays.map((day, i) => {
+            const val = weekActivity?.[i] ?? 0;
+            const height = Math.max(8, Math.round((val / maxAct) * 100));
+            return (
+              <div
+                key={day.key}
+                title={`${day.weekday}: ${val} ${val === 1 ? "activity" : "activities"}`}
+                className="group flex min-w-0 flex-1 flex-col items-center gap-1.5"
+              >
+                <div className="relative flex h-24 w-full items-end justify-center">
+                  <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded-md border border-border bg-popover px-1.5 py-0.5 text-[10px] font-bold text-popover-foreground opacity-0 shadow-card transition-opacity duration-200 group-hover:opacity-100">
+                    {val}
+                  </span>
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${height}%` }}
+                    transition={{ duration: 0.6, delay: 0.05 * i, ease: "easeOut" }}
+                    whileHover={{ scaleY: 1.06 }}
+                    style={{ transformOrigin: "bottom" }}
+                    className={`w-full max-w-7 rounded-lg ${
+                      val > 0 ? "bg-gradient-nova shadow-card" : "bg-secondary"
+                    } ${day.isToday ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-card" : ""}`}
+                  />
+                </div>
+                <span
+                  className={`text-[10px] font-semibold ${
+                    day.isToday ? "text-primary" : "text-muted-foreground"
+                  }`}
+                >
+                  {day.weekday}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
+          <div className="flex gap-1">
+            {weekDays.map((day, i) => {
+              const count = weekActivity?.[i] ?? 0;
+              const active = count > 0;
+              return (
+                <motion.span
+                  key={day.key}
+                  title={`${day.weekday} ${day.dayNum} — ${count} ${count === 1 ? "activity" : "activities"}`}
+                  whileHover={{ scale: 1.18, y: -2 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                  className={`grid h-7 w-7 cursor-default place-items-center rounded-full text-[10px] font-semibold transition-colors ${
+                    day.isToday
+                      ? "bg-gradient-nova text-white shadow-glow"
+                      : active
+                        ? "bg-accent/15 text-accent"
+                        : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {day.dayNum}
+                </motion.span>
+              );
+            })}
+          </div>
+          <div className="text-right">
+            <div className="font-display text-lg font-bold tabular-nums leading-none">{totalActivity}</div>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">activities</div>
+          </div>
+        </div>
+      </section>
+    ),
+
+    progress: (
+      <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-card">
+            <Target className="h-4 w-4" />
+          </span>
+          <h2 className="font-display text-sm font-bold">Overall progress</h2>
+        </div>
+        <div className="relative mx-auto mt-4 h-36 w-36">
+          <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="64" cy="64" r={ringRadius} strokeWidth="10" className="fill-none stroke-secondary" />
+            <motion.circle
+              cx="64"
+              cy="64"
+              r={ringRadius}
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={ringCirc}
+              initial={{ strokeDashoffset: ringCirc }}
+              animate={{ strokeDashoffset: ringOffset }}
+              transition={{ duration: 1.1, ease: "easeOut" }}
+              className="fill-none"
+              style={{ stroke: "var(--accent)" }}
+            />
+          </svg>
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="text-center">
+              <div className="font-display text-3xl font-bold tabular-nums">
+                <AnimatedNumber value={avgProgress} suffix="%" />
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                avg progress
+              </div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          {completedCourses} of {enrollments?.length ?? 0}{" "}
+          {enrollments?.length === 1 ? "course" : "courses"} completed
+        </p>
+      </section>
+    ),
+
+    achievements: (
+      <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-card">
+              <Award className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-sm font-bold">Achievements</h2>
+          </div>
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            {unlockedCount}/{achievements.length}
+          </span>
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {achievements.map((ach) => {
+            const Icon = ach.icon;
+            const isNew = celebrating.includes(ach.id);
+            return (
+              <motion.div
+                key={ach.id}
+                title={`${ach.label} — ${ach.desc}`}
+                className={`relative flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition ${
+                  ach.unlocked
+                    ? "border-primary/25 bg-gradient-to-br from-primary/10 to-accent/10 text-primary"
+                    : "border-border bg-secondary/50 text-muted-foreground/50"
+                }`}
+                animate={
+                  isNew
+                    ? { scale: [1, 1.18, 1], rotate: [0, -5, 5, 0] }
+                    : { scale: 1, rotate: 0 }
+                }
+                transition={isNew ? { duration: 0.75, ease: "easeOut" } : { duration: 0.2 }}
+              >
+                {/* Unlock celebration burst */}
+                {isNew && (
+                  <>
+                    <motion.span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-xl bg-primary/35"
+                      initial={{ scale: 0.85, opacity: 0.85 }}
+                      animate={{ scale: 1.8, opacity: 0 }}
+                      transition={{ duration: 0.9, ease: "easeOut" }}
+                    />
+                    <Sparkles
+                      aria-hidden="true"
+                      className="absolute -right-1 -top-1 h-3.5 w-3.5 text-amber-400"
+                    />
+                  </>
+                )}
+                <Icon className="h-4 w-4" />
+                <span className="w-full truncate text-[9px] font-semibold leading-tight">{ach.label}</span>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+    ),
+
+    leaderboard:
+      leaderboard && leaderboard.length > 0 ? (
+        <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white shadow-card">
+                <Trophy className="h-4 w-4" />
+              </span>
+              <h2 className="font-display text-sm font-bold">Leaderboard</h2>
+            </div>
+            <Link to="/leaderboard" className="text-xs font-semibold text-primary hover:underline">
+              Full →
+            </Link>
+          </div>
+          <ol className="space-y-1.5">
+            {leaderboard.map((row, i) => {
+              const isMe = row.user_id === userId;
+              const medal = ["🥇", "🥈", "🥉"][i] ?? `${i + 1}`;
+              return (
+                <li
+                  key={row.user_id}
+                  className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${
+                    isMe ? "bg-primary/10 ring-1 ring-primary/20" : ""
+                  }`}
+                >
+                  <span className="w-6 text-center text-sm font-bold tabular-nums">{medal}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    {row.display_name || "Learner"}
+                    {isMe && (
+                      <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">
+                        You
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-bold tabular-nums text-primary">{row.total_xp} XP</span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null,
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        
+        {/* Profile failed banner */}
         {profileFailed && (
           <div
             role="alert"
@@ -583,13 +1114,33 @@ function Dashboard() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: "easeOut" }}
-          className="glass-strong shadow-elevated relative overflow-hidden rounded-3xl p-6 sm:p-8"
+          className="relative glass-strong shadow-elevated rounded-3xl p-6 sm:p-8 overflow-hidden"
         >
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-nova/15 blur-3xl animate-aurora" />
+          {/* Canvas particle field */}
+          <ParticleField className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
+
+          {/* Floating AI orb */}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 top-4 h-16 w-16 rounded-full bg-gradient-to-br from-primary via-accent to-fuchsia-500 opacity-80 shadow-glow sm:right-6 sm:top-6 sm:h-20 sm:w-20"
+            animate={{ y: [0, -8, 0], scale: [1, 1.06, 1] }}
+            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <span className="absolute inset-1.5 rounded-full bg-white/25 blur-md" />
+            <span className="absolute inset-3 rounded-full border border-white/40" />
+            <Sparkles className="absolute inset-0 m-auto h-6 w-6 text-white drop-shadow sm:h-7 sm:w-7" />
+            <span className="absolute -inset-3 -z-10 rounded-full bg-primary/30 blur-2xl" />
+          </motion.div>
+
+          {/* Decorative aurora orbs */}
+          <div
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-nova/15 blur-3xl animate-aurora"
+          />
           <div
             className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-accent/15 blur-3xl animate-aurora"
             style={{ animationDelay: "-6s" }}
           />
+
           <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div className="flex min-w-0 items-start gap-4 sm:gap-5">
               <div className="relative shrink-0">
@@ -604,7 +1155,7 @@ function Dashboard() {
               <div className="min-w-0 pt-0.5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">{greeting()}</p>
                 <h1 className="mt-1 truncate font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
-                  <span className="text-gradient-nova">{displayName}</span>
+                  <span className="text-gradient-nova text-gradient-reveal">{displayName}</span>
                 </h1>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <PlayerNameplate cosmetics={cosmetics} />
@@ -625,7 +1176,7 @@ function Dashboard() {
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${xpInLevel}%` }}
-                      transition={{ duration: 0.9, ease: "easeOut", delay: 0.15 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 30, duration: 0.9 }}
                       className="h-full rounded-full bg-gradient-nova"
                     />
                   </div>
@@ -633,38 +1184,91 @@ function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
-              <Link
-                to="/ai-tutor"
-                className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-nova px-5 py-3 text-sm font-semibold text-nova-foreground glow-nova transition-transform hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            {/* Dynamic welcome panel with magnetic buttons + theme picker */}
+            <motion.div
+              className="flex flex-col gap-3"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.15, ease: "easeOut" }}
+            >
+              <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+                <Link
+                  to="/ai-tutor"
+                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-nova px-5 py-3 text-sm font-semibold text-nova-foreground magnetic-btn ripple transition-transform hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Sparkles className="h-4 w-4 transition-transform group-hover:rotate-12" /> Ask AI Tutor
+                </Link>
+                <Link
+                  to="/courses"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground magnetic-btn ripple transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <BookOpen className="h-4 w-4" /> Browse courses
+                </Link>
+                <Link
+                  to="/study-planner"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground magnetic-btn ripple transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Clock className="h-4 w-4" /> Study planner
+                </Link>
+              </div>
+
+              {/* Theme picker — persisted to Supabase (user_loadout.theme) + applied by GameSync */}
+              <div
+                className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card/60 p-2"
+                role="group"
+                aria-label="Colour theme"
               >
-                <Sparkles className="h-4 w-4 transition-transform group-hover:rotate-12" /> Ask AI Tutor
-              </Link>
-              <Link
-                to="/courses"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <BookOpen className="h-4 w-4" /> Browse courses
-              </Link>
-              <Link
-                to="/study-planner"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Clock className="h-4 w-4" /> Study planner
-              </Link>
-            </div>
+                <span className="pl-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  Theme
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {THEME_OPTIONS.map((option) => {
+                    const equipped = option.code === activeTheme;
+                    const loading = themeBusy === option.code;
+                    return (
+                      <button
+                        key={option.code}
+                        type="button"
+                        title={option.label}
+                        aria-label={`Apply ${option.label} theme`}
+                        aria-pressed={equipped}
+                        disabled={themeBusy !== null && !loading}
+                        onClick={() => void changeTheme(option.code)}
+                        className={`relative grid h-7 w-7 place-items-center rounded-full ring-offset-2 ring-offset-card transition-all duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-60 ${
+                          equipped ? "scale-110 ring-2 ring-primary" : "ring-1 ring-border/70"
+                        }`}
+                        style={{ background: option.swatch }}
+                      >
+                        {loading ? (
+                          <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/80 border-t-transparent" />
+                        ) : (
+                          equipped && (
+                            <CheckCircle2
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]"
+                            />
+                          )
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="ml-auto pr-1 text-[11px] font-semibold text-foreground/80">
+                  {THEME_OPTIONS.find((o) => o.code === activeTheme)?.label ?? "Navy Classic"}
+                </span>
+              </div>
+            </motion.div>
           </div>
         </motion.section>
 
         {/* =========================================================== STATS */}
         <section className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Your stats">
           {stats.map((stat, i) => (
-            <motion.div
+            <TiltCard
               key={stat.label}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.06 * i, ease: "easeOut" }}
-              whileHover={{ y: -4 }}
               className="glass shadow-card group relative overflow-hidden rounded-2xl p-4 sm:p-5"
             >
               <div
@@ -680,7 +1284,7 @@ function Dashboard() {
               </div>
               <div className="relative mt-0.5 text-xs font-semibold text-foreground/85">{stat.label}</div>
               <div className="relative truncate text-[11px] text-muted-foreground">{stat.sub}</div>
-            </motion.div>
+            </TiltCard>
           ))}
         </section>
 
@@ -834,6 +1438,12 @@ function Dashboard() {
                     <h2 className="font-display text-lg font-bold">Next up</h2>
                     <p className="text-xs text-muted-foreground">Your next lesson from each course</p>
                   </div>
+                  <Link
+                    to="/courses"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    View all <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
                 <div className="space-y-2">
                   {todaysLessons.map((lesson, i) => (
@@ -857,13 +1467,17 @@ function Dashboard() {
               </section>
             )}
 
-            {/* Explore new */}
-            {featured && featured.length > 0 && (
+            {/* Explore new — recommendations personalise to enrolled categories */}
+            {recommendedCourses.length > 0 && (
               <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">Explore new</h2>
-                    <p className="text-xs text-muted-foreground">Featured courses picked for you</p>
+                    <h2 className="font-display text-lg font-bold">Recommended for you</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {enrolledCategories.size > 0
+                        ? `Picked from your ${[...enrolledCategories].slice(0, 2).join(" & ")} interests`
+                        : "Featured courses picked to spark your curiosity"}
+                    </p>
                   </div>
                   <Link
                     to="/courses"
@@ -873,32 +1487,46 @@ function Dashboard() {
                   </Link>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {featured.slice(0, 6).map((c) => (
-                    <Link
-                      key={c.id}
-                      to="/courses/$slug"
-                      params={{ slug: c.slug }}
-                      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-card"
-                    >
-                      <div
-                        className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-15 blur-2xl transition-opacity group-hover:opacity-35"
-                        style={{ background: c.color ?? "var(--accent)" }}
-                      />
-                      <div className="relative">
-                        <div className="text-3xl">{c.emoji ?? "📘"}</div>
-                        <h3 className="mt-2 line-clamp-2 font-display text-base font-bold leading-snug">
-                          {c.title}
-                        </h3>
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.description}</p>
-                        <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
-                          <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium">{c.level}</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" /> {c.duration_hours ?? 10}h
-                          </span>
+                  {recommendedCourses.slice(0, 6).map((c) => {
+                    const forYou = enrolledCategories.has(c.category);
+                    return (
+                    <TiltCard key={c.id} className="h-full">
+                      <Link
+                        to="/courses/$slug"
+                        params={{ slug: c.slug }}
+                        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 transition-colors duration-300 hover:border-primary/40 hover:shadow-card"
+                      >
+                        <div
+                          className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-15 blur-2xl transition-opacity group-hover:opacity-35"
+                          style={{ background: c.color ?? "var(--accent)" }}
+                        />
+                        <div className="relative flex h-full flex-col">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="text-3xl">{c.emoji ?? "📘"}</div>
+                            {forYou && (
+                              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary">
+                                For you
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="mt-2 line-clamp-2 font-display text-base font-bold leading-snug">
+                            {c.title}
+                          </h3>
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.description}</p>
+                          <div className="mt-auto flex items-center gap-2 pt-3 text-[10px] text-muted-foreground">
+                            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium">{c.level}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3 w-3" /> {c.duration_hours ?? 10}h
+                            </span>
+                            <span className="ml-auto inline-flex items-center gap-0.5 font-semibold text-primary opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 -translate-x-1">
+                              View <ArrowRight className="h-3 w-3" />
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </Link>
-                  ))}
+                      </Link>
+                    </TiltCard>
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -920,231 +1548,82 @@ function Dashboard() {
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {recentNotes.map((note) => {
-                    const body = (
-                      <>
-                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                          <StickyNote className="h-3 w-3" /> {note.lessonTitle}
+                      const body = (
+                        <>
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                            <StickyNote className="h-3 w-3" /> {note.lessonTitle}
+                          </div>
+                          <p className="mt-2 line-clamp-3 text-sm text-foreground/85">{note.content}</p>
+                          <p className="mt-2 text-[10px] text-muted-foreground">
+                            {new Date(note.updatedAt).toLocaleDateString()}
+                          </p>
+                        </>
+                      );
+                      const cardClass =
+                        "block rounded-2xl border border-border bg-card p-4 transition-all duration-300";
+                      return note.courseSlug ? (
+                        <Link
+                          key={note.id}
+                          to="/courses/$slug"
+                          params={{ slug: note.courseSlug }}
+                          className={`${cardClass} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card`}
+                        >
+                          {body}
+                        </Link>
+                      ) : (
+                        <div key={note.id} className={cardClass}>
+                          {body}
                         </div>
-                        <p className="mt-2 line-clamp-3 text-sm text-foreground/85">{note.content}</p>
-                        <p className="mt-2 text-[10px] text-muted-foreground">
-                          {new Date(note.updatedAt).toLocaleDateString()}
-                        </p>
-                      </>
-                    );
-                    const cardClass =
-                      "block rounded-2xl border border-border bg-card p-4 transition-all duration-300";
-                    return note.courseSlug ? (
-                      <Link
-                        key={note.id}
-                        to="/courses/$slug"
-                        params={{ slug: note.courseSlug }}
-                        className={`${cardClass} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card`}
-                      >
-                        {body}
-                      </Link>
-                    ) : (
-                      <div key={note.id} className={cardClass}>
-                        {body}
-                      </div>
-                    );
+                      );
                   })}
                 </div>
               </section>
             )}
           </div>
 
-          {/* ---------------- Right rail ---------------- */}
-          <aside className="space-y-6">
-            <StudyTimer userId={userId} />
-
-            {/* This week */}
-            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent to-primary text-white shadow-card">
-                  <TrendingUp className="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 className="font-display text-sm font-bold">This week</h2>
-                  <p className="text-[11px] text-muted-foreground">Lessons completed &amp; quizzes taken</p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex items-end gap-1.5 sm:gap-2" aria-hidden="true">
-                {weekDays.map((day, i) => {
-                  const val = weekActivity?.[i] ?? 0;
-                  const height = Math.max(8, Math.round((val / maxAct) * 100));
-                  return (
-                    <div key={day.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-                      <div className="relative flex h-24 w-full items-end justify-center">
-                        <motion.div
-                          initial={{ height: 0 }}
-                          animate={{ height: `${height}%` }}
-                          transition={{ duration: 0.6, delay: 0.05 * i, ease: "easeOut" }}
-                          className={`w-full max-w-7 rounded-lg ${
-                            val > 0 ? "bg-gradient-nova shadow-card" : "bg-secondary"
-                          } ${day.isToday ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-card" : ""}`}
-                        />
-                      </div>
-                      <span
-                        className={`text-[10px] font-semibold ${
-                          day.isToday ? "text-primary" : "text-muted-foreground"
-                        }`}
-                      >
-                        {day.weekday}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
-                <div className="flex gap-1">
-                  {weekDays.map((day, i) => {
-                    const active = (weekActivity?.[i] ?? 0) > 0;
-                    return (
-                      <span
-                        key={day.key}
-                        title={`${day.weekday} ${day.dayNum}`}
-                        className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-semibold transition-colors ${
-                          day.isToday
-                            ? "bg-gradient-nova text-white shadow-glow"
-                            : active
-                              ? "bg-accent/15 text-accent"
-                              : "bg-secondary text-muted-foreground"
-                        }`}
-                      >
-                        {day.dayNum}
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className="text-right">
-                  <div className="font-display text-lg font-bold tabular-nums leading-none">{totalActivity}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">activities</div>
-                </div>
-              </div>
-            </section>
-
-            {/* Overall progress ring */}
-            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-card">
-                  <Target className="h-4 w-4" />
-                </span>
-                <h2 className="font-display text-sm font-bold">Overall progress</h2>
-              </div>
-              <div className="relative mx-auto mt-4 h-36 w-36">
-                <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
-                  <circle cx="64" cy="64" r={ringRadius} strokeWidth="10" className="fill-none stroke-secondary" />
-                  <motion.circle
-                    cx="64"
-                    cy="64"
-                    r={ringRadius}
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCirc}
-                    initial={{ strokeDashoffset: ringCirc }}
-                    animate={{ strokeDashoffset: ringOffset }}
-                    transition={{ duration: 1.1, ease: "easeOut" }}
-                    className="fill-none"
-                    style={{ stroke: "var(--accent)" }}
-                  />
-                </svg>
-                <div className="absolute inset-0 grid place-items-center">
-                  <div className="text-center">
-                    <div className="font-display text-3xl font-bold tabular-nums">
-                      <AnimatedNumber value={avgProgress} suffix="%" />
-                    </div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      avg progress
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-3 text-center text-xs text-muted-foreground">
-                {completedCourses} of {enrollments?.length ?? 0}{" "}
-                {enrollments?.length === 1 ? "course" : "courses"} completed
-              </p>
-            </section>
-
-            {/* Achievements */}
-            <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-card">
-                    <Award className="h-4 w-4" />
-                  </span>
-                  <h2 className="font-display text-sm font-bold">Achievements</h2>
-                </div>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                  {unlockedCount}/{achievements.length}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {achievements.map((ach) => {
-                  const Icon = ach.icon;
-                  return (
-                    <div
-                      key={ach.id}
-                      title={`${ach.label} — ${ach.desc}`}
-                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition ${
-                        ach.unlocked
-                          ? "border-primary/25 bg-gradient-to-br from-primary/10 to-accent/10 text-primary"
-                          : "border-border bg-secondary/50 text-muted-foreground/50"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span className="w-full truncate text-[9px] font-semibold leading-tight">{ach.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Leaderboard preview */}
-            {leaderboard && leaderboard.length > 0 && (
-              <section className="glass shadow-card rounded-3xl p-5 sm:p-6">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white shadow-card">
-                      <Trophy className="h-4 w-4" />
-                    </span>
-                    <h2 className="font-display text-sm font-bold">Leaderboard</h2>
-                  </div>
-                  <Link to="/leaderboard" className="text-xs font-semibold text-primary hover:underline">
-                    Full →
-                  </Link>
-                </div>
-                <ol className="space-y-1.5">
-                  {leaderboard.map((row, i) => {
-                    const isMe = row.user_id === userId;
-                    const medal = ["🥇", "🥈", "🥉"][i] ?? `${i + 1}`;
-                    return (
-                      <li
-                        key={row.user_id}
-                        className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${
-                          isMe ? "bg-primary/10 ring-1 ring-primary/20" : ""
-                        }`}
-                      >
-                        <span className="w-6 text-center text-sm font-bold tabular-nums">{medal}</span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {row.display_name || "Learner"}
-                          {isMe && (
-                            <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary">
-                              You
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-xs font-bold tabular-nums text-primary">{row.total_xp} XP</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            )}
+          {/* ---------------- Right rail (drag the grip handle to reorder) ---------------- */}
+          <aside aria-label="Study widgets">
+            <Reorder.Group
+              axis="y"
+              values={widgetOrder}
+              onReorder={(next) => setWidgetOrder(normalizeWidgetOrder(next))}
+              className="space-y-6"
+            >
+              {widgetOrder.map((id) =>
+                railWidgets[id] ? (
+                  <DraggableWidget key={id} id={id}>
+                    {railWidgets[id]}
+                  </DraggableWidget>
+                ) : null,
+              )}
+            </Reorder.Group>
           </aside>
         </div>
       </main>
+
+      {/* Floating AI assistant shortcut */}
+      <motion.div
+        className="fixed bottom-5 right-5 z-40"
+        initial={{ opacity: 0, scale: 0.8, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 0.4, type: "spring", stiffness: 260, damping: 20 }}
+      >
+        <Link
+          to="/ai-tutor"
+          aria-label="Open AI Tutor assistant"
+          title="Ask the AI Tutor"
+          className="group relative inline-flex items-center gap-2 rounded-full bg-gradient-nova px-4 py-3 text-sm font-semibold text-nova-foreground shadow-glow ring-1 ring-white/20 transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full border border-white/40"
+            animate={{ scale: [1, 1.28, 1], opacity: [0.65, 0, 0.65] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: "easeOut" }}
+          />
+          <Sparkles className="h-4 w-4 transition-transform group-hover:rotate-12" />
+          <span className="hidden sm:inline">AI Tutor</span>
+        </Link>
+      </motion.div>
     </MotionConfig>
   );
 }
