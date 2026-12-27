@@ -1,0 +1,63 @@
+import { useEffect, useRef } from "react";
+
+/**
+ * Soft cursor glow that follows the pointer. Purely decorative; hidden on
+ * touch devices and when prefers-reduced-motion is enabled.
+ */
+export function CursorGlow() {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const finePointer = window.matchMedia("(pointer: fine)");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!finePointer.matches || reduce.matches) return;
+
+    const el = ref.current;
+    if (!el) return;
+    el.style.opacity = "1";
+
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    let tx = x;
+    let ty = y;
+    let raf = 0;
+
+    const onMove = (e: PointerEvent) => {
+      tx = e.clientX;
+      ty = e.clientY;
+    };
+
+    const tick = () => {
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      el.style.transform = `translate(${x - 160}px, ${y - 160}px)`;
+      raf = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    raf = window.requestAnimationFrame(tick);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 top-0 z-[5] hidden md:block"
+      style={{
+        width: 320,
+        height: 320,
+        borderRadius: "50%",
+        background:
+          "radial-gradient(circle, color-mix(in oklab, var(--primary) 28%, transparent) 0%, color-mix(in oklab, var(--accent) 14%, transparent) 35%, transparent 70%)",
+        filter: "blur(18px)",
+        opacity: 0,
+        transition: "opacity 300ms ease",
+        willChange: "transform",
+      }}
+    />
+  );
+}
