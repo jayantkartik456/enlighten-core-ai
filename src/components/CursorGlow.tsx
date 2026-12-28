@@ -33,7 +33,7 @@ export function CursorGlow() {
     const tick = () => {
       x += (tx - x) * 0.12;
       y += (ty - y) * 0.12;
-      el.style.transform = `translate(${x - 160}px, ${y - 160}px)`;
+      el.style.transform = `translate(${x - 180}px, ${y - 180}px)`;
       raf = window.requestAnimationFrame(tick);
     };
 
@@ -49,14 +49,15 @@ export function CursorGlow() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-[5] hidden md:block"
+      className="pointer-events-none fixed left-0 top-0 z-[100] hidden md:block"
       style={{
-        width: 320,
-        height: 320,
+        width: 360,
+        height: 360,
         borderRadius: "50%",
         background:
-          "radial-gradient(circle, color-mix(in oklab, var(--primary) 28%, transparent) 0%, color-mix(in oklab, var(--accent) 14%, transparent) 35%, transparent 70%)",
+          "radial-gradient(circle, color-mix(in oklab, var(--primary) 42%, transparent) 0%, color-mix(in oklab, var(--accent) 22%, transparent) 38%, transparent 70%)",
         filter: "blur(18px)",
+        mixBlendMode: "screen",
         opacity: 0,
         transition: "opacity 300ms ease",
         willChange: "transform",

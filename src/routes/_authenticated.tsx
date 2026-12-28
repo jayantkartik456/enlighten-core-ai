@@ -38,7 +38,10 @@ function AuthenticatedLayout() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setState(data.session ? "in" : "out");
+      // Never downgrade "in" -> "out" from this initial snapshot: it can
+      // resolve after a fresh sign-in with a stale null and bounce the user
+      // back to /auth. The auth-state listener below stays authoritative.
+      setState((prev) => (prev === "in" ? prev : data.session ? "in" : "out"));
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setState(s ? "in" : "out");
