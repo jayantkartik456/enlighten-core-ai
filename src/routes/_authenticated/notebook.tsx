@@ -324,7 +324,7 @@ function NotebookPage() {
             />
 
             {/* Preview / AI panel */}
-            <div className="hidden w-[42%] shrink-0 flex-col overflow-hidden border-l border-border/40 bg-white/70 lg:flex">
+            <div className={`${aiOpen ? "flex" : "hidden"} w-[42%] shrink-0 flex-col overflow-hidden border-l border-border/40 bg-white/70 lg:flex`}>
               {aiOpen ? (
                 <>
                   <div className="flex items-center justify-between border-b border-border/40 p-3">

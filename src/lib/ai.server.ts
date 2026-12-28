@@ -118,10 +118,16 @@ export function aiConfigs(): AiConfig[] {
     env.GOOGLE_API_KEY,
     env.GOOGLE_GENERATIVE_AI_API_KEY,
     ...Array.from({ length: 9 }, (_, i) => env[`GEMINI_API_KEY_BACKUP_${i + 1}`]),
+    // Numbered keys as commonly configured in .env (GEMINI_API_KEY1, _2, ...)
+    ...Array.from({ length: 9 }, (_, i) => env[`GEMINI_API_KEY${i + 1}`]),
     ...(env.GEMINI_API_KEYS ? env.GEMINI_API_KEYS.split(",") : []),
   ]
     .map((k) => (k || "").trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean) as string[];
+    // Ignore template placeholders ("your_gemini_key", ...) committed to the
+    // repo — otherwise a deployment with no real secret set tries the junk
+    // placeholder key and Google rejects it, instead of falling through to
+    // the Lovable/OpenRouter/OpenAI providers below.
+    .filter((k) => Boolean(k) && !/^your[_-]/i.test(k)) as string[];
 
   const uniqueGeminiKeys = Array.from(new Set(geminiKeyList));
   if (uniqueGeminiKeys.length > 0) {
@@ -138,32 +144,37 @@ export function aiConfigs(): AiConfig[] {
       model: configuredModel,
     }));
   }
-  if (env.LOVABLE_API_KEY) {
+  // Same placeholder guard as the Gemini pool above ("your_openai_key" etc.).
+  const realKey = (v?: string) => (v && !/^your[_-]/i.test(v.trim()) ? v : undefined);
+  const lovableKey = realKey(env.LOVABLE_API_KEY);
+  const openrouterKey = realKey(env.OPENROUTER_API_KEY);
+  const openaiKey = realKey(env.OPENAI_API_KEY);
+  if (lovableKey) {
     return [
       {
         provider: "lovable",
-        key: env.LOVABLE_API_KEY,
+        key: lovableKey,
         endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
         model: env.AI_MODEL || "google/gemini-2.5-flash",
       },
     ];
   }
-  if (env.OPENROUTER_API_KEY) {
+  if (openrouterKey) {
     return [
       {
         provider: "openrouter",
-        key: env.OPENROUTER_API_KEY,
+        key: openrouterKey,
         endpoint: "https://openrouter.ai/api/v1/chat/completions",
         model: env.AI_MODEL || "google/gemini-2.5-flash",
       },
     ];
   }
-  if (env.OPENAI_API_KEY) {
+  if (openaiKey) {
     const base = (env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
     return [
       {
         provider: "openai",
-        key: env.OPENAI_API_KEY,
+        key: openaiKey,
         endpoint: `${base}/chat/completions`,
         model: env.AI_MODEL || "gpt-4o-mini",
       },
