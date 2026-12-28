@@ -446,20 +446,28 @@ function Dashboard() {
     const previous = optimisticTheme;
     setThemeBusy(code);
     setOptimisticTheme(code);
+    // Apply immediately so the picker always responds; revert only on failure.
+    const bare = code.replace(/^theme-/, "");
+    document.documentElement.dataset.theme = bare;
+    try {
+      localStorage.setItem("edunova-theme", bare);
+    } catch {
+      /* storage unavailable */
+    }
     try {
       await setThemePreferenceFn({ data: { code } });
-      const bare = code.replace(/^theme-/, "");
-      document.documentElement.dataset.theme = bare;
-      try {
-        localStorage.setItem("edunova-theme", bare);
-      } catch {
-        /* storage unavailable */
-      }
       await queryClient.invalidateQueries({ queryKey: ["game-state"] });
       const label = THEME_OPTIONS.find((o) => o.code === code)?.label ?? "Theme";
       toast.success(`${label} theme applied`);
     } catch (error) {
       setOptimisticTheme(previous);
+      const previousBare = (previous ?? equippedTheme).replace(/^theme-/, "");
+      document.documentElement.dataset.theme = previousBare;
+      try {
+        localStorage.setItem("edunova-theme", previousBare);
+      } catch {
+        /* storage unavailable */
+      }
       toast.error(error instanceof Error ? error.message : "Could not change the theme");
     } finally {
       setThemeBusy(null);
@@ -1091,7 +1099,7 @@ function Dashboard() {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         
         {/* Profile failed banner */}

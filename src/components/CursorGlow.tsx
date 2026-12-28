@@ -2,15 +2,18 @@ import { useEffect, useRef } from "react";
 
 /**
  * Soft cursor glow that follows the pointer. Purely decorative; hidden on
- * touch devices and when prefers-reduced-motion is enabled.
+ * touch devices. Runs regardless of prefers-reduced-motion (site owner
+ * preference) — the typeof window check prevents SSR hydration mismatch.
  */
 export function CursorGlow() {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    // Only run on client — server has no window
+    if (typeof window === "undefined") return;
+
     const finePointer = window.matchMedia("(pointer: fine)");
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!finePointer.matches || reduce.matches) return;
+    if (!finePointer.matches) return;
 
     const el = ref.current;
     if (!el) return;

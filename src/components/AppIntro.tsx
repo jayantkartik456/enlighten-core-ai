@@ -21,18 +21,8 @@ const NAME_RIGHT = "Nova".split("");
 
 export function AppIntro({ onDone }: { onDone?: () => void }) {
   const [visible, setVisible] = useState(true);
-  const [reduced, setReduced] = useState<boolean>(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-
-  // React to live preference changes.
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+  // Site owner preference: always play the full cinematic intro.
+  const reduced = false;
 
   const finish = useCallback(() => {
     setVisible(false);

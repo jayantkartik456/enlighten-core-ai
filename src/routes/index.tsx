@@ -176,8 +176,7 @@ function Reveal({
 }
 
 /**
- * Tasteful 3D tilt + cursor spotlight. Only active for fine-pointer devices
- * and never when the visitor prefers reduced motion.
+ * Tasteful 3D tilt + cursor spotlight. Only active for fine-pointer devices.
  */
 function TiltCard({
   children,
@@ -196,7 +195,6 @@ function TiltCard({
     if (!el) return;
     if (typeof window === "undefined") return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const rect = el.getBoundingClientRect();
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -1182,7 +1180,7 @@ function FinalCta() {
 
 function Landing() {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="relative isolate min-h-screen overflow-x-clip">
         <Backdrop />
         <Navbar />

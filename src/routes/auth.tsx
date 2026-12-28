@@ -128,23 +128,11 @@ function AuthPage() {
       <div className="relative flex min-h-screen items-center justify-center px-4 py-10">
         <div className="absolute inset-0 -z-10 bg-gradient-hero" />
         <div className="max-w-2xl mx-auto text-center pt-12">
-          <div
-            className="mb-8 flex justify-center"
-            style={{
-              opacity: 0,
-              transition: "opacity 300ms ease",
-            }}
-          >
+          <div className="mb-8 flex justify-center">
             <LogoMark size={44} />
           </div>
 
-          <div
-            className="glass-strong shadow-elevated rounded-3xl p-8"
-            style={{
-              opacity: 0,
-              transition: "opacity 300ms ease",
-              transform: "translateY(20px)",
-            }}
+          <div className="glass-strong shadow-elevated rounded-3xl p-8"
           >
             <div className="mb-6 text-center">
               <h1 className="font-display text-2xl font-bold">

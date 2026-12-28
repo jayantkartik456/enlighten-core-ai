@@ -1293,34 +1293,8 @@
   html { scroll-behavior: smooth; }
 }
 
+/* Site owner preference: decorative animations/effects stay enabled even
+   when the OS reports prefers-reduced-motion. Only smooth scrolling turns off. */
 @media (prefers-reduced-motion: reduce) {
-  .player-frame-aurora,
-  .player-effect-sparkle::before,
-  .player-effect-sparkle::after,
-  .player-effect-glow .player-avatar-frame,
-  .player-effect-flames .player-avatar-frame,
-  .player-effect-flames::before,
-  .player-effect-thunder .player-avatar-frame,
-  .player-effect-thunder::before,
-  .player-effect-frost .player-avatar-frame,
-  .player-effect-frost::before,
-  .player-effect-frost::after,
-  .player-nameplate-aurora,
-  .landing-blob,
-  .landing-particles,
-  .landing-border,
-  .landing-shine::after,
-  .landing-ring-orbit,
-  .landing-underline,
-  .landing-float,
-  .animate-aurora,
-  .animate-float-slow,
-  .animate-glow-pulse,
-  .animate-fade-up,
-  .text-shimmer {
-    animation: none !important;
-  }
-  .landing-underline { stroke-dashoffset: 0 !important; }
-  .tilt-card { transform: none !important; }
   html { scroll-behavior: auto; }
 }
