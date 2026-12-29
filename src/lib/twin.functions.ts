@@ -70,7 +70,7 @@ function stageFor(xp: number) {
 
 export const updateTwin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { name?: string; persona?: string }) => data ?? {})
+  .validator((data: { name?: string; persona?: string }) => data ?? {})
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const patch: { name?: string; persona?: string } = {};
@@ -86,7 +86,7 @@ export const updateTwin = createServerFn({ method: "POST" })
 
 export const addTwinMemory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { content: string; kind?: string; topic?: string | null }) => {
+  .validator((data: { content: string; kind?: string; topic?: string | null }) => {
     if (!data?.content?.trim()) throw new Error("Say something for your twin to remember");
     return data;
   })
@@ -104,7 +104,7 @@ export const addTwinMemory = createServerFn({ method: "POST" })
 
 export const deleteTwinMemory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => {
+  .validator((data: { id: string }) => {
     if (!data?.id) throw new Error("Missing memory");
     return data;
   })
@@ -134,7 +134,7 @@ const clamp = (n: unknown) => Math.max(0, Math.min(100, Math.round(Number(n) || 
 
 export const saveTwinInsight = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { insight: TwinInsightPayload; signals: TwinSignals }) => {
+  .validator((data: { insight: TwinInsightPayload; signals: TwinSignals }) => {
     if (!data?.insight?.summary) throw new Error("Empty insight");
     return data;
   })

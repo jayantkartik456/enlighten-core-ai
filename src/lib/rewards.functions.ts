@@ -10,7 +10,7 @@ const MAX_SUBMIT_DELAY_MS = 10 * 60 * 1000;
 // gamification engine (30 XP, badge and challenge progress). Idempotent per lesson.
 export const awardLessonComplete = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { lessonId: string; courseId: string }) => {
+  .validator((data: { lessonId: string; courseId: string }) => {
     if (!data?.lessonId || !data?.courseId) throw new Error("lessonId and courseId required");
     return data;
   })
@@ -108,7 +108,7 @@ const focusSessionInput = (data: { startedAt: string; endedAt: string }) => {
 
 export const awardFocusSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(focusSessionInput)
+  .validator(focusSessionInput)
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

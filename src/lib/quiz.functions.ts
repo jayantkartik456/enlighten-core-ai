@@ -14,7 +14,7 @@ export interface QuizSubmitResult {
 
 export const submitQuizAttempt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: { quizId: string; answers: Record<string, unknown>; timeTakenSeconds: number }) => {
       if (!data?.quizId) throw new Error("quizId required");
       if (typeof data.answers !== "object" || data.answers === null)
@@ -54,7 +54,7 @@ export interface LeaderboardRow {
 
 export const getLeaderboard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { quizId?: string; limit?: number } | undefined) => {
+  .validator((data: { quizId?: string; limit?: number } | undefined) => {
     const limit = Math.min(100, Math.max(1, Math.floor(data?.limit ?? 25)));
     return { quizId: data?.quizId, limit };
   })

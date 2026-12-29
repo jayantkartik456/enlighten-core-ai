@@ -63,7 +63,7 @@ export const dailyCheckIn = createServerFn({ method: "POST" })
 
 export const claimChallenge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => {
+  .validator((data: { id: string }) => {
     if (!data?.id) throw new Error("id required");
     return data;
   })
@@ -104,7 +104,7 @@ export const claimChallenge = createServerFn({ method: "POST" })
 
 export const buyItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string }) => {
+  .validator((data: { code: string }) => {
     if (!data?.code) throw new Error("code required");
     return data;
   })
@@ -138,7 +138,7 @@ export const buyItem = createServerFn({ method: "POST" })
 
 export const equipItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string | null; kind: "theme" | "avatar" | "frame" | "pet" | "effect" }) => {
+  .validator((data: { code: string | null; kind: "theme" | "avatar" | "frame" | "pet" | "effect" }) => {
     if (!data?.kind) throw new Error("kind required");
     return data;
   })
@@ -191,7 +191,7 @@ export const THEME_PREFERENCE_CODES = [
  */
 export const setThemePreference = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string }) => {
+  .validator((data: { code: string }) => {
     if (!data?.code || !THEME_PREFERENCE_CODES.includes(data.code as (typeof THEME_PREFERENCE_CODES)[number])) {
       throw new Error("Unknown theme");
     }

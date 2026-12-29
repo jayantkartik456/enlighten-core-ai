@@ -22,7 +22,7 @@ export const purgeExpiredCourses = createServerFn({ method: "POST" })
  */
 export const deleteCourseForever = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { courseId: string }) => {
+  .validator((data: { courseId: string }) => {
     if (!data?.courseId) throw new Error("courseId required");
     return data;
   })

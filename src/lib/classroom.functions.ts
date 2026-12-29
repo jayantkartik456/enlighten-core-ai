@@ -24,7 +24,7 @@ export type ClassroomParticipant = {
  */
 export const getClassroomParticipants = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { classroomId: string }) => {
+  .validator((data: { classroomId: string }) => {
     if (!data?.classroomId) throw new Error("classroomId required");
     return data;
   })

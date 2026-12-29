@@ -30,7 +30,7 @@ export interface SavePlanInput {
 
 export const saveStudyPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: SavePlanInput) => {
+  .validator((data: SavePlanInput) => {
     if (!data?.title?.trim()) throw new Error("Title required");
     if (!Array.isArray(data.tasks) || data.tasks.length === 0) throw new Error("No tasks");
     return data;
@@ -79,7 +79,7 @@ export const saveStudyPlan = createServerFn({ method: "POST" })
 
 export const toggleStudyTask = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { taskId: string; done: boolean }) => {
+  .validator((data: { taskId: string; done: boolean }) => {
     if (!data?.taskId) throw new Error("taskId required");
     return data;
   })
@@ -113,7 +113,7 @@ export const toggleStudyTask = createServerFn({ method: "POST" })
  */
 export const rescheduleMissedTasks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { planId: string }) => {
+  .validator((data: { planId: string }) => {
     if (!data?.planId) throw new Error("planId required");
     return data;
   })
@@ -183,7 +183,7 @@ export const rescheduleMissedTasks = createServerFn({ method: "POST" })
 
 export const deleteStudyPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { planId: string }) => {
+  .validator((data: { planId: string }) => {
     if (!data?.planId) throw new Error("planId required");
     return data;
   })
@@ -201,7 +201,7 @@ export const deleteStudyPlan = createServerFn({ method: "POST" })
 
 export const saveFlashcardDeck = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: {
       title: string;
       source?: string;
@@ -251,7 +251,7 @@ export const saveFlashcardDeck = createServerFn({ method: "POST" })
 /** Grade a card review with SM-2-style spaced repetition. */
 export const reviewFlashcard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { cardId: string; grade: "again" | "hard" | "good" | "easy" }) => {
+  .validator((data: { cardId: string; grade: "again" | "hard" | "good" | "easy" }) => {
     if (!data?.cardId) throw new Error("cardId required");
     if (!["again", "hard", "good", "easy"].includes(data.grade)) throw new Error("bad grade");
     return data;
@@ -311,7 +311,7 @@ export const reviewFlashcard = createServerFn({ method: "POST" })
 
 export const finishFlashcardSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { reviewed: number }) => ({
+  .validator((data: { reviewed: number }) => ({
     reviewed: Math.max(0, Math.min(200, Math.floor(data?.reviewed ?? 0))),
   }))
   .handler(async ({ data, context }) => {
@@ -323,7 +323,7 @@ export const finishFlashcardSession = createServerFn({ method: "POST" })
 
 export const deleteFlashcardDeck = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { deckId: string }) => {
+  .validator((data: { deckId: string }) => {
     if (!data?.deckId) throw new Error("deckId required");
     return data;
   })
@@ -341,7 +341,7 @@ export const deleteFlashcardDeck = createServerFn({ method: "POST" })
 
 export const saveRevisionNotes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: {
       title: string;
       lessonId?: string | null;
@@ -380,7 +380,7 @@ export const saveRevisionNotes = createServerFn({ method: "POST" })
 
 export const saveHomeworkSolution = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: {
       title: string;
       subject?: string;
@@ -415,7 +415,7 @@ export const saveHomeworkSolution = createServerFn({ method: "POST" })
 
 export const deleteHomeworkSolution = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => {
+  .validator((data: { id: string }) => {
     if (!data?.id) throw new Error("id required");
     return data;
   })
@@ -433,7 +433,7 @@ export const deleteHomeworkSolution = createServerFn({ method: "POST" })
 
 export const saveExplanation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { topic: string; style: string; content: string; lessonId?: string | null }) => {
+  .validator((data: { topic: string; style: string; content: string; lessonId?: string | null }) => {
     if (!data?.topic || !data?.style) throw new Error("topic and style required");
     return data;
   })
