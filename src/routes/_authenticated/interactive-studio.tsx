@@ -1,9 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
+  BookOpen,
   Circle,
   Download,
   Eraser,
+  ExternalLink,
+  GraduationCap,
+  Layers,
   Minus,
   Pencil,
   Plus,
@@ -17,6 +23,7 @@ import {
   ZoomOut,
   type LucideIcon,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/interactive-studio")({
   component: InteractiveStudioPage,
@@ -25,12 +32,12 @@ export const Route = createFileRoute("/_authenticated/interactive-studio")({
       { title: "Interactive Learning Studio — EduNova AI" },
       {
         name: "description",
-        content: "Interactive lessons, simulations, whiteboard and activities.",
+        content: "Interactive lessons, simulations, whiteboard and activities for school subjects, courses and your own topics.",
       },
       { property: "og:title", content: "Interactive Learning Studio — EduNova AI" },
       {
         property: "og:description",
-        content: "Experiment, explore and practise with interactive activities and a digital whiteboard.",
+        content: "Teach and explore school subjects, courses and custom topics with interactive activities and a digital whiteboard.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -48,6 +55,7 @@ type Shape =
 
 const COLORS = ["#0F172A", "#1E3A8A", "#2563EB", "#DC2626", "#059669", "#D97706", "#7C3AED", "#DB2777"];
 const uid = () => Math.random().toString(36).slice(2, 10);
+const CUSTOM_KEY = "edu-nova-studio-custom-items-v1";
 
 interface ActivityItem {
   id: string;
@@ -68,6 +76,81 @@ const ACTIVITIES: ActivityItem[] = [
   { id: "7", title: "Timeline Builder", subject: "Social Studies", emoji: "📜", description: "Create a historical timeline with dated events.", type: "ordering" },
   { id: "8", title: "Sentence Constructor", subject: "Languages", emoji: "📝", description: "Build sentences from word tiles using the text tool.", type: "fill-blank" },
 ];
+
+/* ------------------------------------------------------- lesson sources */
+
+type LessonKind = "activity" | "school" | "course" | "custom";
+
+interface LessonSource {
+  kind: LessonKind;
+  key: string;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  topics: string[];
+  detail?: string | null;
+  href?: string;
+  hrefLabel?: string;
+  courseSlug?: string;
+  subjectId?: string;
+}
+
+const activityToLesson = (a: ActivityItem): LessonSource => ({
+  kind: "activity",
+  key: `activity-${a.id}`,
+  title: a.title,
+  subtitle: `${a.subject} · ${a.type} — ${a.description}`,
+  emoji: a.emoji,
+  topics: [],
+  detail: a.description,
+});
+
+interface SchoolSubjectRow {
+  id: string;
+  school_id: string;
+  grade_id: string | null;
+  name: string;
+  emoji: string | null;
+  book_url: string | null;
+  is_custom: boolean;
+}
+interface GradeRow {
+  id: string;
+  grade_level: number | null;
+  stream: string | null;
+}
+interface SchoolRow {
+  id: string;
+  name: string;
+  board: string | null;
+}
+interface ChapterRow {
+  id: string;
+  chapter_number: number | null;
+  title: string | null;
+  summary: string | null;
+}
+interface CourseRow {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  level: string | null;
+  emoji: string | null;
+  duration_hours: number | null;
+}
+type CustomKind = "subject" | "course" | "topic";
+interface CustomItem {
+  id: string;
+  kind: CustomKind;
+  name: string;
+  category: string;
+  topics: string[];
+  emoji: string;
+}
+const CUSTOM_EMOJI: Record<CustomKind, string> = { subject: "📚", course: "🎓", topic: "💡" };
+const CUSTOM_KIND_LABEL: Record<CustomKind, string> = { subject: "Subject", course: "Course", topic: "Topic" };
 
 const TOOLS: { id: Tool; label: string; Icon: LucideIcon }[] = [
   { id: "pen", label: "Pen", Icon: Pencil },
@@ -115,6 +198,25 @@ function drawShape(ctx: CanvasRenderingContext2D, s: Shape) {
   ctx.restore();
 }
 
+function wrapText(text: string, maxChars = 64): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    if (line && `${line} ${w}`.length > maxChars) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = line ? `${line} ${w}` : w;
+    }
+    if (lines.length >= 8) break;
+  }
+  if (line && lines.length < 8) lines.push(line);
+  return lines;
+}
+
+/* ------------------------------------------------------------------ page */
+
 function InteractiveStudioPage() {
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState("#0F172A");
@@ -123,7 +225,99 @@ function InteractiveStudioPage() {
   const [title, setTitle] = useState("Untitled Board");
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [search, setSearch] = useState("");
-  const [selectedActivity, setSelectedActivity] = useState<ActivityItem>(ACTIVITIES[0]);
+  const [lesson, setLesson] = useState<LessonSource>(() => activityToLesson(ACTIVITIES[0]));
+  const [topic, setTopic] = useState<string | null>(null);
+  const [schoolSubjectId, setSchoolSubjectId] = useState<string | null>(null);
+
+  // Custom subjects / courses / topics (saved on this device)
+  const [customItems, setCustomItems] = useState<CustomItem[]>([]);
+  const [cKind, setCKind] = useState<CustomKind>("subject");
+  const [cName, setCName] = useState("");
+  const [cCategory, setCCategory] = useState("");
+  const [cTopics, setCTopics] = useState("");
+  const [cEmoji, setCEmoji] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCustomItems(parsed as CustomItem[]);
+      }
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(customItems));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [customItems]);
+
+  /* School subjects from the user's schools */
+  const { data: schoolData } = useQuery({
+    queryKey: ["studio-school-subjects"],
+    queryFn: async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId) return { schools: [] as SchoolRow[], grades: [] as GradeRow[], subjects: [] as SchoolSubjectRow[] };
+      const { data: mem } = await supabase.from("school_members").select("school_id").eq("user_id", userId);
+      const schoolIds = (mem ?? []).map((m) => m.school_id as string);
+      if (!schoolIds.length) return { schools: [] as SchoolRow[], grades: [] as GradeRow[], subjects: [] as SchoolSubjectRow[] };
+      const [schoolsRes, gradesRes, subjectsRes] = await Promise.all([
+        supabase.from("schools").select("id, name, board").in("id", schoolIds),
+        supabase.from("school_grades").select("id, grade_level, stream").in("school_id", schoolIds),
+        supabase.from("subjects").select("id, school_id, grade_id, name, emoji, book_url, is_custom").in("school_id", schoolIds).order("sort_order"),
+      ]);
+      return {
+        schools: (schoolsRes.data ?? []) as SchoolRow[],
+        grades: (gradesRes.data ?? []) as GradeRow[],
+        subjects: (subjectsRes.data ?? []) as SchoolSubjectRow[],
+      };
+    },
+  });
+
+  const { data: chapters } = useQuery({
+    queryKey: ["studio-chapters", schoolSubjectId],
+    enabled: !!schoolSubjectId,
+    queryFn: async () => {
+      const { data } = await supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", schoolSubjectId!).order("chapter_number");
+      return (data ?? []) as ChapterRow[];
+    },
+  });
+
+  /* Courses catalogue */
+  const { data: courses } = useQuery({
+    queryKey: ["studio-courses"],
+    queryFn: async () => {
+      const { data } = await supabase.from("courses").select("*").is("deleted_at", null).order("sort_order").limit(60);
+      return (data ?? []) as CourseRow[];
+    },
+  });
+
+  const gradeById = useMemo(() => {
+    const m = new Map<string, GradeRow>();
+    for (const g of schoolData?.grades ?? []) m.set(g.id, g);
+    return m;
+  }, [schoolData]);
+  const schoolById = useMemo(() => {
+    const m = new Map<string, SchoolRow>();
+    for (const s of schoolData?.schools ?? []) m.set(s.id, s);
+    return m;
+  }, [schoolData]);
+
+  // When chapters for the selected school subject arrive, use them as topics.
+  useEffect(() => {
+    if (!schoolSubjectId || !chapters) return;
+    setLesson((prev) =>
+      prev.kind === "school" && prev.subjectId === schoolSubjectId
+        ? { ...prev, topics: chapters.map((c) => c.title).filter((t): t is string => Boolean(t)) }
+        : prev,
+    );
+  }, [chapters, schoolSubjectId]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -139,16 +333,17 @@ function InteractiveStudioPage() {
     zoomRef.current = zoom;
   }, [zoom]);
 
-  const activities = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return ACTIVITIES;
-    return ACTIVITIES.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.subject.toLowerCase().includes(q) ||
-        a.description.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const q = search.trim().toLowerCase();
+  const matches = (s: string) => !q || s.toLowerCase().includes(q);
+
+  const filteredActivities = useMemo(
+    () => ACTIVITIES.filter((a) => matches(`${a.title} ${a.subject} ${a.description}`)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [search],
+  );
+  const filteredSubjects = (schoolData?.subjects ?? []).filter((s) => matches(s.name));
+  const filteredCourses = (courses ?? []).filter((c) => matches(`${c.title} ${c.category ?? ""} ${c.description ?? ""}`));
+  const filteredCustom = customItems.filter((c) => matches(`${c.name} ${c.category} ${c.topics.join(" ")}`));
 
   function redraw() {
     const canvas = canvasRef.current;
@@ -163,7 +358,6 @@ function InteractiveStudioPage() {
     if (currentRef.current) drawShape(ctx, currentRef.current);
   }
 
-  // Size the canvas to its container and redraw on resize / zoom / shape changes.
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
@@ -249,15 +443,133 @@ function InteractiveStudioPage() {
     setTitle("Untitled Board");
     setShapes([]);
     currentRef.current = null;
+    setTopic(null);
   }
 
-  function addActivityTitle() {
-    setTitle(selectedActivity.title);
-    setShapes((prev) => [
-      ...prev,
-      { id: uid(), type: "text", color: "#0F172A", x: 32, y: 56, text: `${selectedActivity.emoji} ${selectedActivity.title}`, size: 26 },
-      { id: uid(), type: "text", color: "#475569", x: 32, y: 86, text: selectedActivity.description, size: 15 },
-    ]);
+  /* ---------------------------------------------------------- lessons */
+
+  function addBoardLines(lines: { text: string; size: number; color: string }[]) {
+    let y = 56;
+    const next: Shape[] = [];
+    for (const l of lines) {
+      next.push({ id: uid(), type: "text", color: l.color, x: 32, y, text: l.text, size: l.size });
+      y += l.size + 10;
+    }
+    setShapes((prev) => [...prev, ...next]);
+  }
+
+  function writeLessonToBoard(l: LessonSource, activeTopic?: string | null, detailOverride?: string | null) {
+    setTitle(l.title);
+    const lines: { text: string; size: number; color: string }[] = [
+      { text: `${l.emoji} ${l.title}`, size: 26, color: "#0F172A" },
+      { text: l.subtitle, size: 14, color: "#475569" },
+    ];
+    if (activeTopic) lines.push({ text: `Topic: ${activeTopic}`, size: 18, color: "#1E3A8A" });
+    const detail = detailOverride ?? l.detail;
+    if (detail) for (const w of wrapText(detail)) lines.push({ text: w, size: 13, color: "#64748B" });
+    lines.push({ text: "Use the pen, shapes and text tools to explore this lesson.", size: 13, color: "#94A3B8" });
+    addBoardLines(lines);
+  }
+
+  function selectLesson(l: LessonSource) {
+    setLesson(l);
+    setTopic(null);
+    if (l.kind !== "school") setSchoolSubjectId(null);
+  }
+
+  function pickTopic(t: string) {
+    setTopic(t);
+    let detail: string | null | undefined;
+    if (lesson.kind === "school" && chapters) {
+      detail = chapters.find((c) => c.title === t)?.summary ?? null;
+      setLesson((prev) => ({ ...prev, detail }));
+    }
+    writeLessonToBoard(lesson, t, detail);
+  }
+
+  function selectSchoolSubject(s: SchoolSubjectRow) {
+    const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
+    const school = schoolById.get(s.school_id);
+    const subtitle = [
+      grade?.grade_level ? `Class ${grade.grade_level}` : null,
+      grade?.stream,
+      school?.name,
+      school?.board,
+      s.is_custom ? "Custom subject" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    setSchoolSubjectId(s.id);
+    const l: LessonSource = {
+      kind: "school",
+      key: `school-${s.id}`,
+      title: s.name,
+      subtitle: subtitle || "School subject",
+      emoji: s.emoji || "📚",
+      topics: [],
+      subjectId: s.id,
+      href: s.book_url || undefined,
+      hrefLabel: s.book_url ? "Open textbook" : undefined,
+    };
+    selectLesson(l);
+    writeLessonToBoard(l);
+  }
+
+  function selectCourse(c: CourseRow) {
+    const l: LessonSource = {
+      kind: "course",
+      key: `course-${c.id}`,
+      title: c.title,
+      subtitle: [c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" · ") || "Course",
+      emoji: c.emoji || "🎓",
+      topics: [],
+      detail: c.description,
+      courseSlug: c.slug,
+    };
+    selectLesson(l);
+    writeLessonToBoard(l);
+  }
+
+  function selectCustom(item: CustomItem) {
+    const l: LessonSource = {
+      kind: "custom",
+      key: `custom-${item.id}`,
+      title: item.name,
+      subtitle: `${CUSTOM_KIND_LABEL[item.kind]}${item.category ? ` · ${item.category}` : ""}`,
+      emoji: item.emoji || CUSTOM_EMOJI[item.kind],
+      topics: item.topics,
+    };
+    selectLesson(l);
+    writeLessonToBoard(l);
+  }
+
+  function addCustom() {
+    const name = cName.trim();
+    if (!name) {
+      toast.error("Give your subject, course or topic a name first.");
+      return;
+    }
+    const topics = cTopics.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
+    const item: CustomItem = {
+      id: uid(),
+      kind: cKind,
+      name,
+      category: cCategory.trim(),
+      topics,
+      emoji: cEmoji.trim() || CUSTOM_EMOJI[cKind],
+    };
+    setCustomItems((prev) => [item, ...prev]);
+    setCName("");
+    setCCategory("");
+    setCTopics("");
+    setCEmoji("");
+    toast.success(`Added “${name}” to your Studio`);
+    selectCustom(item);
+  }
+
+  function deleteCustom(id: string) {
+    setCustomItems((prev) => prev.filter((c) => c.id !== id));
+    if (lesson.key === `custom-${id}`) selectLesson(activityToLesson(ACTIVITIES[0]));
   }
 
   function download() {
@@ -274,10 +586,24 @@ function InteractiveStudioPage() {
       active ? "bg-gradient-nova text-nova-foreground shadow-card" : "hover:bg-muted"
     }`;
 
+  const itemBtn = (active: boolean) =>
+    `w-full rounded-xl border p-3 text-left transition ${
+      active ? "border-nova bg-nova/20" : "border-transparent hover:bg-muted/50"
+    }`;
+
+  const sectionTitle = (Icon: LucideIcon, label: string) => (
+    <h2 className="flex items-center gap-2 px-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <Icon className="h-4 w-4 text-nova" /> {label}
+    </h2>
+  );
+
+  const inputCls =
+    "w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-nova";
+
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:h-[calc(100vh-4rem)] lg:flex-row">
-      {/* Sidebar with activities */}
-      <aside className="glass flex w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-72">
+      {/* Sidebar: activities, school subjects, courses, custom */}
+      <aside className="glass flex w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-80">
         <div className="border-b border-border/60 p-3">
           <div className="flex items-center justify-between gap-2">
             <h1 className="font-display text-lg font-bold">Interactive Learning Studio</h1>
@@ -289,43 +615,132 @@ function InteractiveStudioPage() {
             </button>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Pick an activity, put it on the board, then explore with the whiteboard tools.
+            Teach with activities, your school subjects, courses — or create your own subject or topic.
           </p>
-        </div>
-        <div className="p-3 pb-0">
-          <div className="relative">
+          <div className="relative mt-3">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search activities..."
+              placeholder="Search activities, subjects, courses…"
               className="w-full rounded-xl border border-border bg-card py-2 pl-9 pr-3 text-sm outline-none focus:border-nova"
             />
           </div>
         </div>
-        <div className="max-h-64 flex-1 space-y-1 overflow-y-auto p-2 lg:max-h-none">
-          {activities.map((activity) => (
-            <button
-              key={activity.id}
-              onClick={() => setSelectedActivity(activity)}
-              className={`w-full rounded-xl border p-3 text-left transition ${
-                selectedActivity.id === activity.id ? "border-nova bg-nova/20" : "border-transparent hover:bg-muted/50"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="text-2xl">{activity.emoji}</span>
-                <div className="min-w-0">
-                  <div className="line-clamp-1 font-medium">{activity.title}</div>
-                  <div className="line-clamp-1 text-xs text-muted-foreground">
-                    {activity.subject} · {activity.type}
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          {sectionTitle(Sparkles, "Activities")}
+          <div className="mt-1 space-y-1">
+            {filteredActivities.map((a) => (
+              <button key={a.id} onClick={() => selectLesson(activityToLesson(a))} className={itemBtn(lesson.key === `activity-${a.id}`)}>
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl">{a.emoji}</span>
+                  <div className="min-w-0">
+                    <div className="line-clamp-1 font-medium">{a.title}</div>
+                    <div className="line-clamp-1 text-xs text-muted-foreground">{a.subject} · {a.type}</div>
                   </div>
                 </div>
-              </div>
+              </button>
+            ))}
+            {!filteredActivities.length && <p className="p-2 text-sm text-muted-foreground">No activities match your search.</p>}
+          </div>
+
+          {sectionTitle(GraduationCap, "My school subjects")}
+          <div className="mt-1 space-y-1">
+            {filteredSubjects.map((s) => {
+              const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
+              return (
+                <button key={s.id} onClick={() => selectSchoolSubject(s)} className={itemBtn(lesson.key === `school-${s.id}`)}>
+                  <div className="flex items-start gap-3">
+                    <span className="text-2xl">{s.emoji || "📚"}</span>
+                    <div className="min-w-0">
+                      <div className="line-clamp-1 font-medium">
+                        {s.name}
+                        {s.is_custom && <span className="ml-2 rounded bg-nova/20 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">Custom</span>}
+                      </div>
+                      <div className="line-clamp-1 text-xs text-muted-foreground">
+                        {[grade?.grade_level ? `Class ${grade.grade_level}` : null, schoolById.get(s.school_id)?.name]
+                          .filter(Boolean)
+                          .join(" · ") || "School subject"}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {!(schoolData?.subjects ?? []).length && (
+              <p className="p-2 text-sm text-muted-foreground">
+                No school subjects yet.{" "}
+                <Link to="/school/subjects" className="text-nova underline">Add subjects in School Subjects</Link>{" "}
+                and they will appear here with their chapters.
+              </p>
+            )}
+            {(schoolData?.subjects ?? []).length > 0 && !filteredSubjects.length && (
+              <p className="p-2 text-sm text-muted-foreground">No subjects match your search.</p>
+            )}
+          </div>
+
+          {sectionTitle(BookOpen, "Courses")}
+          <div className="mt-1 space-y-1">
+            {filteredCourses.map((c) => (
+              <button key={c.id} onClick={() => selectCourse(c)} className={itemBtn(lesson.key === `course-${c.id}`)}>
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl">{c.emoji || "🎓"}</span>
+                  <div className="min-w-0">
+                    <div className="line-clamp-1 font-medium">{c.title}</div>
+                    <div className="line-clamp-1 text-xs text-muted-foreground">
+                      {[c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" · ")}
+                    </div>
+                  </div>
+                </div>
+              </button>
+            ))}
+            {!filteredCourses.length && <p className="p-2 text-sm text-muted-foreground">No courses match your search.</p>}
+          </div>
+
+          {sectionTitle(Layers, "My custom subjects & topics")}
+          <div className="mt-2 space-y-2 rounded-xl border border-border/70 bg-card/60 p-3">
+            <div className="flex gap-2">
+              <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
+                <option value="subject">Subject</option>
+                <option value="course">Course</option>
+                <option value="topic">Topic</option>
+              </select>
+              <input value={cEmoji} onChange={(e) => setCEmoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
+            </div>
+            <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name — e.g. Photosynthesis, Class 10 Physics…" className={inputCls} />
+            <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Subject / category (optional) — e.g. Biology, Coding" className={inputCls} />
+            <textarea
+              value={cTopics}
+              onChange={(e) => setCTopics(e.target.value)}
+              placeholder={"Topics or chapters — one per line\nPlant cells\nPhotosynthesis\nRespiration"}
+              rows={3}
+              className={`${inputCls} resize-none`}
+            />
+            <button onClick={addCustom} className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-gradient-nova px-3 py-2 text-sm font-medium text-nova-foreground">
+              <Plus className="h-4 w-4" /> Add to my Studio
             </button>
-          ))}
-          {!activities.length && (
-            <p className="p-3 text-sm text-muted-foreground">No activities match “{search}”.</p>
-          )}
+            <p className="text-[11px] text-muted-foreground">Saved on this device. Custom items open as a lesson board with your topics as tappable chapters.</p>
+          </div>
+          <div className="mt-1 space-y-1 pb-2">
+            {filteredCustom.map((item) => (
+              <div key={item.id} className={`flex items-center gap-1 rounded-xl border ${lesson.key === `custom-${item.id}` ? "border-nova bg-nova/20" : "border-transparent"}`}>
+                <button onClick={() => selectCustom(item)} className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left">
+                  <span className="text-2xl">{item.emoji || CUSTOM_EMOJI[item.kind]}</span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-1 font-medium">{item.name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {CUSTOM_KIND_LABEL[item.kind]}{item.category ? ` · ${item.category}` : ""}{item.topics.length ? ` · ${item.topics.length} topics` : ""}
+                    </span>
+                  </span>
+                </button>
+                <button onClick={() => deleteCustom(item.id)} aria-label={`Delete ${item.name}`} title="Delete" className="mr-2 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            {!customItems.length && <p className="p-2 text-sm text-muted-foreground">Nothing custom yet — add your first subject, course or topic above.</p>}
+          </div>
         </div>
       </aside>
 
@@ -346,18 +761,60 @@ function InteractiveStudioPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-          <Sparkles className="h-4 w-4 text-nova" />
+          <Sparkles className="h-4 w-4 shrink-0 text-nova" />
           <span className="font-medium">
-            {selectedActivity.emoji} {selectedActivity.title}
+            {lesson.emoji} {lesson.title}
           </span>
-          <span className="hidden text-muted-foreground md:inline">— {selectedActivity.description}</span>
-          <button
-            onClick={addActivityTitle}
-            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-gradient-nova px-2.5 py-1.5 text-xs font-medium text-nova-foreground"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add to board
-          </button>
+          <span className="hidden max-w-md truncate text-muted-foreground md:inline">— {lesson.subtitle}</span>
+          <span className="ml-auto flex items-center gap-2">
+            {lesson.courseSlug && (
+              <Link
+                to="/courses/$slug"
+                params={{ slug: lesson.courseSlug }}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-nova"
+              >
+                Open course <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+            {lesson.href && (
+              <a
+                href={lesson.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-nova"
+              >
+                {lesson.hrefLabel || "Open textbook"} <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+            <button
+              onClick={() => writeLessonToBoard(lesson, topic)}
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-nova px-2.5 py-1.5 text-xs font-medium text-nova-foreground"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add to board
+            </button>
+          </span>
         </div>
+
+        {lesson.topics.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto border-b border-border/60 bg-white px-3 py-2">
+            {lesson.topics.map((t) => (
+              <button
+                key={t}
+                onClick={() => pickTopic(t)}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  topic === t ? "border-nova bg-nova/20 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        {lesson.kind === "school" && schoolSubjectId && !lesson.topics.length && (
+          <div className="border-b border-border/60 bg-white px-3 py-2 text-xs text-muted-foreground">
+            Loading chapters for this subject — or none added yet in School Subjects.
+          </div>
+        )}
 
         <div ref={wrapRef} className="relative min-h-[420px] flex-1 lg:min-h-0">
           <canvas
@@ -373,7 +830,7 @@ function InteractiveStudioPage() {
           {!shapes.length && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <p className="px-6 text-center text-sm text-slate-400">
-                Blank board — draw with the pen, add shapes or text, or use “Add to board” to start an activity.
+                Blank board — pick a lesson on the left and press “Add to board”, or start drawing.
               </p>
             </div>
           )}
