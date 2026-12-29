@@ -1218,6 +1218,12 @@ function Dashboard() {
                 >
                   <Clock className="h-4 w-4" /> Study planner
                 </Link>
+                <Link
+                  to="/interactive-studio"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-nova px-5 py-3 text-sm font-semibold text-nova-foreground magnetic-btn ripple transition-transform hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Brain className="h-4 w-4" /> Interactive Studio
+                </Link>
               </div>
 
               {/* Theme picker — persisted to Supabase (user_loadout.theme) + applied by GameSync */}
