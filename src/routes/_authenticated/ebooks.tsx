@@ -31,13 +31,16 @@ export const Route = createFileRoute("/_authenticated/ebooks")({
 
 const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 
-// Academic years mapped to grade levels (e.g., Grade 10 → 2024-25)
-// Users can select an academic year, which filters the displayed grade.
+// NCERT does not reissue every book every year, so there is no separate
+// edition per academic year. The catalogue below always shows the latest
+// prescribed edition for each class (new books: Grade 5 & 8 in 2025-26,
+// Grade 9 in 2026-27). The year selector records the session you are
+// studying in and labels the catalogue accordingly.
 const ACADEMIC_YEARS = ["2023-24", "2024-25", "2025-26", "2026-27"];
 
 function EbooksPage() {
   const [grade, setGrade] = useState(10);
-  const [academicYear, setAcademicYear] = useState("2024-25");
+  const [academicYear, setAcademicYear] = useState("2026-27");
   const [open, setOpen] = useState<string | null>(null);
   const books = NCERT_BY_GRADE[grade] ?? [];
 
@@ -89,6 +92,11 @@ function EbooksPage() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Showing the latest prescribed NCERT editions for {academicYear} (new books for Grades 5, 8
+          and 9). NCERT doesn&apos;t reissue every book yearly, so older editions still apply where
+          they haven&apos;t been replaced.
+        </p>
 
         <div className="mt-5 flex flex-wrap gap-3 text-sm">
           <a

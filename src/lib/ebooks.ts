@@ -5,6 +5,13 @@
  *   https://ncert.nic.in/textbook/pdf/<code><NN>.pdf   → chapter NN
  *   https://ncert.nic.in/textbook/pdf/<code>ps.pdf     → prelims / contents
  * e.g. `jemh1` is Class 10 Mathematics, so chapter 3 is `jemh103.pdf`.
+ *
+ * Catalogue updated to the latest NCERT editions (verified against NCERT's
+ * own textbook pages and the CBSE circular of 28 Jul 2025 "Availability of
+ * New Textbooks"): new books for Grade 5 and Grade 8 (2025-26) and Grade 9
+ * (2026-27) replace the older titles, which NCERT no longer prescribes.
+ * NCERT does not reissue every book each year, so "edition year" applies
+ * per book — this list always shows the current prescribed edition.
  */
 
 export type EbookEntry = {
@@ -44,7 +51,7 @@ export function ncertChapterUrl(code: string, chapter: number) {
   return `${NCERT_BASE}/${code}${String(chapter).padStart(2, "0")}.pdf`;
 }
 
-/** Grade → NCERT books available for that class. */
+/** Grade → NCERT books available for that class (latest prescribed editions). */
 export const NCERT_BY_GRADE: Record<number, EbookEntry[]> = {
   1: [
     { subject: "Mathematics", emoji: "➗", code: "aemh1", title: "Joyful Mathematics", chapters: 13 },
@@ -56,61 +63,80 @@ export const NCERT_BY_GRADE: Record<number, EbookEntry[]> = {
     { subject: "English", emoji: "🔤", code: "been1", title: "Mridang 2", chapters: 10 },
   ],
   3: [
-    { subject: "Mathematics", emoji: "➗", code: "cemh1", title: "Maths Mela", chapters: 14 },
+    { subject: "Mathematics", emoji: "➗", code: "cemh1", title: "Math Mela", chapters: 14 },
     { subject: "English", emoji: "🔤", code: "ceen1", title: "Santoor", chapters: 10 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "chve1", title: "Veena", chapters: 18 },
     { subject: "Environmental Studies", emoji: "🌱", code: "ceev1", title: "Our Wondrous World", chapters: 12 },
   ],
   4: [
     { subject: "Mathematics", emoji: "➗", code: "demh1", title: "Math Magic", chapters: 14 },
     { subject: "English", emoji: "🔤", code: "deen1", title: "Marigold 4", chapters: 10 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "dhve1", title: "Veena", chapters: 14 },
     { subject: "Environmental Studies", emoji: "🌱", code: "deap1", title: "Looking Around", chapters: 27 },
   ],
+  // Grade 5: new NCF books from 2025-26 (CBSE circular 28 Jul 2025) — Santoor, Math Mela, Veena, Our Wondrous World.
   5: [
-    { subject: "Mathematics", emoji: "➗", code: "eemh1", title: "Math Magic 5", chapters: 14 },
-    { subject: "English", emoji: "🔤", code: "eeen1", title: "Marigold 5", chapters: 10 },
-    { subject: "Environmental Studies", emoji: "🌱", code: "eeap1", title: "Looking Around 5", chapters: 22 },
+    { subject: "Mathematics", emoji: "➗", code: "eemm1", title: "Math Mela", chapters: 15 },
+    { subject: "English", emoji: "🔤", code: "eesa1", title: "Santoor", chapters: 10 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "ehve1", title: "Veena", chapters: 12 },
+    { subject: "Environmental Studies", emoji: "🌱", code: "eeev1", title: "Our Wondrous World", chapters: 10 },
   ],
   6: [
     { subject: "Mathematics", emoji: "➗", code: "femh1", title: "Ganita Prakash", chapters: 10 },
     { subject: "Science", emoji: "🔬", code: "fecu1", title: "Curiosity", chapters: 12 },
     { subject: "English", emoji: "🔤", code: "fepo1", title: "Poorvi", chapters: 12 },
     { subject: "Social Science", emoji: "🌍", code: "fees1", title: "Exploring Society: India & Beyond", chapters: 14 },
-    { subject: "Hindi", emoji: "🇮🇳", code: "fhmr1", title: "Malhaar", chapters: 15 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "fhml1", title: "Malhar", chapters: 13 },
   ],
   7: [
     { subject: "Mathematics", emoji: "➗", code: "gemh1", title: "Ganita Prakash 7", chapters: 9 },
     { subject: "Science", emoji: "🔬", code: "gecu1", title: "Curiosity 7", chapters: 13 },
     { subject: "English", emoji: "🔤", code: "gepo1", title: "Poorvi 7", chapters: 10 },
     { subject: "Social Science", emoji: "🌍", code: "gees1", title: "Exploring Society 7", chapters: 12 },
-    { subject: "Hindi", emoji: "🇮🇳", code: "ghmr1", title: "Malhaar 7", chapters: 14 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "ghml1", title: "Malhar", chapters: 10 },
   ],
+  // Grade 8: new NCF books from 2025-26 (CBSE circular 28 Jul 2025). Maths and Social Science are in two parts.
   8: [
-    { subject: "Mathematics", emoji: "➗", code: "hemh1", title: "Mathematics", chapters: 16 },
-    { subject: "Science", emoji: "🔬", code: "hesc1", title: "Science", chapters: 18 },
-    { subject: "English", emoji: "🔤", code: "hehd1", title: "Honeydew", chapters: 10 },
-    { subject: "Social Science", emoji: "🌍", code: "hess3", title: "Social & Political Life III", chapters: 10 },
-    { subject: "Hindi", emoji: "🇮🇳", code: "hhvs1", title: "Vasant", chapters: 18 },
+    { subject: "Mathematics", emoji: "➗", code: "hegp1", title: "Ganita Prakash Part I", chapters: 7 },
+    { subject: "Mathematics", emoji: "➗", code: "hegp2", title: "Ganita Prakash Part II", chapters: 7 },
+    { subject: "Science", emoji: "🔬", code: "hecu1", title: "Curiosity", chapters: 13 },
+    { subject: "Social Science", emoji: "🌍", code: "hees1", title: "Exploring Society: India & Beyond Part I", chapters: 7 },
+    { subject: "Social Science", emoji: "🌍", code: "hees2", title: "Exploring Society: India & Beyond Part II", chapters: 8 },
+    { subject: "English", emoji: "🔤", code: "hepr1", title: "Poorvi", chapters: 5 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "hhml1", title: "Malhar", chapters: 10 },
+    { subject: "Sanskrit", emoji: "🕉️", code: "hsde1", title: "Deepakam", chapters: 16 },
+    { subject: "Urdu", emoji: "📖", code: "huky1", title: "Khayal", chapters: 14 },
+    { subject: "Arts", emoji: "🎨", code: "hekr1", title: "Kriti", chapters: 19 },
+    { subject: "Physical Education", emoji: "🏃", code: "heky1", title: "Khel Yatra", chapters: 6 },
+    { subject: "Vocational Education", emoji: "🛠️", code: "hekb1", title: "Kaushal Bodh", chapters: 8 },
   ],
+  // Grade 9: new NCF-SE books from 2026-27 replace Mathematics, Science, Beehive, Kshitij/Sparsh and the four old Social Science books.
   9: [
-    { subject: "Mathematics", emoji: "➗", code: "iemh1", title: "Mathematics", chapters: 15 },
-    { subject: "Science", emoji: "🔬", code: "iesc1", title: "Science", chapters: 15 },
-    { subject: "English", emoji: "🔤", code: "iebe1", title: "Beehive", chapters: 11 },
-    { subject: "Economics", emoji: "📈", code: "iess4", title: "Economics", chapters: 4 },
-    { subject: "History", emoji: "🏛️", code: "iess1", title: "India and the Contemporary World I", chapters: 8 },
-    { subject: "Hindi", emoji: "🇮🇳", code: "ihks1", title: "Kshitij", chapters: 17 },
+    { subject: "Mathematics", emoji: "➗", code: "iemh1", title: "Ganita Manjari Part I", chapters: 8 },
+    { subject: "Mathematics", emoji: "➗", code: "iemh2", title: "Ganita Manjari Part II", chapters: 6 },
+    { subject: "Science", emoji: "🔬", code: "iesc1", title: "Exploration", chapters: 13 },
+    { subject: "Social Science", emoji: "🌍", code: "iest1", title: "Understanding Society: India & Beyond Part I", chapters: 9 },
+    { subject: "Social Science", emoji: "🌍", code: "iest2", title: "Understanding Society: India & Beyond Part II", chapters: 6 },
+    { subject: "English", emoji: "🔤", code: "iebe1", title: "Kaveri", chapters: 8 },
+    { subject: "Hindi", emoji: "🇮🇳", code: "ihga1", title: "Ganga", chapters: 12 },
+    { subject: "Sanskrit", emoji: "🕉️", code: "ihsh1", title: "Sharada", chapters: 16 },
   ],
   10: [
     { subject: "Mathematics", emoji: "➗", code: "jemh1", title: "Mathematics", chapters: 15 },
     { subject: "Science", emoji: "🔬", code: "jesc1", title: "Science", chapters: 16 },
     { subject: "English", emoji: "🔤", code: "jeff1", title: "First Flight", chapters: 11 },
-    { subject: "History", emoji: "🏛️", code: "jess3", title: "India and the Contemporary World II", chapters: 8 },
-    { subject: "Economics", emoji: "📈", code: "jess4", title: "Understanding Economic Development", chapters: 5 },
+    { subject: "History", emoji: "🏛️", code: "jess3", title: "India and the Contemporary World II", chapters: 5 },
+    { subject: "Geography", emoji: "🗺️", code: "jess1", title: "Contemporary India II", chapters: 7 },
+    { subject: "Political Science", emoji: "🏛️", code: "jess4", title: "Democratic Politics II", chapters: 5 },
+    { subject: "Economics", emoji: "📈", code: "jess2", title: "Understanding Economic Development", chapters: 5 },
     { subject: "Hindi", emoji: "🇮🇳", code: "jhks1", title: "Kshitij 2", chapters: 17 },
   ],
   11: [
-    { subject: "Mathematics", emoji: "➗", code: "kemh1", title: "Mathematics", chapters: 14 },
+    { subject: "Mathematics", emoji: "➗", code: "kemh1", title: "Mathematics Part I", chapters: 8 },
+    { subject: "Mathematics", emoji: "➗", code: "kemh2", title: "Mathematics Part II", chapters: 6 },
     { subject: "Physics", emoji: "🧲", code: "keph1", title: "Physics Part I", chapters: 8 },
-    { subject: "Chemistry", emoji: "⚗️", code: "kech1", title: "Chemistry Part I", chapters: 9 },
+    { subject: "Physics", emoji: "🧲", code: "keph2", title: "Physics Part II", chapters: 6 },
+    { subject: "Chemistry", emoji: "⚗️", code: "kech1", title: "Chemistry", chapters: 9 },
     { subject: "Biology", emoji: "🧬", code: "kebo1", title: "Biology", chapters: 19 },
     { subject: "Accountancy", emoji: "🧾", code: "keac1", title: "Financial Accounting I", chapters: 8 },
     { subject: "Computer Science", emoji: "💻", code: "kecs1", title: "Computer Science", chapters: 11 },
@@ -118,10 +144,14 @@ export const NCERT_BY_GRADE: Record<number, EbookEntry[]> = {
   ],
   12: [
     { subject: "Mathematics", emoji: "➗", code: "lemh1", title: "Mathematics Part I", chapters: 6 },
+    { subject: "Mathematics", emoji: "➗", code: "lemh2", title: "Mathematics Part II", chapters: 7 },
     { subject: "Physics", emoji: "🧲", code: "leph1", title: "Physics Part I", chapters: 8 },
-    { subject: "Chemistry", emoji: "⚗️", code: "lech1", title: "Chemistry Part I", chapters: 9 },
-    { subject: "Biology", emoji: "🧬", code: "lebo1", title: "Biology", chapters: 16 },
+    { subject: "Physics", emoji: "🧲", code: "leph2", title: "Physics Part II", chapters: 6 },
+    { subject: "Chemistry", emoji: "⚗️", code: "lech1", title: "Chemistry Part I", chapters: 5 },
+    { subject: "Chemistry", emoji: "⚗️", code: "lech2", title: "Chemistry Part II", chapters: 4 },
+    { subject: "Biology", emoji: "🧬", code: "lebo1", title: "Biology", chapters: 13 },
     { subject: "Accountancy", emoji: "🧾", code: "leac1", title: "Accountancy Part I", chapters: 5 },
+    { subject: "Accountancy", emoji: "🧾", code: "leac2", title: "Accountancy Part II", chapters: 5 },
     { subject: "Computer Science", emoji: "💻", code: "lecs1", title: "Computer Science", chapters: 10 },
     { subject: "English", emoji: "🔤", code: "lefl1", title: "Flamingo", chapters: 8 },
   ],

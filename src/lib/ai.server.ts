@@ -87,7 +87,6 @@ const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
 ];
 
 /** Retired Gemini models that old routes or saved settings may still ask for. */
@@ -97,9 +96,11 @@ const RETIRED_GEMINI_MODELS: Record<string, string> = {
   "gemini-2.5-flash": GEMINI_DEFAULT_MODEL,
   "gemini-2.5-flash-lite": GEMINI_DEFAULT_MODEL,
   "gemini-2.5-flash-preview": GEMINI_DEFAULT_MODEL,
-  "gemini-2.5-pro": "gemini-3.8-flash",
+  "gemini-2.5-pro": GEMINI_DEFAULT_MODEL,
   "gemini-3-flash": GEMINI_DEFAULT_MODEL,
-  "gemini-3-pro": "gemini-3.8-flash",
+  "gemini-3-pro": GEMINI_DEFAULT_MODEL,
+  // gemini-3.8-flash returns 503 for free-tier keys; map it to a working model.
+  "gemini-3.8-flash": GEMINI_DEFAULT_MODEL,
 };
 
 /**
