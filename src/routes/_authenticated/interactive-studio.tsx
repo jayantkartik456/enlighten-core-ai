@@ -51,7 +51,7 @@ const ACTIVITIES: ActivityItem[] = [
   { id: "2", title: "Label the Cell", subject: "Science", emoji: "🔬", description: "Drag and drop cell organelle names", type: "labeling" },
   { id: "3", title: "Match the Following", subject: "Science", emoji: "🔗", description: "Match elements with their symbols", type: "matching" },
   { id: "4", title: "Algebra Balance", subject: "Mathematics", emoji: "⚖️", description: "Solve equations by balancing", type: "puzzle" },
-  { id: "5", title="Solar System Explorer", subject: "Science", emoji: "🪐", description: "Explore planets and their properties", type: "exploration" },
+  { id: "5", title: "Solar System Explorer", subject: "Science", emoji: "🪐", description: "Explore planets and their properties", type: "exploration" },
   { id: "6", title: "Chemical Equation Balancer", subject: "Science", emoji: "⚗️", description: "Balance chemical equations interactively", type: "puzzle" },
   { id: "7", title: "Timeline Builder", subject: "Social Studies", emoji: "📜", description: "Create historical timelines", type: "ordering" },
   { id: "8", title: "Sentence Constructor", subject: "Languages", emoji: "📝", description: "Build sentences from word tiles", type: "fill-blank" },
