@@ -164,6 +164,8 @@ function EbooksPage() {
           </article>
         ))}
 
+      </section>
+
       {!books.length && (
         <div className="glass mt-8 rounded-2xl p-10 text-center text-muted-foreground">
           No NCERT books mapped for{" "}
