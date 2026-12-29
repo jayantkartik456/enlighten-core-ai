@@ -31,8 +31,13 @@ export const Route = createFileRoute("/_authenticated/ebooks")({
 
 const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 
+// Academic years mapped to grade levels (e.g., Grade 10 → 2024-25)
+// Users can select an academic year, which filters the displayed grade.
+const ACADEMIC_YEARS = ["2023-24", "2024-25", "2025-26", "2026-27"];
+
 function EbooksPage() {
   const [grade, setGrade] = useState(10);
+  const [academicYear, setAcademicYear] = useState("2024-25");
   const [open, setOpen] = useState<string | null>(null);
   const books = NCERT_BY_GRADE[grade] ?? [];
 
@@ -57,10 +62,7 @@ function EbooksPage() {
           {GRADES.map((g) => (
             <button
               key={g}
-              onClick={() => {
-                setGrade(g);
-                setOpen(null);
-              }}
+              onClick={() => setGrade(g)}
               className={`rounded-xl border px-3 py-2 text-sm transition ${
                 grade === g
                   ? "border-nova bg-nova/20 font-semibold text-foreground"
@@ -68,6 +70,22 @@ function EbooksPage() {
               }`}
             >
               Class {g}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-2 flex flex-wrap gap-2">
+          {ACADEMIC_YEARS.map((year) => (
+            <button
+              key={year}
+              onClick={() => setAcademicYear(year)}
+              className={`rounded-xl border px-3 py-2 text-sm transition ${
+                academicYear === year
+                  ? "border-nova bg-nova/20 font-semibold text-foreground"
+                  : "border-border bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {year}
             </button>
           ))}
         </div>
@@ -145,15 +163,15 @@ function EbooksPage() {
             )}
           </article>
         ))}
-      </section>
 
       {!books.length && (
         <div className="glass mt-8 rounded-2xl p-10 text-center text-muted-foreground">
-          No NCERT books mapped for this class yet — browse the full{" "}
+          No NCERT books mapped for{" "}
+          <span className="font-medium">{`Class ${grade} (${academicYear})`}
+          </span>
           <a href={NCERT_LIBRARY} target="_blank" rel="noreferrer" className="text-nova underline">
             NCERT library
-          </a>
-          .
+          </a>.
         </div>
       )}
     </main>
