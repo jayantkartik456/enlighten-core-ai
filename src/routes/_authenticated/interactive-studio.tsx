@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "motion/react";
 import {
   Plus, Search, Pin, PinOff, Trash2, Sparkles, Loader2, FileText, BookOpen,
-  GraduationCap, Brain, Microscope, Atom, Flasks, Microscope, Music,
+  GraduationCap, Brain, Atom, Flasks, Music,
   Palette, Image, Layer, Layout, Folder, Menu, MoreHorizontal,
   Settings, HelpCircle, LogOut,
 } from "lucide-react";
