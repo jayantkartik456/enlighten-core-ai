@@ -19,6 +19,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEbookReaderRouteImport } from './routes/_authenticated/ebook-reader'
 import { Route as AuthenticatedEbooksRouteImport } from './routes/_authenticated/ebooks'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
+import { Route as AuthenticatedInteractiveStudioRouteImport } from './routes/_authenticated/interactive-studio'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedNotebookRouteImport } from './routes/_authenticated/notebook'
 import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
@@ -111,6 +112,12 @@ const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
   path: '/homework',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedInteractiveStudioRoute =
+  AuthenticatedInteractiveStudioRouteImport.update({
+    id: '/interactive-studio',
+    path: '/interactive-studio',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
@@ -338,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/ebooks': typeof AuthenticatedEbooksRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/interactive-studio': typeof AuthenticatedInteractiveStudioRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/parent': typeof AuthenticatedParentRoute
@@ -390,6 +398,7 @@ export interface FileRoutesByTo {
   '/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/ebooks': typeof AuthenticatedEbooksRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/interactive-studio': typeof AuthenticatedInteractiveStudioRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/notebook': typeof AuthenticatedNotebookRoute
   '/parent': typeof AuthenticatedParentRoute
@@ -443,6 +452,7 @@ export interface FileRoutesById {
   '/_authenticated/ebook-reader': typeof AuthenticatedEbookReaderRoute
   '/_authenticated/ebooks': typeof AuthenticatedEbooksRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
+  '/_authenticated/interactive-studio': typeof AuthenticatedInteractiveStudioRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/notebook': typeof AuthenticatedNotebookRoute
   '/_authenticated/parent': typeof AuthenticatedParentRoute
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/ebook-reader'
     | '/ebooks'
     | '/homework'
+    | '/interactive-studio'
     | '/leaderboard'
     | '/notebook'
     | '/parent'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/ebook-reader'
     | '/ebooks'
     | '/homework'
+    | '/interactive-studio'
     | '/leaderboard'
     | '/notebook'
     | '/parent'
@@ -601,6 +613,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ebook-reader'
     | '/_authenticated/ebooks'
     | '/_authenticated/homework'
+    | '/_authenticated/interactive-studio'
     | '/_authenticated/leaderboard'
     | '/_authenticated/notebook'
     | '/_authenticated/parent'
@@ -739,6 +752,13 @@ declare module '@tanstack/react-router' {
       path: '/homework'
       fullPath: '/homework'
       preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/interactive-studio': {
+      id: '/_authenticated/interactive-studio'
+      path: '/interactive-studio'
+      fullPath: '/interactive-studio'
+      preLoaderRoute: typeof AuthenticatedInteractiveStudioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/leaderboard': {
@@ -1054,6 +1074,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEbookReaderRoute: typeof AuthenticatedEbookReaderRoute
   AuthenticatedEbooksRoute: typeof AuthenticatedEbooksRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
+  AuthenticatedInteractiveStudioRoute: typeof AuthenticatedInteractiveStudioRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedNotebookRoute: typeof AuthenticatedNotebookRoute
   AuthenticatedParentRoute: typeof AuthenticatedParentRoute
@@ -1084,6 +1105,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEbookReaderRoute: AuthenticatedEbookReaderRoute,
   AuthenticatedEbooksRoute: AuthenticatedEbooksRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
+  AuthenticatedInteractiveStudioRoute: AuthenticatedInteractiveStudioRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedNotebookRoute: AuthenticatedNotebookRoute,
   AuthenticatedParentRoute: AuthenticatedParentRoute,
