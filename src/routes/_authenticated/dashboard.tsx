@@ -15,6 +15,7 @@ import type { User } from "@supabase/supabase-js";
 import {
   ArrowRight,
   Award,
+  Brain,
   BookOpen,
   CheckCircle2,
   Clock,
