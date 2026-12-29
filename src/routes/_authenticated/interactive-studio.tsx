@@ -68,6 +68,7 @@ function InteractiveStudioPage() {
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const canvasRef = useRef(null);
   const [selectedActivity, setSelectedActivity] = useState<ActivityItem | null>(null);
 
   const { data: activities = [] } = useQuery({
