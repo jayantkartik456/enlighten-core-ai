@@ -33,6 +33,8 @@ export function PdfViewer({ src, title, fallbackHref }: PdfViewerProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resizeTick, setResizeTick] = useState(0);
+  const [retryTick, setRetryTick] = useState(0);
+  const [useBrowserViewer, setUseBrowserViewer] = useState(false);
 
   // Re-render when the reader panel changes width.
   useEffect(() => {
@@ -60,6 +62,7 @@ export function PdfViewer({ src, title, fallbackHref }: PdfViewerProps) {
     setPageNum(1);
     setZoom(1);
     setPdfDoc(null);
+    setUseBrowserViewer(false);
 
     (async () => {
       try {
@@ -99,7 +102,7 @@ export function PdfViewer({ src, title, fallbackHref }: PdfViewerProps) {
         /* ignore */
       }
     };
-  }, [src]);
+  }, [src, retryTick]);
 
   // Render the current page onto the canvas.
   useEffect(() => {
@@ -174,39 +177,75 @@ export function PdfViewer({ src, title, fallbackHref }: PdfViewerProps) {
         ref={containerRef}
         className="relative h-[60vh] min-h-[420px] w-full overflow-auto bg-muted/40 p-2 sm:p-3"
       >
-        <canvas
-          ref={canvasRef}
-          className="mx-auto block rounded-md bg-white shadow-sm"
-          aria-label={title ? `${title} — page ${pageNum}` : "E-book page"}
-        />
+        {useBrowserViewer ? (
+          <>
+            <iframe
+              src={src}
+              title={title || "PDF document"}
+              className="h-full min-h-[420px] w-full rounded-md bg-white"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setUseBrowserViewer(false);
+                setRetryTick((t) => t + 1);
+              }}
+              className="absolute right-3 top-3 rounded-lg text-xs shadow"
+            >
+              Back to page view
+            </Button>
+          </>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className="mx-auto block rounded-md bg-white shadow-sm"
+            aria-label={title ? `${title} — page ${pageNum}` : "E-book page"}
+          />
+        )}
 
-        {loading && !error && (
+        {loading && !error && !useBrowserViewer && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/40">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         )}
 
-        {error && (
+        {error && !useBrowserViewer && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/80 p-6 text-center text-sm text-muted-foreground">
             <p className="font-medium text-foreground">Couldn’t display this PDF</p>
-            <p className="text-xs">{error}</p>
-            <div className="flex gap-2 mt-3">
+            <p className="max-w-md text-xs">
+              {/404|Unexpected server response|Invalid PDF structure/i.test(error)
+                ? "NCERT isn’t serving this chapter file right now (it may have been renumbered). Try Retry, the browser viewer, or open it on NCERT."
+                : error}
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setRetryTick((t) => t + 1)}
+                className="rounded-lg text-xs"
+              >
+                Retry
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setUseBrowserViewer(true);
+                }}
+                className="rounded-lg text-xs"
+              >
+                Open in browser viewer
+              </Button>
               <a
                 href={fallback}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                className="inline-flex items-center gap-1 rounded-lg border border-primary px-3 py-1.5 text-xs text-primary hover:underline"
               >
-                <ExternalLink className="h-3 w-3" /> Open PDF in new tab
+                <ExternalLink className="h-3 w-3" /> Open on NCERT
               </a>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => window.open(fallback, "_blank")}
-                className="px-3 py-1.5 text-xs rounded border border-primary text-primary"
-              >
-                View on NCERT
-              </Button>
             </div>
           </div>
         )}

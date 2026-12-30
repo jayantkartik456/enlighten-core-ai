@@ -210,7 +210,7 @@ function NotebookPage() {
             />
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
               No notes yet.<br />Hit + to create one.
@@ -340,7 +340,7 @@ function NotebookPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="prose prose-sm max-w-none flex-1 overflow-y-auto p-4">
+                  <div className="prose prose-sm max-w-none min-h-0 flex-1 overflow-y-auto p-4">
                     {aiLoading && !aiOutput ? (
                       <div className="inline-flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Thinking…</div>
                     ) : (
@@ -351,7 +351,7 @@ function NotebookPage() {
               ) : (
                 <>
                   <div className="border-b border-border/40 p-3 text-sm font-semibold text-muted-foreground">Preview</div>
-                  <div className="prose prose-sm max-w-none flex-1 overflow-y-auto p-4">
+                  <div className="prose prose-sm max-w-none min-h-0 flex-1 overflow-y-auto p-4">
                     <ReactMarkdown>{draft.content || "_Nothing to preview_"}</ReactMarkdown>
                   </div>
                 </>

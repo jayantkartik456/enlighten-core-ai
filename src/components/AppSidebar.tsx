@@ -53,6 +53,7 @@ import { LogoMark } from "./LogoMark";
 
 const nav = [
   { to: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
+  { to: "/interactive-studio", key: "nav.customLessons", icon: Brain },
   { to: "/courses", key: "nav.courses", icon: BookOpen },
   { to: "/ebooks", key: "nav.ebooks", icon: Book },
   { to: "/ebook-reader", key: "nav.ebookReader", icon: FileText },

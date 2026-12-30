@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles, Bot, User, Loader2, Globe, Search } from "lucide-react";
+import { Send, Sparkles, Bot, User, Loader2, Globe, Search, Paperclip, X, Volume2, VolumeX, Square, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { readAiTextStream } from "@/lib/ai-stream";
 import { apiFetch } from "@/lib/api-client";
+import { extractTextFromFile, isReadableFile } from "@/lib/file-text";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -43,67 +44,82 @@ const SUGGESTIONS = [
 
 function useVoiceTutor() {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [utterance, setUtterance] = useState<SpeechSynthesisUtterance | null>(null);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const pendingRef = useRef(0);
 
   // Load voices on mount
   useEffect(() => {
-    if (!("speechSynthesis" in window)) {
-      toast.info("Text-to-speech not supported in this browser.");
-      return;
-    }
+    if (!("speechSynthesis" in window)) return;
     const loadVoices = () => {
-      const v = (window as any).speechSynthesis.getVoices();
+      const v = window.speechSynthesis.getVoices();
       setVoices(v);
-      // Try to find a good educational voice
-      const engVoice = v.find((v: any) => v.name.includes("Google") || v.name.includes("en-US"));
-      if (engVoice) setSelectedVoice(engVoice);
+      if (!v.length) return;
+      const pick =
+        v.find((x) => x.lang?.toLowerCase().startsWith("en-in")) ||
+        v.find((x) => /google us english/i.test(x.name)) ||
+        v.find((x) => x.lang?.toLowerCase().startsWith("en")) ||
+        v[0];
+      if (pick) setSelectedVoice(pick);
     };
     loadVoices();
-    (window as any).speechSynthesis.addEventListener("voiceschanged", loadVoices);
-    return () => (window as any).speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+      window.speechSynthesis.cancel();
+    };
   }, []);
 
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) {
-      toast.info("Text-to-speech not supported in this browser.");
-      return;
-    }
-    (window as any).speechSynthesis.cancel();
-
-    const utt = new SpeechSynthesisUtterance(text);
-    utt.rate = 1; // Normal speed
-    utt.pitch = 1; // Normal pitch
-    utt.volume = 1; // Full volume
-    utt.lang = "en-US";
-
-    if (selectedVoice) {
-      utt.voice = selectedVoice;
-    }
-
-    setIsSpeaking(true);
-    setUtterance(utt);
-
-    utt.onend = () => {
+  /**
+   * Speak `text` once, sentence by sentence. Callers must NOT call this per
+   * streamed chunk (cancel+restart per chunk caused synthesis errors).
+   * "interrupted"/"canceled" errors from our own stop() are not failures.
+   */
+  const speak = (text: string, rate = 1) => {
+    if (!("speechSynthesis" in window)) return;
+    const clean = text
+      .replace(/[*_`#>[\]()]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!clean) return;
+    try {
+      window.speechSynthesis.cancel();
+      pendingRef.current = 0;
+      const sentences = clean.match(/[^.!?]+[.!?]+["')]?|[^.!?]+$/g) ?? [clean];
+      const chunks = sentences.length > 1 ? sentences : [clean];
+      chunks.forEach((chunk, i) => {
+        const utt = new SpeechSynthesisUtterance(chunk.trim());
+        utt.rate = rate;
+        utt.pitch = 1;
+        utt.volume = 1;
+        utt.lang = selectedVoice?.lang || "en-IN";
+        if (selectedVoice) utt.voice = selectedVoice;
+        pendingRef.current += 1;
+        utt.onstart = () => setIsSpeaking(true);
+        utt.onend = () => {
+          pendingRef.current -= 1;
+          if (pendingRef.current <= 0) setIsSpeaking(false);
+        };
+        utt.onerror = (event: any) => {
+          pendingRef.current -= 1;
+          if (pendingRef.current <= 0) setIsSpeaking(false);
+          const err = String(event?.error || "");
+          if (err && err !== "canceled" && err !== "interrupted" && i === 0) {
+            toast.error(`Speech synthesis couldn't play (${err}). The text reply is shown above.`);
+          }
+        };
+        window.speechSynthesis.speak(utt);
+      });
+    } catch {
       setIsSpeaking(false);
-      setUtterance(null);
-    };
-
-    utt.onerror = (event: any) => {
-      setIsSpeaking(false);
-      setUtterance(null);
-      toast.error("Speech synthesis error: " + (event.error || "unknown"));
-    };
-
-    (window as any).speechSynthesis.speak(utt);
+    }
   };
 
   const stop = () => {
     if ("speechSynthesis" in window) {
-      (window as any).speechSynthesis.cancel();
+      pendingRef.current = 0;
+      window.speechSynthesis.cancel();
       setIsSpeaking(false);
-      setUtterance(null);
     }
   };
 
@@ -119,6 +135,85 @@ function AiTutor() {
   const endRef = useRef<HTMLDivElement>(null);
   const bootedRef = useRef(false);
   const { isSpeaking, speak, stop } = useVoiceTutor();
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [attachment, setAttachment] = useState<{ name: string; text: string; readable: boolean } | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Speech-to-text (mic) — appends the transcript into the input box.
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  useEffect(() => {
+    const w = window as any;
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) return;
+    const rec: any = new Ctor();
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.lang = "en-IN";
+    rec.onresult = (event: any) => {
+      let transcript = "";
+      for (let i = event.resultIndex ?? 0; i < event.results.length; i++) {
+        transcript += event.results[i][0]?.transcript ?? "";
+      }
+      transcript = transcript.trim();
+      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    return () => {
+      try { rec.stop(); } catch { /* not started */ }
+      recognitionRef.current = null;
+    };
+  }, []);
+  const toggleMic = () => {
+    const rec = recognitionRef.current;
+    if (!rec) {
+      toast.info("Voice input is not supported in this browser — type your question instead.");
+      return;
+    }
+    if (listening) {
+      try { rec.stop(); } catch { /* ignore */ }
+      setListening(false);
+    } else {
+      stop();
+      try {
+        rec.lang = "en-IN";
+        rec.start();
+        setListening(true);
+      } catch {
+        setListening(false);
+        toast.error("Could not start the microphone. Check browser permission.");
+      }
+    }
+  };
+
+  const onAttachFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 30 * 1024 * 1024) {
+      toast.error("File is too large (max 30 MB).");
+      return;
+    }
+    const readable = isReadableFile(file);
+    setExtracting(true);
+    try {
+      const text = readable ? await extractTextFromFile(file) : "";
+      setAttachment({ name: file.name, text, readable });
+      toast.success(
+        readable && text
+          ? `Read ${file.name} (${text.length.toLocaleString()} characters) — now ask about it.`
+          : `Attached ${file.name}. Images are referenced by name; PDFs and text files are read in full.`,
+      );
+    } catch {
+      setAttachment({ name: file.name, text: "", readable: false });
+      toast.error(`Attached ${file.name}, but its text could not be read.`);
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -135,13 +230,23 @@ function AiTutor() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) throw new Error("Please sign in to use the AI Tutor.");
+      const apiMessages = nextMsgs.map((m, i) =>
+        i === nextMsgs.length - 1 && attachment
+          ? {
+              role: m.role,
+              content: attachment.text
+                ? `[Attached file "${attachment.name}" — full extracted text follows]\n${attachment.text}\n[End of attached file]\n\n${m.content}`
+                : `[The student attached a file named "${attachment.name}" (image/other — no readable text). If asked about it, say what you can see from the name and ask them to describe it or upload a PDF/text version.]\n\n${m.content}`,
+            }
+          : m,
+      );
       const res = await apiFetch("/api/ai-tutor", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ messages: nextMsgs, web: webOverride ?? web }),
+        body: JSON.stringify({ messages: apiMessages, web: webOverride ?? web }),
       });
       if (!res.ok || !res.body) {
         if (res.status === 429) throw new Error("Rate limit hit — try again in a moment.");
@@ -151,15 +256,18 @@ function AiTutor() {
         throw new Error(detail.slice(0, 300) || `AI request failed (${res.status})`);
       }
       setMessages((m) => [...m, { role: "assistant", content: "" }]);
+      let finalText = "";
       await readAiTextStream(res.body, (text: string) => {
-        // Speak the delivered text
-        speak(text);
+        finalText = text;
         setMessages((m) => {
           const copy = [...m];
           copy[copy.length - 1] = { role: "assistant", content: text };
           return copy;
         });
       });
+      // Speak ONCE with the completed reply (speaking per streamed chunk
+      // repeatedly cancelled/restarted synthesis — the reported error).
+      if (voiceOn && finalText.trim()) speak(finalText);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
       setMessages((m) => {
@@ -207,6 +315,33 @@ function AiTutor() {
             <Globe className="h-4 w-4" />
             Web research {web ? "ON" : "OFF"}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (voiceOn) stop();
+              setVoiceOn((v) => !v);
+            }}
+            aria-pressed={voiceOn}
+            title={voiceOn ? "Replies are read aloud — click to mute (also stops current speech)" : "Replies are silent — click to hear them read aloud"}
+            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              voiceOn
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {voiceOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            Voice {voiceOn ? "ON" : "OFF"}
+          </button>
+          {isSpeaking && (
+            <button
+              type="button"
+              onClick={stop}
+              className="inline-flex items-center gap-2 rounded-xl border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+            >
+              <Square className="h-3.5 w-3.5" /> Stop
+            </button>
+          )}
         </div>
 
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -217,7 +352,7 @@ function AiTutor() {
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto py-6">
         {messages.length === 0 ? (
           <div className="mx-auto max-w-lg py-10 text-center">
             <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-nova glow-nova animate-glow-pulse">
@@ -278,6 +413,24 @@ function AiTutor() {
         )}
       </div>
 
+      {attachment && (
+        <div className="mb-2 flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs">
+          <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate font-medium">{attachment.name}</span>
+          <span className="shrink-0 text-muted-foreground">
+            {attachment.text ? `${attachment.text.length.toLocaleString()} chars read` : "reference only"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setAttachment(null)}
+            aria-label="Remove attachment"
+            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -286,9 +439,40 @@ function AiTutor() {
         className="glass-strong sticky bottom-4 flex items-center gap-2 rounded-2xl p-2 shadow-elevated"
       >
         <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.txt,.md,.csv,.json,.log,.png,.jpg,.jpeg,.webp"
+          className="hidden"
+          onChange={onAttachFile}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={extracting || loading}
+          title="Attach a PDF or text file — its text is read and sent to the tutor with your question"
+          aria-label="Attach file"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+        >
+          {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={toggleMic}
+          disabled={loading}
+          title={listening ? "Stop listening" : "Ask by voice"}
+          aria-label={listening ? "Stop voice input" : "Voice input"}
+          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:opacity-50 ${
+            listening
+              ? "border-destructive/60 bg-destructive/10 text-destructive"
+              : "border-border bg-card text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        </button>
+        <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={web ? "Ask anything, or paste a website link…" : "Ask anything…"}
+          placeholder={listening ? "Listening… speak now" : web ? "Ask anything, attach a file, or paste a website link…" : "Ask anything, or attach a file…"}
           disabled={loading}
           className="flex-1 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-muted-foreground"
         />

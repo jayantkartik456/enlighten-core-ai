@@ -3,48 +3,69 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  ArrowRight,
   BookOpen,
+  Bookmark,
+  Bot,
   Circle,
+  Clock,
   Download,
   Eraser,
   ExternalLink,
+  FlaskConical,
   GraduationCap,
   Layers,
+  LayoutGrid,
+  Library,
   Minus,
   Pencil,
+  Play,
   Plus,
+  Puzzle,
   Search,
   Sparkles,
   Square,
+  Star,
   Trash2,
   Type,
   Undo2,
+  Wand2,
   ZoomIn,
   ZoomOut,
   type LucideIcon,
-  PlayCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { NCERT_BY_GRADE } from "@/lib/ebooks";
+import {
+  CURATED_LESSONS,
+  buildGenericLesson,
+  type StudioLesson,
+} from "@/lib/studio-lessons";
+import { LessonPlayer, type PlayerMode } from "@/components/studio/LessonPlayer";
+import { AiClassroom } from "@/components/studio/AiClassroom";
+import { ACTIVITIES, ActivityPlayer, type ActivityDef } from "@/components/studio/Activities";
 
 export const Route = createFileRoute("/_authenticated/interactive-studio")({
   component: InteractiveStudioPage,
   head: () => ({
     meta: [
-      { title: "Interactive Learning Studio — EduNova AI" },
+      { title: "Custom Lessons — Interactive Learning Studio · EduNova AI" },
       {
         name: "description",
-        content: "Interactive lessons, simulations, whiteboard and activities for school subjects, courses and your own topics.",
+        content: "Guided narrated lessons, an AI classroom tutor, interactive activities, virtual labs and a digital whiteboard for school subjects, courses and your own topics.",
       },
-      { property: "og:title", content: "Interactive Learning Studio — EduNova AI" },
+      { property: "og:title", content: "Custom Lessons — EduNova AI Interactive Studio" },
       {
         property: "og:description",
-        content: "Teach and explore school subjects, courses and custom topics with interactive activities and a digital whiteboard.",
+        content: "Learn with guided lessons, a live AI tutor on the board, hands-on activities and virtual labs.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
 });
+
+/* ------------------------------------------------------------------ types */
 
 type Tool = "pen" | "eraser" | "rect" | "ellipse" | "line" | "text";
 type Pt = { x: number; y: number };
@@ -56,60 +77,6 @@ type Shape =
 
 const COLORS = ["#0F172A", "#1E3A8A", "#2563EB", "#DC2626", "#059669", "#D97706", "#7C3AED", "#DB2777"];
 const uid = () => Math.random().toString(36).slice(2, 12);
-const CUSTOM_KEY = "edu-nova-studio-custom-items-v1";
-const THEME_MODELS = {
-  "practicetime": { primary: "#0F172A", secondary: "#1E3A8A", accent: "#3B82F6", card: "#F8F9FA" },
-  "ahaboard":   { primary: "#0C4A6E", secondary: "#E0F2FE",    accent: "#0891B2", card: "#ECFDFF" },
-};
-const CURRENT_THEME = "practicetime";
-
-interface ActivityItem {
-  id: string;
-  title: string;
-  subject: string;
-  emoji: string;
-  description: string;
-  type: "matching" | "labeling" | "ordering" | "fill-blank" | "categorize" | "sort" | "puzzle" | "exploration";
-}
-
-const ACTIVITIES: ActivityItem[] = [
-  { id: "1", title: "Fraction Visualizer", subject: "Mathematics", emoji: "➗", description: "Draw fraction bars and shade parts to see the value.", type: "puzzle" },
-  { id: "2", title: "Label the Cell", subject: "Science", emoji: "🔬", description: "Sketch a cell and label each organelle with the text tool.", type: "labeling" },
-  { id: "3", title: "Match the Following", subject: "Science", emoji: "🔗", description: "Draw lines matching elements with their symbols.", type: "matching" },
-  { id: "4", title: "Algebra Balance", subject: "Mathematics", emoji: "⚖️", description: "Solve equations by balancing both sides on the board.", type: "puzzle" },
-  { id: "5", title: "Solar System Explorer", subject: "Science", emoji: "🪐", description: "Draw the planets in order and note their properties.", type: "exploration" },
-  { id: "6", title: "Chemical Equation Balancer", subject: "Science", emoji: "⚗️", description: "Balance chemical equations interactively, step by step.", type: "puzzle" },
-  { id: "7", title: "Timeline Builder", subject: "Social Studies", emoji: "📜", description: "Create a historical timeline with dated events.", type: "ordering" },
-  { id: "8", title: "Sentence Constructor", subject: "Languages", emoji: "📝", description: "Build sentences from word tiles using the text tool.", type: "fill-blank" },
-];
-
-/* ------------------------------------------------------- lesson sources */
-
-type LessonKind = "activity" | "school" | "course" | "custom";
-
-interface LessonSource {
-  kind: LessonKind;
-  key: string;
-  title: string;
-  subtitle: string;
-  emoji: string;
-  topics: string[];
-  detail?: string | null;
-  href?: string;
-  hrefLabel?: string;
-  courseSlug?: string;
-  subjectId?: string;
-}
-
-const activityToLesson = (a: ActivityItem): LessonSource => ({
-  kind: "activity",
-  key: `activity-${a.id}`,
-  title: a.title,
-  subtitle: `${a.subject} · ${a.type} — ${a.description}`,
-  emoji: a.emoji,
-  topics: [],
-  detail: a.description,
-});
 
 interface SchoolSubjectRow {
   id: string;
@@ -221,60 +188,243 @@ function wrapText(text: string, maxChars = 64): string[] {
   return lines;
 }
 
+/* ------------------------------------------------------------- persistence */
+
+const HISTORY_KEY = "edunova-studio-history-v1";
+const XP_KEY = "edunova-studio-xp-v1";
+const NAME_KEY = "edunova-student-name-v1";
+
+interface HistoryEntry {
+  lesson: StudioLesson;
+  ts: number;
+  sceneIdx: number;
+}
+
+function readHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((e) => e?.lesson?.scenes?.length) : [];
+  } catch {
+    return [];
+  }
+}
+function readXp(): number {
+  try {
+    return Number(localStorage.getItem(XP_KEY) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+type StudioView = "home" | "intro" | "player" | "classroom" | "activities" | "whiteboard" | "mylessons";
+
+const CURATED_BY_CODE: Record<string, string> = {
+  hegp1: "curated-percentages",
+  hegp2: "curated-percentages",
+  fecu1: "curated-cell",
+  gecu1: "curated-cell",
+  hecu1: "curated-cell",
+};
+
+/* ------------------------------------------------------------------- lab */
+
+function PendulumLab() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [length, setLength] = useState(1.2); // metres (scaled)
+  const [amplitude, setAmplitude] = useState(35); // degrees
+  const [running, setRunning] = useState(true);
+  const stateRef = useRef({ length, amplitude, running });
+  stateRef.current = { length, amplitude, running };
+
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const draw = (now: number) => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          const { length: L, amplitude: A, running: R } = stateRef.current;
+          const W = canvas.width;
+          const H = canvas.height;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = "#F8FAFC";
+          ctx.fillRect(0, 0, W, H);
+          // stand
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 130, 34);
+          ctx.lineTo(W / 2 + 130, 34);
+          ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 60, 34);
+          ctx.lineTo(W / 2 - 95, 12);
+          ctx.moveTo(W / 2 + 60, 34);
+          ctx.lineTo(W / 2 + 95, 12);
+          ctx.stroke();
+          const t = R ? (now - start) / 1000 : 0;
+          const omega = Math.sqrt(9.81 / L);
+          const theta = (A * Math.PI) / 180 * Math.sin(t * omega);
+          const rod = 150 * L;
+          const pivotX = W / 2;
+          const pivotY = 34;
+          const bobX = pivotX + rod * Math.sin(theta);
+          const bobY = pivotY + rod * Math.cos(theta);
+          ctx.strokeStyle = "#0F172A";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(pivotX, pivotY);
+          ctx.lineTo(bobX, bobY);
+          ctx.stroke();
+          ctx.fillStyle = "#DC2626";
+          ctx.beginPath();
+          ctx.arc(bobX, bobY, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#991B1B";
+          ctx.beginPath();
+          ctx.arc(bobX - 6, bobY - 6, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#475569";
+          ctx.font = "14px system-ui";
+          ctx.fillText(`θ = ${((theta * 180) / Math.PI).toFixed(1)}°`, 14, H - 14);
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const period = 2 * Math.PI * Math.sqrt(length / 9.81);
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-3xl">🧪</span>
+        <div className="flex-1">
+          <h3 className="font-display text-lg font-bold">Virtual Lab — Pendulum</h3>
+          <p className="text-xs text-muted-foreground">
+            Change length and amplitude. Notice: period depends on <strong>length</strong>, not amplitude or mass.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRunning((r) => !r)}
+          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:border-nova"
+        >
+          {running ? "Pause swing" : "Resume swing"}
+        </button>
+      </div>
+      <canvas ref={canvasRef} width={560} height={300} className="mt-4 w-full rounded-xl border border-border" aria-label="Pendulum simulation" />
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="text-sm">
+          <span className="flex justify-between font-medium">
+            <span>Length</span>
+            <span>{length.toFixed(1)} m</span>
+          </span>
+          <input type="range" min={0.4} max={2} step={0.1} value={length} onChange={(e) => setLength(Number(e.target.value))} className="w-full" aria-label="Pendulum length" />
+        </label>
+        <label className="text-sm">
+          <span className="flex justify-between font-medium">
+            <span>Starting angle</span>
+            <span>{amplitude}°</span>
+          </span>
+          <input type="range" min={5} max={60} step={1} value={amplitude} onChange={(e) => setAmplitude(Number(e.target.value))} className="w-full" aria-label="Starting angle" />
+        </label>
+      </div>
+      <p className="mt-3 rounded-xl bg-slate-900 px-4 py-3 font-mono text-sm font-semibold text-emerald-300">
+        T = 2π√(L/g) = {period.toFixed(2)} s per swing
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        Try it: double the length and watch swings slow down. Change the angle — the period stays (almost) the same. That is why pendulum clocks keep time!
+      </p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ page */
 
 function InteractiveStudioPage() {
+  const [view, setView] = useState<StudioView>("home");
+  const [selectedLesson, setSelectedLesson] = useState<StudioLesson>(CURATED_LESSONS[0]);
+  const [classroomLesson, setClassroomLesson] = useState<StudioLesson>(CURATED_LESSONS[0]);
+  const [playerMode, setPlayerMode] = useState<PlayerMode>("guided");
+  const [resumeScene, setResumeScene] = useState(0);
+  const [activeActivity, setActiveActivity] = useState<ActivityDef | null>(null);
+  const [search, setSearch] = useState("");
+
+  // Finder (PracticeTime-style): class → book part → chapter
+  const [finderGrade, setFinderGrade] = useState(8);
+  const [finderCode, setFinderCode] = useState("");
+  const [finderChapter, setFinderChapter] = useState(1);
+  const [aiTopic, setAiTopic] = useState("");
+
+  // Progress
+  const [history, setHistory] = useState<HistoryEntry[]>(() => readHistory());
+  const [xpTotal, setXpTotal] = useState<number>(() => readXp());
+  const [studentName, setStudentName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(NAME_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+
+  // Whiteboard
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState("#0F172A");
   const [strokeWidth, setStrokeWidth] = useState(3);
   const [zoom, setZoom] = useState(1);
-  const [title, setTitle] = useState("Untitled Board");
+  const [boardTitle, setBoardTitle] = useState("Untitled Board");
   const [shapes, setShapes] = useState<Shape[]>([]);
-  const [search, setSearch] = useState("");
-  const [lesson, setLesson] = useState<LessonSource>(() => activityToLesson(ACTIVITIES[0]));
-  const [topic, setTopic] = useState<string | null>(null);
+  const [boardTopic, setBoardTopic] = useState<string | null>(null);
   const [schoolSubjectId, setSchoolSubjectId] = useState<string | null>(null);
-  const [learningMode, setLearningMode] = useState<"guided" | "explore" | "challenge">("guided");
-  const [lessonPath, setLessonPath] = useState<string[]>([]);
-  const [currentSection, setCurrentSection] = useState(0);
-  const [showLessonPlayer, setShowLessonPlayer] = useState(false);
+  const [textDraft, setTextDraft] = useState<{ x: number; y: number; value: string } | null>(null);
+  const [chaptersBySubject, setChaptersBySubject] = useState<Record<string, ChapterRow[]>>({});
 
-  // Custom subjects / courses / topics (synced to Supabase profile)
+  // Custom subjects / courses / topics
   const [customItems, setCustomItems] = useState<CustomItem[]>([]);
+  const customLoadedRef = useRef(false);
   const [cKind, setCKind] = useState<CustomKind>("subject");
   const [cName, setCName] = useState("");
   const [cCategory, setCCategory] = useState("");
   const [cTopics, setCTopics] = useState("");
-  const [cEmoji, setCEmoji] = useState("");
-  const [busyCustom, setBusyCustom] = useState(false);
+  const [cEmoji, setCEemoji] = useState("");
 
-  // Fetch custom items from user's Supabase profile on mount
-  const { data: profileData, isLoading: profileLoading } = useQuery({
+  const { data: profileData } = useQuery({
     queryKey: ["studio-profile-custom"],
     queryFn: async () => {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
-      if (!userId) return [];
-      let profile: any = null;
+      if (!userId) return [] as CustomItem[];
       try {
         const { data: pdata } = await supabase.from("profiles").select("custom_items").eq("id", userId).maybeSingle();
-        profile = pdata;
-      } catch { /* ignored */ }
-      if (!profile?.custom_items) return [];
-      // profile.custom_items is JSONB array; normalize to CustomItem[]
-      return (profile.custom_items as any[])?.map((c: any) => ({
-        id: c.id || uid(),
-        kind: c.kind || "subject",
-        name: c.name || "",
-        category: c.category || "",
-        topics: c.topics || [],
-        emoji: c.emoji || CUSTOM_EMOJI[(c.kind as CustomKind) || "subject"],
-      })) ?? [];
+        const raw = (pdata as any)?.custom_items;
+        if (!Array.isArray(raw)) return [] as CustomItem[];
+        return raw.map((c: any) => ({
+          id: c.id || uid(),
+          kind: (c.kind as CustomKind) || "subject",
+          name: c.name || "",
+          category: c.category || "",
+          topics: Array.isArray(c.topics) ? c.topics : [],
+          emoji: c.emoji || CUSTOM_EMOJI[(c.kind as CustomKind) || "subject"],
+        }));
+      } catch {
+        return [] as CustomItem[];
+      }
     },
-    enabled: true,
   });
 
-  /* School subjects from the user's schools */
+  useEffect(() => {
+    if (profileData !== undefined && !customLoadedRef.current) {
+      customLoadedRef.current = true;
+      if (profileData.length) setCustomItems(profileData);
+    }
+  }, [profileData]);
+
   const { data: schoolData } = useQuery({
     queryKey: ["studio-school-subjects"],
     queryFn: async () => {
@@ -306,7 +456,12 @@ function InteractiveStudioPage() {
     },
   });
 
-  /* Courses catalogue */
+  useEffect(() => {
+    if (schoolSubjectId && chapters) {
+      setChaptersBySubject((prev) => ({ ...prev, [schoolSubjectId]: chapters }));
+    }
+  }, [chapters, schoolSubjectId]);
+
   const { data: courses } = useQuery({
     queryKey: ["studio-courses"],
     queryFn: async () => {
@@ -326,15 +481,204 @@ function InteractiveStudioPage() {
     return m;
   }, [schoolData]);
 
-  // When chapters for the selected school subject arrive, use them as topics.
-  useEffect(() => {
-    if (!schoolSubjectId || !chapters) return;
-    setLesson((prev) =>
-      prev.kind === "school" && prev.subjectId === schoolSubjectId
-        ? { ...prev, topics: chapters.map((c) => c.title).filter((t): t is string => Boolean(t)) }
-        : prev,
-    );
-  }, [chapters, schoolSubjectId]);
+  /* ----------------------------------------------------- history / xp */
+
+  const awardXp = (n: number) => {
+    setXpTotal((prev) => {
+      const next = prev + n;
+      try {
+        localStorage.setItem(XP_KEY, String(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const recordHistory = (lesson: StudioLesson, sceneIdx = 0) => {
+    setHistory((prev) => {
+      const entry: HistoryEntry = { lesson, ts: Date.now(), sceneIdx };
+      const next = [entry, ...prev.filter((e) => e.lesson.id !== lesson.id)].slice(0, 8);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+
+  const openLesson = (lesson: StudioLesson, target: StudioView = "intro", sceneIdx = 0) => {
+    setSelectedLesson(lesson);
+    setResumeScene(sceneIdx);
+    recordHistory(lesson, sceneIdx);
+    if (target === "classroom") setClassroomLesson(lesson);
+    setView(target);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  /* ---------------------------------------------------------- finder */
+
+  const finderBooks = NCERT_BY_GRADE[finderGrade] ?? [];
+  const finderBook = finderBooks.find((b) => b.code === finderCode) ?? finderBooks[0];
+
+  const changeFinderGrade = (g: number) => {
+    setFinderGrade(g);
+    const books = NCERT_BY_GRADE[g] ?? [];
+    setFinderCode(books[0]?.code ?? "");
+    setFinderChapter(1);
+  };
+
+  const openFinderLesson = () => {
+    if (!finderBook) return;
+    const curatedId = CURATED_BY_CODE[finderBook.code];
+    const curated = CURATED_LESSONS.find((l) => l.id === curatedId);
+    if (curated) {
+      openLesson(curated);
+      return;
+    }
+    const lesson = buildGenericLesson({
+      id: `ncert-${finderBook.code}-${finderChapter}`,
+      title: `${finderBook.subject} — Chapter ${finderChapter}`,
+      subtitle: `${finderBook.title} • Class ${finderGrade}`,
+      subject: finderBook.subject,
+      classLabel: `Class ${finderGrade}`,
+      bookLabel: `${finderBook.title} (${finderBook.code})`,
+      emoji: finderBook.emoji,
+      kindLabel: "NCERT Lesson",
+      topics: [finderBook.subject, finderBook.title, `Chapter ${finderChapter} concepts`, "Examples and practice"],
+      ncertCode: finderBook.code,
+      ncertChapter: finderChapter,
+    });
+    openLesson(lesson);
+  };
+
+  const generateFromTopic = (topic: string, goClassroom = false) => {
+    const t = topic.trim();
+    if (!t) {
+      toast.error("Type a topic first — anything you want to learn.");
+      return;
+    }
+    const lesson = buildGenericLesson({
+      id: `custom-topic-${uid()}`,
+      title: t,
+      subject: "AI Lesson Generator",
+      emoji: "✨",
+      kindLabel: "AI Generated",
+      topics: [t, "Key terms", "Worked example", "Practice"],
+    });
+    if (goClassroom) {
+      setClassroomLesson(lesson);
+      recordHistory(lesson);
+      setView("classroom");
+    } else {
+      openLesson(lesson);
+    }
+    window.scrollTo({ top: 0 });
+  };
+
+  /* ------------------------------------------------------ custom items */
+
+  async function saveCustomItemsToProfile(nextItems: CustomItem[]) {
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData.user?.id;
+    if (!userId) return;
+    await (supabase.from("profiles") as any)
+      .update({ custom_items: nextItems })
+      .eq("id", userId);
+  }
+
+  function addCustom(openAfter = false) {
+    const name = cName.trim();
+    if (!name) {
+      toast.error("Give your subject, course or topic a name first.");
+      return;
+    }
+    const topics = cTopics.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
+    const item: CustomItem = {
+      id: uid(),
+      kind: cKind,
+      name,
+      category: cCategory.trim(),
+      topics,
+      emoji: cEmoji.trim() || CUSTOM_EMOJI[cKind],
+    };
+    const next = [item, ...customItems];
+    setCustomItems(next);
+    void saveCustomItemsToProfile(next).then(() => {
+      toast.success(`Added “${name}” to My Lessons`);
+    });
+    setCName("");
+    setCCategory("");
+    setCTopics("");
+    setCEemoji("");
+    if (openAfter) {
+      const lesson = buildGenericLesson({
+        id: `custom-${item.id}`,
+        title: item.name,
+        subtitle: `${CUSTOM_KIND_LABEL[item.kind]}${item.category ? ` • ${item.category}` : ""}`,
+        subject: item.category || CUSTOM_KIND_LABEL[item.kind],
+        emoji: item.emoji,
+        kindLabel: "My Lesson",
+        topics: item.topics,
+      });
+      openLesson(lesson);
+    }
+  }
+
+  function deleteCustom(id: string) {
+    const next = customItems.filter((c) => c.id !== id);
+    setCustomItems(next);
+    void saveCustomItemsToProfile(next).then(() => toast.success("Removed from My Lessons"));
+  }
+
+  function customToLesson(item: CustomItem) {
+    return buildGenericLesson({
+      id: `custom-${item.id}`,
+      title: item.name,
+      subtitle: `${CUSTOM_KIND_LABEL[item.kind]}${item.category ? ` • ${item.category}` : ""}`,
+      subject: item.category || CUSTOM_KIND_LABEL[item.kind],
+      emoji: item.emoji,
+      kindLabel: "My Lesson",
+      topics: item.topics,
+    });
+  }
+
+  function schoolSubjectToLesson(s: SchoolSubjectRow) {
+    const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
+    const school = schoolById.get(s.school_id);
+    const chs = chaptersBySubject[s.id] ?? [];
+    return buildGenericLesson({
+      id: `school-${s.id}`,
+      title: s.name,
+      subtitle: [grade?.grade_level ? `Class ${grade.grade_level}` : null, school?.name, school?.board].filter(Boolean).join(" • "),
+      subject: s.name,
+      classLabel: grade?.grade_level ? `Class ${grade.grade_level}` : "",
+      bookLabel: school?.name ?? "School subject",
+      emoji: s.emoji || "📚",
+      kindLabel: "School Lesson",
+      topics: chs.map((c) => c.title).filter((t): t is string => Boolean(t)),
+      summary: chs[0]?.summary ?? null,
+      href: s.book_url || undefined,
+      hrefLabel: s.book_url ? "Open textbook" : undefined,
+    });
+  }
+
+  function courseToLesson(c: CourseRow) {
+    return buildGenericLesson({
+      id: `course-${c.id}`,
+      title: c.title,
+      subtitle: [c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" • "),
+      subject: c.category || "Course",
+      bookLabel: "Course lesson",
+      emoji: c.emoji || "🎓",
+      kindLabel: "Course Lesson",
+      topics: [c.title, "Core concepts", "Guided practice", "Assessment"],
+      summary: c.description,
+    });
+  }
+
+  /* --------------------------------------------------------- whiteboard */
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -349,18 +693,6 @@ function InteractiveStudioPage() {
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
-
-  const q = search.trim().toLowerCase();
-  const matches = (s: string) => !q || s.toLowerCase().includes(q);
-
-  const filteredActivities = useMemo(
-    () => ACTIVITIES.filter((a) => matches(`${a.title} ${a.subject} ${a.description}`)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [search],
-  );
-  const filteredSubjects = (schoolData?.subjects ?? []).filter((s) => matches(s.name));
-  const filteredCourses = (courses ?? []).filter((c) => matches(`${c.title} ${c.category ?? ""} ${c.description ?? ""}`));
-  const filteredCustom = customItems.filter((c) => matches(`${c.name} ${c.category} ${c.topics.join(" ")}`));
 
   function redraw() {
     const canvas = canvasRef.current;
@@ -378,7 +710,7 @@ function InteractiveStudioPage() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
-    if (!canvas || !wrap) return;
+    if (!canvas || !wrap || view !== "whiteboard") return;
     const resize = () => {
       canvas.width = Math.max(1, wrap.clientWidth);
       canvas.height = Math.max(1, wrap.clientHeight);
@@ -389,7 +721,7 @@ function InteractiveStudioPage() {
     ro.observe(wrap);
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     redraw();
@@ -405,13 +737,31 @@ function InteractiveStudioPage() {
     };
   }
 
+  function commitTextDraft() {
+    if (!textDraft?.value.trim()) {
+      setTextDraft(null);
+      return;
+    }
+    setShapes((prev) => [
+      ...prev,
+      {
+        id: uid(),
+        type: "text" as const,
+        color,
+        x: textDraft.x,
+        y: textDraft.y,
+        text: textDraft.value.trim(),
+        size: Math.max(14, strokeWidth * 6),
+      },
+    ]);
+    setTextDraft(null);
+  }
+
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     const p = getPos(e);
     if (tool === "text") {
-      const text = window.prompt("Text to add:");
-      if (text?.trim()) {
-        setShapes((prev) => [...prev, { id: uid(), type: "text", color, x: p.x, y: p.y, text: text.trim(), size: Math.max(14, strokeWidth * 6) }]);
-      }
+      // Inline text box at the tap point (replaces the old browser prompt).
+      setTextDraft({ x: p.x, y: p.y, value: "" });
       return;
     }
     drawingRef.current = true;
@@ -456,16 +806,7 @@ function InteractiveStudioPage() {
     setZoom((z) => Math.min(3, Math.max(0.25, z + (e.deltaY < 0 ? 0.1 : -0.1))));
   }
 
-  function newBoard() {
-    setTitle("Untitled Board");
-    setShapes([]);
-    currentRef.current = null;
-    setTopic(null);
-  }
-
-  /* ---------------------------------------------------------- lessons */
-
-  function addBoardLines(lines: { text: string; size: number; color: string }[]) {
+  function writeBoardLines(lines: { text: string; size: number; color: string }[]) {
     let y = 56;
     const next: Shape[] = [];
     for (const l of lines) {
@@ -475,480 +816,1099 @@ function InteractiveStudioPage() {
     setShapes((prev) => [...prev, ...next]);
   }
 
-  function writeLessonToBoard(l: LessonSource, activeTopic?: string | null, detailOverride?: string | null) {
-    setTitle(l.title);
+  function boardWrite(titleText: string, subtitle: string, detail?: string | null, topicLabel?: string | null) {
+    setBoardTitle(titleText);
     const lines: { text: string; size: number; color: string }[] = [
-      { text: `${l.emoji} ${l.title}`, size: 26, color: "#0F172A" },
-      { text: l.subtitle, size: 14, color: "#475569" },
+      { text: titleText, size: 26, color: "#0F172A" },
+      { text: subtitle, size: 14, color: "#475569" },
     ];
-    if (activeTopic) lines.push({ text: `Topic: ${activeTopic}`, size: 18, color: "#1E3A8A" });
-    const detail = detailOverride ?? l.detail;
+    if (topicLabel) lines.push({ text: `Topic: ${topicLabel}`, size: 18, color: "#1E3A8A" });
     if (detail) for (const w of wrapText(detail)) lines.push({ text: w, size: 13, color: "#64748B" });
-    lines.push({ text: "Use the pen, shapes and text tools to explore this lesson.", size: 13, color: "#94A3B8" });
-    addBoardLines(lines);
+    writeBoardLines(lines);
   }
 
-  function selectLesson(l: LessonSource) {
-    setLesson(l);
-    setTopic(null);
-    if (l.kind !== "school") setSchoolSubjectId(null);
-  }
-
-  function pickTopic(t: string) {
-    setTopic(t);
-    let detail: string | null | undefined;
-    if (lesson.kind === "school" && chapters) {
-      detail = chapters.find((c) => c.title === t)?.summary ?? null;
-      setLesson((prev) => ({ ...prev, detail }));
-    }
-    writeLessonToBoard(lesson, t, detail);
-  }
-
-  function selectSchoolSubject(s: SchoolSubjectRow) {
-    const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
-    const school = schoolById.get(s.school_id);
-    const subtitle = [
-      grade?.grade_level ? `Class ${grade.grade_level}` : null,
-      grade?.stream,
-      school?.name,
-      school?.board,
-      s.is_custom ? "Custom subject" : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    setSchoolSubjectId(s.id);
-    const l: LessonSource = {
-      kind: "school",
-      key: `school-${s.id}`,
-      title: s.name,
-      subtitle: subtitle || "School subject",
-      emoji: s.emoji || "📚",
-      topics: [],
-      subjectId: s.id,
-      href: s.book_url || undefined,
-      hrefLabel: s.book_url ? "Open textbook" : undefined,
-    };
-    selectLesson(l);
-    writeLessonToBoard(l);
-  }
-
-  function selectCourse(c: CourseRow) {
-    const l: LessonSource = {
-      kind: "course",
-      key: `course-${c.id}`,
-      title: c.title,
-      subtitle: [c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" · ") || "Course",
-      emoji: c.emoji || "🎓",
-      topics: [],
-      detail: c.description,
-      courseSlug: c.slug,
-    };
-    selectLesson(l);
-    writeLessonToBoard(l);
-  }
-
-  function selectCustom(item: CustomItem) {
-    const l: LessonSource = {
-      kind: "custom",
-      key: `custom-${item.id}`,
-      title: item.name,
-      subtitle: `${CUSTOM_KIND_LABEL[item.kind]}${item.category ? ` · ${item.category}` : ""}`,
-      emoji: item.emoji || CUSTOM_EMOJI[item.kind],
-      topics: item.topics,
-    };
-    selectLesson(l);
-    writeLessonToBoard(l);
-  }
-
-  async function saveCustomItemsToProfile() {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
-    const payload = customItems.map((c) => ({
-      id: c.id,
-      kind: c.kind,
-      name: c.name,
-      category: c.category,
-      topics: c.topics,
-      emoji: c.emoji,
-    }));
-    await (supabase.from("profiles") as any)
-      .update({ custom_items: payload })
-      .eq("id", userId);
-  }
-
-  function addCustom() {
-    const name = cName.trim();
-    if (!name) {
-      toast.error("Give your subject, course or topic a name first.");
-      return;
-    }
-    const topics = cTopics.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
-    const item: CustomItem = {
-      id: uid(),
-      kind: cKind,
-      name,
-      category: cCategory.trim(),
-      topics,
-      emoji: cEmoji.trim() || CUSTOM_EMOJI[cKind],
-    };
-    setCustomItems((prev) => [item, ...prev]);
-    saveCustomItemsToProfile().then(() => {
-      toast.success(`Added “${name}” to your Studio`);
-    });
-    setCName("");
-    setCCategory("");
-    setCTopics("");
-    setCEmoji("");
-    selectCustom(item);
-  }
-
-  function deleteCustom(id: string) {
-    setCustomItems((prev) => prev.filter((c) => c.id !== id));
-    saveCustomItemsToProfile().then(() => {
-      if (lesson.key === `custom-${id}`) selectLesson(activityToLesson(ACTIVITIES[0]));
-    });
-  }
-
-  function download() {
+  function downloadBoard() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "board"}.png`;
+    a.download = `${boardTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "board"}.png`;
     a.click();
   }
+
+  /* ------------------------------------------------------------ derived */
+
+  const q = search.trim().toLowerCase();
+  const matches = (s: string) => !q || s.toLowerCase().includes(q);
+  const matchingActivities = ACTIVITIES.filter((a) => matches(`${a.title} ${a.subject} ${a.description}`));
+  const matchingSubjects = (schoolData?.subjects ?? []).filter((s) => matches(s.name));
+  const matchingCourses = (courses ?? []).filter((c) => matches(`${c.title} ${c.category ?? ""} ${c.description ?? ""}`));
+  const matchingCustom = customItems.filter((c) => matches(`${c.name} ${c.category} ${c.topics.join(" ")}`));
+  const boardTopics = schoolSubjectId ? (chaptersBySubject[schoolSubjectId] ?? chapters ?? []) : [];
+
+  const subjectsForFinder = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (let g = 1; g <= 12; g++) {
+      for (const b of NCERT_BY_GRADE[g] ?? []) {
+        if (!seen.has(b.subject)) {
+          seen.add(b.subject);
+          out.push(b.subject);
+        }
+      }
+    }
+    return out;
+  }, []);
+
+  const pickSubjectChip = (subject: string) => {
+    for (let g = 1; g <= 12; g++) {
+      const book = (NCERT_BY_GRADE[g] ?? []).find((b) => b.subject === subject);
+      if (book) {
+        setFinderGrade(g);
+        setFinderCode(book.code);
+        setFinderChapter(1);
+        return;
+      }
+    }
+  };
 
   const toolBtn = (active: boolean) =>
     `inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
       active ? "bg-gradient-nova text-nova-foreground shadow-card" : "hover:bg-muted"
     }`;
 
-  const itemBtn = (active: boolean) =>
-    `w-full rounded-xl border p-3 text-left transition ${
-      active ? "border-nova bg-nova/20" : "border-transparent hover:bg-muted/50"
-    }`;
-
-  const sectionTitle = (Icon: LucideIcon, label: string) => (
-    <h2 className="flex items-center gap-2 px-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-      <Icon className="h-4 w-4 text-nova" /> {label}
-    </h2>
-  );
-
   const inputCls =
     "w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-nova";
 
+  const TABS: { id: StudioView; label: string; Icon: LucideIcon }[] = [
+    { id: "home", label: "Custom Lessons", Icon: LayoutGrid },
+    { id: "classroom", label: "AI Classroom", Icon: Bot },
+    { id: "activities", label: "Activities", Icon: Puzzle },
+    { id: "whiteboard", label: "Whiteboard", Icon: Pencil },
+    { id: "mylessons", label: "My Lessons", Icon: Bookmark },
+  ];
+
+  const selectTab = (t: StudioView) => {
+    if (t === "classroom") setClassroomLesson(selectedLesson);
+    setView(t);
+    window.scrollTo({ top: 0 });
+  };
+
+  /* ------------------------------------------------------------------ UI */
+
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:h-[calc(100vh-4rem)] lg:flex-row">
-      {/* Sidebar: activities, school subjects, courses, custom */}
-      <aside className="glass border-r border-border/60 flex w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-80 bg-nova/5">
-        <div className="border-b border-border/60 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="font-display text-lg font-bold">Interactive Studio</h1>
-            <button
-              onClick={newBoard}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-nova/10 px-2.5 py-1.5 text-xs font-medium text-nova-foreground"
-              aria-label="New board"
-            >
-              <Plus className="h-3.5 w-3.5" /> New
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Select a lesson source on the left, then add items to the board on the right.
+    <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6">
+      {/* Header */}
+      <header className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl font-bold sm:text-3xl">
+            Custom <span className="text-gradient-nova">Lessons</span>
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Guided narrated lessons, a live AI classroom, hands-on activities and virtual labs.
           </p>
-          <nav className="mt-3 space-y-1">
-            <button onClick={() => setLesson(activityToLesson(ACTIVITIES[0]))} className={itemBtn(lesson.key.startsWith("activity"))}>
-              <Sparkles className="h-3.5 w-3.5" /> Activities
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm font-bold text-amber-600">
+          <Star className="h-4 w-4" /> {xpTotal} XP
+        </span>
+      </header>
+
+      {/* Tabs */}
+      <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Studio sections">
+        {TABS.map(({ id, label, Icon }) => {
+          const active =
+            view === id ||
+            (id === "home" && (view === "intro" || view === "player"));
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectTab(id)}
+              aria-pressed={active}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                active
+                  ? "border-transparent bg-gradient-nova text-nova-foreground shadow-card"
+                  : "border-border bg-card text-muted-foreground hover:border-nova hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4" /> {label}
             </button>
-            <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "school" })} className={itemBtn(lesson.kind === "school")}>
-              <GraduationCap className="h-3.5 w-3.5" /> School Subjects
-            </button>
-            <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "course" })} className={itemBtn(lesson.kind === "course")}>
-              <BookOpen className="h-3.5 w-3.5" /> Courses
-            </button>
-            <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "custom" })} className={itemBtn(lesson.kind === "custom")}>
-              <Type className="h-3.5 w-3.5" /> My Lessons
-            </button>
-            <button onClick={() => setShowLessonPlayer(true)} className={itemBtn(true)}>
-              <PlayCircle className="h-3.5 w-3.5" /> Lesson Player
-            </button>
-          </nav>
-          {showLessonPlayer && (
-            <div className="mt-4 glass rounded-2xl border border-nova/10 bg-nova/5 p-4 max-w-md">
-              <h2 className="font-display text-lg font-bold mb-3">Lesson Player</h2>
-              <p className="text-xs text-muted-foreground mb-3">
-                Select a lesson source to begin guided learning.
+          );
+        })}
+        <Link
+          to="/whiteboard"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:border-nova hover:text-foreground"
+        >
+          <Pencil className="h-4 w-4" /> Classic Whiteboard
+        </Link>
+      </nav>
+
+      {/* ------------------------------------------------------------ HOME */}
+      {view === "home" && (
+        <div className="mt-5 space-y-8">
+          {/* Finder */}
+          <section className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)]">
+            <div className="glass-strong rounded-3xl p-5 shadow-elevated sm:p-6">
+              <h2 className="font-display text-xl font-bold">Find an interactive lesson</h2>
+              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-grade">
+                Class
+              </label>
+              <select
+                id="finder-grade"
+                value={finderGrade}
+                onChange={(e) => changeFinderGrade(Number(e.target.value))}
+                className={`${inputCls} mt-1.5`}
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
+                  <option key={g} value={g}>Class {g}</option>
+                ))}
+              </select>
+              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-book">
+                Subject / book part
+              </label>
+              <select
+                id="finder-book"
+                value={finderBook?.code ?? ""}
+                onChange={(e) => {
+                  setFinderCode(e.target.value);
+                  setFinderChapter(1);
+                }}
+                className={`${inputCls} mt-1.5`}
+              >
+                <option value="">Select subject</option>
+                {finderBooks.map((b) => (
+                  <option key={b.code} value={b.code}>
+                    {b.subject} — {b.title}
+                  </option>
+                ))}
+              </select>
+              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-chapter">
+                Chapter
+              </label>
+              <select
+                id="finder-chapter"
+                value={finderChapter}
+                onChange={(e) => setFinderChapter(Number(e.target.value))}
+                className={`${inputCls} mt-1.5`}
+                disabled={!finderBook}
+              >
+                {finderBook &&
+                  Array.from({ length: finderBook.chapters }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>Chapter {n}</option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                onClick={openFinderLesson}
+                disabled={!finderBook}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-nova px-4 py-3 text-sm font-bold text-nova-foreground disabled:opacity-50"
+              >
+                <Play className="h-4 w-4" /> View lesson overview
+              </button>
+              {finderBook && (
+                <p className="mt-2 text-center text-xs text-muted-foreground">
+                  {finderBook.emoji} {finderBook.subject} • {finderBook.title} • {finderBook.chapters} chapters
+                </p>
+              )}
+            </div>
+
+            <ol className="space-y-3 self-center">
+              {[
+                { n: 1, title: "Choose your subject", text: "Each book part is listed separately — pick Class, then the exact book." },
+                { n: 2, title: "Pick a chapter", text: "Every chapter in your book, in order." },
+                { n: 3, title: "Explore and try it yourself", text: "Tap, drag and discover how each idea works — guided, at your pace, or as a challenge." },
+              ].map((s) => (
+                <li key={s.n} className="glass flex items-start gap-4 rounded-2xl p-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-nova font-display text-sm font-bold text-nova-foreground">
+                    {s.n}
+                  </span>
+                  <span>
+                    <span className="block font-display font-bold">{s.title}</span>
+                    <span className="block text-sm text-muted-foreground">{s.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Continue learning */}
+          {history[0] && (
+            <section>
+              <h2 className="font-display text-xl font-bold">Continue learning</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLesson(history[0].lesson);
+                  setResumeScene(history[0].sceneIdx);
+                  setPlayerMode("guided");
+                  setView("player");
+                }}
+                className="glass mt-3 flex w-full items-center gap-4 rounded-2xl p-4 text-left transition hover:border-nova"
+              >
+                <span className="text-4xl">{history[0].lesson.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display font-bold">{history[0].lesson.title}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {history[0].lesson.subject} • Section {history[0].sceneIdx + 1} of {history[0].lesson.scenes.length} •{" "}
+                    {new Date(history[0].ts).toLocaleDateString()}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-xl bg-gradient-nova px-3 py-2 text-sm font-semibold text-nova-foreground">
+                  Resume <ArrowRight className="h-4 w-4" />
+                </span>
+              </button>
+            </section>
+          )}
+
+          {/* Recommended */}
+          <section>
+            <h2 className="font-display text-xl font-bold">Recommended lessons</h2>
+            <div className="mt-3 grid gap-4 md:grid-cols-3">
+              {CURATED_LESSONS.map((l) => (
+                <article key={l.id} className="glass flex flex-col rounded-2xl p-5 shadow-card">
+                  <span className="text-4xl">{l.emoji}</span>
+                  <h3 className="mt-2 font-display text-lg font-bold leading-snug">{l.title}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {l.classLabel} • {l.subject} • {l.bookLabel}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1">
+                      <Clock className="h-3 w-3" /> {l.durationMins} min
+                    </span>
+                    <span className="rounded-full bg-muted px-2 py-1">{l.difficulty}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600">
+                      <Star className="h-3 w-3" /> {l.xp} XP
+                    </span>
+                    <span className="rounded-full bg-nova/15 px-2 py-1 text-nova">{l.kindLabel}</span>
+                  </div>
+                  <div className="mt-4 flex gap-2 pt-1 mt-auto">
+                    <button
+                      type="button"
+                      onClick={() => openLesson(l)}
+                      className="flex-1 rounded-xl bg-gradient-nova px-3 py-2.5 text-sm font-semibold text-nova-foreground"
+                    >
+                      Start guided lesson
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openLesson(l, "classroom")}
+                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold hover:border-nova"
+                    >
+                      <Bot className="h-4 w-4" /> Classroom
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* Explore by subject */}
+          <section>
+            <h2 className="font-display text-xl font-bold">Explore by subject</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {subjectsForFinder.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => pickSubjectChip(s)}
+                  className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition hover:border-nova hover:bg-nova/10"
+                >
+                  {s}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setView("mylessons")}
+                className="rounded-full border border-dashed border-nova/50 bg-nova/5 px-4 py-2 text-sm font-medium text-nova"
+              >
+                + My subjects &amp; courses
+              </button>
+            </div>
+          </section>
+
+          {/* AI generator + Create your own */}
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className="glass-strong rounded-3xl p-5 shadow-card sm:p-6">
+              <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+                <Wand2 className="h-5 w-5 text-nova" /> AI Lesson Generator
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Type any topic — homework, a chapter you missed, a new skill — and get a guided lesson instantly.
               </p>
-              <div className="space-y-3">
-                <button onClick={() => setLesson(activityToLesson(ACTIVITIES[0]))} className="w-full rounded-xl border border-nova/10 px-3 py-2 text-sm font-medium text-nova-foreground">
-                  <Sparkles className="mr-2 h-4 w-4" /> Start with Fraction Visualizer
+              <input
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && generateFromTopic(aiTopic)}
+                placeholder="e.g. Photosynthesis, Trigonometry, French Revolution…"
+                className={`${inputCls} mt-3`}
+                aria-label="Topic for AI lesson generator"
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => generateFromTopic(aiTopic)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+                >
+                  <Sparkles className="h-4 w-4" /> Generate lesson
                 </button>
-                <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "school" })} className="w-full rounded-xl border border-nova/10 px-3 py-2 text-sm font-medium text-nova-foreground">
-                  <GraduationCap className="mr-2 h-4 w-4" /> School Subject Lesson
-                </button>
-                <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "course" })} className="w-full rounded-xl border border-nova/10 px-3 py-2 text-sm font-medium text-nova-foreground">
-                  <BookOpen className="mr-2 h-4 w-4" /> Course Module
-                </button>
-                <button onClick={() => setLesson({ ...activityToLesson(ACTIVITIES[0]), kind: "custom" })} className="w-full rounded-xl border border-nova/10 px-3 py-2 text-sm font-medium text-nova-foreground">
-                  <Type className="mr-2 h-4 w-4" /> Custom Lesson
+                <button
+                  type="button"
+                  onClick={() => generateFromTopic(aiTopic, true)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold hover:border-nova"
+                >
+                  <Bot className="h-4 w-4" /> Teach me in classroom
                 </button>
               </div>
             </div>
-          )}
-          <div className="relative mt-3">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search activities, subjects, courses…"
-              className="w-full rounded-xl border border-border bg-nova/20 py-2 pl-9 pr-3 text-sm outline-none focus:border-nova"
-            />
-          </div>
-        </div>
 
-        <div className="flex-1 overflow-y-auto p-3">
-          {sectionTitle(Sparkles, "Activities")}
-          <div className="mt-2 space-y-1">
-            {filteredActivities.map((a) => (
-              <button key={a.id} onClick={() => selectLesson(activityToLesson(a))} className={itemBtn(lesson.key === `activity-${a.id}`)}>
-                <div className="flex items-start gap-3">
-                  <span className="text-2xl">{a.emoji}</span>
-                  <div className="min-w-0">
-                    <div className="line-clamp-1 font-medium">{a.title}</div>
-                    <div className="line-clamp-1 text-xs text-muted-foreground">{a.subject} · {a.type}</div>
-                  </div>
-                </div>
-              </button>
-            ))}
-            {!filteredActivities.length && <p className="text-xs text-muted-foreground">No activities match your search.</p>}
-          </div>
-
-          {sectionTitle(GraduationCap, "My school subjects")}
-          <div className="mt-2 space-y-1">
-            {filteredSubjects.map((s) => {
-              const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
-              return (
-                <button key={s.id} onClick={() => selectSchoolSubject(s)} className={itemBtn(lesson.key === `school-${s.id}`)}>
-                  <div className="flex items-start gap-3">
-                    <span className="text-2xl">{s.emoji || "📚"}</span>
-                    <div className="min-w-0">
-                      <div className="line-clamp-1 font-medium">
-                        {s.name}
-                        {s.is_custom && <span className="ml-2 rounded bg-nova/10 px-1.5 py-0.5 text-[10px] font-semibold text-nova">Custom</span>}
-                      </div>
-                      <div className="line-clamp-1 text-xs text-muted-foreground">
-                        {[grade?.grade_level ? `Class ${grade.grade_level}` : null, schoolById.get(s.school_id)?.name]
-                          .filter(Boolean)
-                          .join(" · ") || "School subject"}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-            {(schoolData?.subjects ?? []).length === 0 && (
-              <p className="text-xs text-muted-foreground">No school subjects yet.{" "}
-                <Link to="/school/subjects" className="text-nova underline">Add subjects</Link>{" "}
-                and they will appear here with their chapters.
+            <div className="glass rounded-3xl p-5 sm:p-6">
+              <h2 className="font-display text-xl font-bold">Create your own lesson</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Add a subject, course or topic with its chapters. It saves to your profile and opens as a full lesson.
               </p>
-            )}
-            {(schoolData?.subjects ?? []).length > 0 && !filteredSubjects.length && (
-              <p className="text-xs text-muted-foreground">No subjects match your search.</p>
-            )}
-          </div>
-
-          {sectionTitle(BookOpen, "Courses")}
-          <div className="mt-2 space-y-1">
-            {filteredCourses.map((c) => (
-              <button key={c.id} onClick={() => selectCourse(c)} className={itemBtn(lesson.key === `course-${c.id}`)}>
-                <div className="flex items-start gap-3">
-                  <span className="text-2xl">{c.emoji || "🎓"}</span>
-                  <div className="min-w-0">
-                    <div className="line-clamp-1 font-medium">{c.title}</div>
-                    <div className="line-clamp-1 text-xs text-muted-foreground">
-                      {[c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" · ")}
-                    </div>
-                  </div>
+              <div className="mt-3 space-y-2">
+                <div className="flex gap-2">
+                  <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
+                    <option value="subject">Subject</option>
+                    <option value="course">Course</option>
+                    <option value="topic">Topic</option>
+                  </select>
+                  <input value={cEmoji} onChange={(e) => setCEemoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
                 </div>
+                <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name — e.g. Class 10 Physics" className={inputCls} aria-label="Lesson name" />
+                <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Category (optional) — e.g. Science" className={inputCls} aria-label="Category (optional)" />
+                <textarea
+                  value={cTopics}
+                  onChange={(e) => setCTopics(e.target.value)}
+                  placeholder={"Chapters/topics — one per line\nLight — Reflection\nHuman Eye"}
+                  rows={3}
+                  className={`${inputCls} resize-none`}
+                  aria-label="Topics, one per line"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => addCustom(true)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+              >
+                <Plus className="h-4 w-4" /> Create &amp; open lesson
               </button>
-            ))}
-            {!filteredCourses.length && <p className="text-xs text-muted-foreground">No courses match your search.</p>}
-          </div>
-
-          {sectionTitle(Layers, "My custom subjects & topics")}
-          <div className="mt-2 rounded-xl border border-nova/10 bg-nova/5 p-3">
-            <div className="flex gap-2">
-              <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
-                <option value="subject">Subject</option>
-                <option value="course">Course</option>
-                <option value="topic">Topic</option>
-              </select>
-              <input value={cEmoji} onChange={(e) => setCEmoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
             </div>
-            <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name" className={inputCls} />
-            <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Category (optional)" className={inputCls} />
-            <textarea
-              value={cTopics}
-              onChange={(e) => setCTopics(e.target.value)}
-              placeholder="Topics — one per line"
-              rows={3}
-              className={`${inputCls} resize-none`}
-            />
-            <button onClick={addCustom} className="mt-2 w-full rounded-xl border border-nova/10 bg-nova/20 px-3 py-2 text-sm font-medium text-nova-foreground">
-              <Plus className="h-4 w-4" /> Add to my Studio
-            </button>
-            <p className="text-[10px] text-muted-foreground">Saved to your profile. Custom items open as a lesson board.</p>
-          </div>
-          <div className="mt-2 space-y-1 pb-2">
-            {filteredCustom.map((item) => (
-              <div key={item.id} className={`flex items-center gap-1 rounded-xl border ${lesson.key === `custom-${item.id}` ? "border-nova/20 bg-nova/5" : "border-transparent"}`}>
-                <button onClick={() => selectCustom(item)} className="flex min-w-0 flex-1 items-start gap-2 p-2 text-left">
-                  <span className="text-2xl">{item.emoji || CUSTOM_EMOJI[item.kind]}</span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-1 font-medium">{item.name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {CUSTOM_KIND_LABEL[item.kind]}{item.category ? ` · ${item.category}` : ""}{item.topics.length ? ` · ${item.topics.length} topics` : ""}
-                    </span>
+          </section>
+
+          {/* Popular activities */}
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-xl font-bold">Popular interactive activities</h2>
+              <button
+                type="button"
+                onClick={() => setView("activities")}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-nova hover:underline"
+              >
+                View all <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {ACTIVITIES.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveActivity(a);
+                    setView("activities");
+                  }}
+                  className="glass rounded-2xl p-4 text-left transition hover:border-nova"
+                >
+                  <span className="text-3xl">{a.emoji}</span>
+                  <span className="mt-1.5 block font-display font-bold leading-snug">{a.title}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {a.subject} • {a.durationMins} min • {a.difficulty}
+                  </span>
+                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-amber-600">
+                    <Star className="h-3 w-3" /> {a.xp} XP
                   </span>
                 </button>
-                <button onClick={() => deleteCustom(item.id)} aria-label={`Delete ${item.name}`} title="Delete" className="mr-1 rounded-lg p-1 text-muted-foreground hover:bg-muted/5 hover:text-destructive">
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-            {!customItems.length && <p className="text-xs text-muted-foreground">Nothing custom yet — add your first subject, course or topic above.</p>}
-          </div>
-        </div>
-      </aside>
-
-      {/* Board area */}
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-elevated">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-white/80 px-3 py-2">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Untitled interactive board"
-            className="min-w-40 flex-1 bg-transparent px-2 font-display text-lg font-semibold text-slate-900 outline-none"
-          />
-          {TOOLS.map(({ id, label, Icon }) => (
-            <button key={id} onClick={() => setTool(id)} title={label} aria-label={label} className={toolBtn(tool === id)}>
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-          <Sparkles className="h-4 w-4 shrink-0 text-nova" />
-          <span className="font-medium">
-            {lesson.emoji} {lesson.title}
-          </span>
-          <span className="hidden max-w-md truncate text-muted-foreground md:inline">— {lesson.subtitle}</span>
-          <span className="ml-auto flex items-center gap-2">
-            {lesson.courseSlug && (
-              <Link
-                to="/courses/$slug"
-                params={{ slug: lesson.courseSlug }}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-nova"
-              >
-                Open course <ExternalLink className="h-3 w-3" />
-              </Link>
-            )}
-            {lesson.href && (
-              <a
-                href={lesson.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-nova"
-              >
-                {lesson.hrefLabel || "Open textbook"} <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-            <button
-              onClick={() => writeLessonToBoard(lesson, topic)}
-              className="inline-flex items-center gap-1 rounded-lg bg-gradient-nova px-2.5 py-1.5 text-xs font-medium text-nova-foreground"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add to board
-            </button>
-          </span>
-        </div>
-
-        {lesson.topics.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto border-b border-border/60 bg-white px-3 py-2">
-            {lesson.topics.map((t) => (
-              <button
-                key={t}
-                onClick={() => pickTopic(t)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                  topic === t ? "border-nova bg-nova/20 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
-        {lesson.kind === "school" && schoolSubjectId && !lesson.topics.length && (
-          <div className="border-b border-border/60 bg-white px-3 py-2 text-xs text-muted-foreground">
-            Loading chapters for this subject — or none added yet in School Subjects.
-          </div>
-        )}
-
-        <div ref={wrapRef} className="relative min-h-[420px] flex-1 lg:min-h-0">
-          <canvas
-            ref={canvasRef}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onWheel={onWheel}
-            className="h-full w-full touch-none"
-            style={{ cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair" }}
-          />
-          {!shapes.length && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="px-6 text-center text-sm text-slate-400">
-                Blank board — pick a lesson on the left and press “Add to board”, or start drawing.
-              </p>
+              ))}
             </div>
+          </section>
+
+          {/* Virtual lab preview */}
+          <section>
+            <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+              <FlaskConical className="h-5 w-5 text-nova" /> Virtual labs
+            </h2>
+            <div className="mt-3">
+              <PendulumLab />
+            </div>
+          </section>
+
+          {/* Recently created */}
+          <section>
+            <h2 className="font-display text-xl font-bold">Recently created lessons</h2>
+            {customItems.length ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {customItems.slice(0, 6).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => openLesson(customToLesson(item))}
+                    className="glass flex items-start gap-3 rounded-2xl p-4 text-left transition hover:border-nova"
+                  >
+                    <span className="text-3xl">{item.emoji || CUSTOM_EMOJI[item.kind]}</span>
+                    <span className="min-w-0">
+                      <span className="line-clamp-1 font-display font-bold">{item.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {CUSTOM_KIND_LABEL[item.kind]}
+                        {item.category ? ` • ${item.category}` : ""}
+                        {item.topics.length ? ` • ${item.topics.length} topics` : ""}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Nothing here yet — create your first lesson above, and it will appear here.
+              </p>
+            )}
+          </section>
+
+          {/* Learning library */}
+          <section>
+            <h2 className="font-display text-xl font-bold">Explore the learning library</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {[
+                { to: "/ebooks" as const, icon: BookOpen, title: "E-Books & Syllabus", text: "NCERT textbooks, chapter by chapter, Classes 1–12." },
+                { to: "/courses" as const, icon: GraduationCap, title: "Courses", text: "Full courses — launch any lesson above into the player." },
+                { to: "/school/subjects" as const, icon: Library, title: "School Subjects", text: "Your curriculum by grade, subject and chapter." },
+              ].map(({ to, icon: Icon, title, text }) => (
+                <Link key={to} to={to} className="glass flex items-start gap-3 rounded-2xl p-4 transition hover:border-nova">
+                  <span className="rounded-xl bg-gradient-nova p-2.5 text-nova-foreground">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block font-display font-bold">{title}</span>
+                    <span className="block text-xs leading-relaxed text-muted-foreground">{text}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ----------------------------------------------------------- INTRO */}
+      {view === "intro" && (
+        <div className="mx-auto mt-5 max-w-3xl space-y-4">
+          <button
+            type="button"
+            onClick={() => setView("home")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:border-nova"
+          >
+            ← All lessons
+          </button>
+          <div className="glass-strong rounded-3xl p-6 shadow-elevated sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="text-5xl">{selectedLesson.emoji}</span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-widest text-nova">
+                  {selectedLesson.kindLabel} • {selectedLesson.classLabel} {selectedLesson.subject ? `• ${selectedLesson.subject}` : ""}
+                </p>
+                <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{selectedLesson.title}</h2>
+                {selectedLesson.subtitle && <p className="text-sm text-muted-foreground">{selectedLesson.subtitle}</p>}
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1"><Clock className="h-3 w-3" /> ~{selectedLesson.durationMins} min</span>
+                  <span className="rounded-full bg-muted px-2 py-1">{selectedLesson.difficulty}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600"><Star className="h-3 w-3" /> {selectedLesson.xp} XP</span>
+                  <span className="rounded-full bg-muted px-2 py-1">{selectedLesson.scenes.length} sections</span>
+                </div>
+              </div>
+            </div>
+
+            <p className="mt-4 leading-relaxed text-muted-foreground">{selectedLesson.intro}</p>
+
+            <h3 className="mt-5 font-display font-bold">What you will learn</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+              {selectedLesson.objectives.map((o) => (
+                <li key={o}>{o}</li>
+              ))}
+            </ul>
+
+            {selectedLesson.questions.length > 0 && (
+              <>
+                <h3 className="mt-5 font-display font-bold">Lesson questions</h3>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+                  {selectedLesson.questions.map((qq) => (
+                    <li key={qq}>{qq}</li>
+                  ))}
+                </ol>
+              </>
+            )}
+
+            <label className="mt-6 block text-sm font-medium" htmlFor="intro-name">
+              Your name <span className="font-normal text-muted-foreground">(for your report)</span>
+            </label>
+            <input
+              id="intro-name"
+              value={studentName}
+              onChange={(e) => {
+                setStudentName(e.target.value);
+                try {
+                  localStorage.setItem(NAME_KEY, e.target.value);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              placeholder="Type your name"
+              className={`${inputCls} mt-1.5 max-w-sm`}
+            />
+
+            <div className="mt-6 grid gap-2 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayerMode("guided");
+                  setResumeScene(0);
+                  setView("player");
+                }}
+                className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-500"
+              >
+                ▶ Start guided lesson
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayerMode("explore");
+                  setResumeScene(0);
+                  setView("player");
+                }}
+                className="rounded-xl border border-border bg-card px-4 py-3 text-sm font-bold hover:border-nova"
+              >
+                Explore at my own pace
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayerMode("challenge");
+                  setResumeScene(0);
+                  setView("player");
+                }}
+                className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-700 hover:bg-amber-500/20"
+              >
+                🏆 Chapter Challenge
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => openLesson(selectedLesson, "classroom")}
+              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-nova px-4 py-3 text-sm font-bold text-nova-foreground sm:w-auto"
+            >
+              <Bot className="h-4 w-4" /> Learn with AI Classroom tutor
+            </button>
+
+            {(selectedLesson.href || selectedLesson.ncertCode) && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {selectedLesson.href && (
+                  <a
+                    href={selectedLesson.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-nova"
+                  >
+                    {selectedLesson.hrefLabel || "Open textbook"} <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+                {selectedLesson.ncertCode && (
+                  <Link
+                    to="/ebook-reader"
+                    search={{
+                      grade: Number((selectedLesson.classLabel.match(/\d+/) ?? ["0"])[0]) || finderGrade,
+                      code: selectedLesson.ncertCode,
+                      chapter: selectedLesson.ncertChapter ?? 1,
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-nova"
+                  >
+                    Read chapter in E-Book Reader <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ---------------------------------------------------------- PLAYER */}
+      {view === "player" && (
+        <div className="mt-5">
+          <LessonPlayer
+            key={`${selectedLesson.id}-${playerMode}`}
+            lesson={selectedLesson}
+            mode={playerMode}
+            studentName={studentName}
+            initialScene={resumeScene}
+            onExit={() => setView("home")}
+            onFinish={(xp) => awardXp(xp)}
+            onProgress={(idx) => recordHistory(selectedLesson, idx)}
+            onChallenge={() => {
+              setPlayerMode("challenge");
+            }}
+          />
+        </div>
+      )}
+
+      {/* ------------------------------------------------------- CLASSROOM */}
+      {view === "classroom" && (
+        <div className="mt-5">
+          <AiClassroom
+            key={classroomLesson.id}
+            lesson={classroomLesson}
+            onExit={() => setView("home")}
+            onFinish={(xp) => awardXp(xp)}
+          />
+        </div>
+      )}
+
+      {/* ------------------------------------------------------- ACTIVITIES */}
+      {view === "activities" && (
+        <div className="mt-5">
+          {activeActivity ? (
+            <ActivityPlayer
+              activity={activeActivity}
+              onBack={() => setActiveActivity(null)}
+              onComplete={(xp) => awardXp(xp)}
+            />
+          ) : (
+            <>
+              <div className="relative max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search activities…"
+                  className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:border-nova"
+                  aria-label="Search activities"
+                />
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {matchingActivities.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => setActiveActivity(a)}
+                    className="glass rounded-2xl p-4 text-left transition hover:border-nova"
+                  >
+                    <span className="text-3xl">{a.emoji}</span>
+                    <span className="mt-1.5 block font-display font-bold leading-snug">{a.title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{a.description}</span>
+                    <span className="mt-2 flex gap-1.5 text-[11px] font-semibold">
+                      <span className="rounded-full bg-muted px-2 py-1">{a.subject}</span>
+                      <span className="rounded-full bg-muted px-2 py-1">{a.durationMins} min</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600">
+                        <Star className="h-3 w-3" /> {a.xp} XP
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {!matchingActivities.length && <p className="mt-4 text-sm text-muted-foreground">No activities match your search.</p>}
+              <div className="mt-8">
+                <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+                  <FlaskConical className="h-5 w-5 text-nova" /> Virtual lab
+                </h2>
+                <div className="mt-3">
+                  <PendulumLab />
+                </div>
+              </div>
+            </>
           )}
         </div>
+      )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-border/60 bg-white/80 px-3 py-2">
-          <div className="flex items-center gap-1.5">
-            {COLORS.map((c) => (
-              <button
-                key={c}
-                onClick={() => setColor(c)}
-                aria-label={`Colour ${c}`}
-                className={`h-6 w-6 rounded-full border-2 transition ${color === c ? "scale-110 border-slate-900" : "border-slate-200"}`}
-                style={{ background: c }}
-              />
-            ))}
+      {/* ------------------------------------------------------- WHITEBOARD */}
+      {view === "whiteboard" && (
+        <div className="mt-5 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-lg font-bold">Digital whiteboard</h2>
+            <span className="text-xs text-muted-foreground">Pick a source to write it on the board, choose the Text tool and tap the board to write — no popups.</span>
+            <span className="ml-auto flex flex-wrap gap-2">
+              <select
+                aria-label="Write an activity on the board"
+                className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-nova"
+                defaultValue=""
+                onChange={(e) => {
+                  const a = ACTIVITIES.find((x) => x.id === e.target.value);
+                  if (a) boardWrite(`${a.emoji} ${a.title}`, `${a.subject} • ${a.type} — ${a.description}`);
+                  e.target.value = "";
+                }}
+              >
+                <option value="" disabled>Write activity…</option>
+                {ACTIVITIES.map((a) => (
+                  <option key={a.id} value={a.id}>{a.emoji} {a.title}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Write a school subject on the board"
+                className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-nova"
+                defaultValue=""
+                onChange={(e) => {
+                  const s = (schoolData?.subjects ?? []).find((x) => x.id === e.target.value);
+                  if (s) {
+                    setSchoolSubjectId(s.id);
+                    boardWrite(`${s.emoji || "📚"} ${s.name}`, schoolById.get(s.school_id)?.name ?? "School subject");
+                  }
+                  e.target.value = "";
+                }}
+              >
+                <option value="" disabled>School subject…</option>
+                {(schoolData?.subjects ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>{s.emoji || "📚"} {s.name}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Write a course on the board"
+                className="rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-nova"
+                defaultValue=""
+                onChange={(e) => {
+                  const c = (courses ?? []).find((x) => x.id === e.target.value);
+                  if (c) boardWrite(`${c.emoji || "🎓"} ${c.title}`, c.category ?? "Course", c.description);
+                  e.target.value = "";
+                }}
+              >
+                <option value="" disabled>Course…</option>
+                {(courses ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.emoji || "🎓"} {c.title}</option>
+                ))}
+              </select>
+            </span>
           </div>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Stroke {Math.round(strokeWidth)}
-            <input type="range" min={1} max={16} value={strokeWidth} onChange={(e) => setStrokeWidth(+e.target.value)} className="w-28" />
-          </label>
-          <div className="ml-auto flex items-center gap-1">
-            <button onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} title="Zoom out" aria-label="Zoom out" className={toolBtn(false)}>
-              <ZoomOut className="h-4 w-4" />
-            </button>
-            <span className="w-12 text-center text-xs text-muted-foreground">{Math.round(zoom * 100)}%</span>
-            <button onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} title="Zoom in" aria-label="Zoom in" className={toolBtn(false)}>
-              <ZoomIn className="h-4 w-4" />
-            </button>
-            <button onClick={() => setShapes((prev) => prev.slice(0, -1))} title="Undo last" aria-label="Undo last" className={toolBtn(false)}>
-              <Undo2 className="h-4 w-4" />
-            </button>
-            <button onClick={() => setShapes([])} title="Clear board" aria-label="Clear board" className={toolBtn(false)}>
-              <Trash2 className="h-4 w-4" />
-            </button>
-            <button onClick={download} title="Download PNG" aria-label="Download PNG" className={toolBtn(false)}>
-              <Download className="h-4 w-4" />
-            </button>
+
+          {boardTopics.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto rounded-2xl border border-border bg-card px-3 py-2">
+              {boardTopics.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => {
+                    setBoardTopic(ch.title);
+                    boardWrite(boardTitle, "Chapter", ch.summary, ch.title);
+                  }}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    boardTopic === ch.title ? "border-nova bg-nova/20" : "border-border bg-card hover:border-nova"
+                  }`}
+                >
+                  {ch.chapter_number ? `${ch.chapter_number}. ` : ""}{ch.title}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl bg-white text-slate-800 shadow-elevated">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-white/80 px-3 py-2">
+              <input
+                value={boardTitle}
+                onChange={(e) => setBoardTitle(e.target.value)}
+                placeholder="Untitled interactive board"
+                className="min-w-40 flex-1 bg-transparent px-2 font-display text-lg font-semibold text-slate-900 outline-none"
+                aria-label="Board title"
+              />
+              {TOOLS.map(({ id, label, Icon }) => (
+                <button key={id} onClick={() => setTool(id)} title={label} aria-label={label} className={toolBtn(tool === id)}>
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+
+            <div ref={wrapRef} className="relative h-[62vh] min-h-[420px] flex-1">
+              <canvas
+                ref={canvasRef}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+                onWheel={onWheel}
+                className="h-full w-full touch-none"
+                style={{ cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair" }}
+              />
+              {textDraft && (
+                <input
+                  autoFocus
+                  value={textDraft.value}
+                  onChange={(e) => setTextDraft({ ...textDraft, value: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitTextDraft();
+                    if (e.key === "Escape") setTextDraft(null);
+                  }}
+                  onBlur={commitTextDraft}
+                  placeholder="Type text, Enter to place"
+                  className="absolute z-10 min-w-44 rounded-lg border-2 border-nova bg-white px-2 py-1 text-sm text-slate-900 shadow outline-none"
+                  style={{
+                    left: `${Math.min(textDraft.x * zoom, Math.max(0, (wrapRef.current?.clientWidth ?? 600) - 220))}px`,
+                    top: `${Math.max(4, textDraft.y * zoom - 14)}px`,
+                    color,
+                  }}
+                  aria-label="Text to add to the board"
+                />
+              )}
+              {!shapes.length && !textDraft && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <p className="px-6 text-center text-sm text-slate-400">
+                    Blank board — write a lesson above, open the guided player, or start drawing with the pen.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 border-t border-border/60 bg-white/80 px-3 py-2">
+              <div className="flex items-center gap-1.5">
+                {COLORS.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setColor(c)}
+                    aria-label={`Colour ${c}`}
+                    className={`h-6 w-6 rounded-full border-2 transition ${color === c ? "scale-110 border-slate-900" : "border-slate-200"}`}
+                    style={{ background: c }}
+                  />
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                Stroke {Math.round(strokeWidth)}
+                <input type="range" min={1} max={16} value={strokeWidth} onChange={(e) => setStrokeWidth(+e.target.value)} className="w-28" aria-label="Stroke width" />
+              </label>
+              <div className="ml-auto flex items-center gap-1">
+                <button onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} title="Zoom out" aria-label="Zoom out" className={toolBtn(false)}>
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <span className="w-12 text-center text-xs text-muted-foreground">{Math.round(zoom * 100)}%</span>
+                <button onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} title="Zoom in" aria-label="Zoom in" className={toolBtn(false)}>
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                <button onClick={() => setShapes((prev) => prev.slice(0, -1))} title="Undo last" aria-label="Undo last" className={toolBtn(false)}>
+                  <Undo2 className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={async () => {
+                    const text = shapes.filter((s) => s.type === "text").map((s) => (s as { text: string }).text).join("\n");
+                    if (!text) {
+                      toast.info("No text on the board yet — add some with the Text tool.");
+                      return;
+                    }
+                    try {
+                      await navigator.clipboard.writeText(text);
+                      toast.success("Board text copied");
+                    } catch {
+                      toast.error("Copy failed in this browser.");
+                    }
+                  }}
+                  title="Copy board text"
+                  aria-label="Copy board text"
+                  className={toolBtn(false)}
+                >
+                  <Type className="h-4 w-4" />
+                </button>
+                <button onClick={() => setShapes([])} title="Clear board" aria-label="Clear board" className={toolBtn(false)}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                <button onClick={downloadBoard} title="Download PNG" aria-label="Download PNG" className={toolBtn(false)}>
+                  <Download className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------- MY LESSONS */}
+      {view === "mylessons" && (
+        <div className="mt-5 grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search subjects, courses, topics…"
+                className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-3 text-sm outline-none focus:border-nova"
+                aria-label="Search my lessons"
+              />
+            </div>
+
+            <div className="glass rounded-2xl p-4">
+              <h2 className="flex items-center gap-2 font-display font-bold">
+                <Layers className="h-4 w-4 text-nova" /> Add your own
+              </h2>
+              <div className="mt-3 space-y-2">
+                <div className="flex gap-2">
+                  <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
+                    <option value="subject">Subject</option>
+                    <option value="course">Course</option>
+                    <option value="topic">Topic</option>
+                  </select>
+                  <input value={cEmoji} onChange={(e) => setCEemoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
+                </div>
+                <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name — e.g. Photosynthesis" className={inputCls} aria-label="Name" />
+                <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Category (optional) — e.g. Biology" className={inputCls} aria-label="Category (optional)" />
+                <textarea
+                  value={cTopics}
+                  onChange={(e) => setCTopics(e.target.value)}
+                  placeholder={"Topics/chapters — one per line\nPlant cells\nPhotosynthesis"}
+                  rows={3}
+                  className={`${inputCls} resize-none`}
+                  aria-label="Topics, one per line"
+                />
+                <button
+                  type="button"
+                  onClick={() => addCustom(false)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-nova px-3 py-2.5 text-sm font-semibold text-nova-foreground"
+                >
+                  <Plus className="h-4 w-4" /> Add to My Lessons
+                </button>
+                <p className="text-[11px] text-muted-foreground">Saved to your profile — available on any device signed in as you.</p>
+              </div>
+            </div>
+
+            <div className="glass rounded-2xl p-4">
+              <h3 className="font-display text-sm font-bold">Learning history</h3>
+              {history.length ? (
+                <ul className="mt-2 space-y-1.5">
+                  {history.map((h) => (
+                    <li key={h.lesson.id}>
+                      <button
+                        type="button"
+                        onClick={() => openLesson(h.lesson)}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition hover:bg-muted/60"
+                      >
+                        <span className="text-xl">{h.lesson.emoji}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{h.lesson.title}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {new Date(h.ts).toLocaleDateString()} • section {h.sceneIdx + 1}/{h.lesson.scenes.length}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">Lessons you open will appear here.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <section>
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+                <GraduationCap className="h-5 w-5 text-nova" /> My school subjects
+              </h2>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {matchingSubjects.map((s) => {
+                  const grade = s.grade_id ? gradeById.get(s.grade_id) : undefined;
+                  const chCount = chaptersBySubject[s.id]?.length;
+                  return (
+                    <div key={s.id} className="glass flex items-center gap-3 rounded-2xl p-3.5">
+                      <span className="text-3xl">{s.emoji || "📚"}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 font-semibold">
+                          {s.name}
+                          {s.is_custom && <span className="ml-2 rounded bg-nova/15 px-1.5 py-0.5 text-[10px] font-bold text-nova">CUSTOM</span>}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {[grade?.grade_level ? `Class ${grade.grade_level}` : null, schoolById.get(s.school_id)?.name, chCount ? `${chCount} chapters` : null]
+                            .filter(Boolean)
+                            .join(" • ") || "School subject"}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSchoolSubjectId(s.id);
+                          openLesson(schoolSubjectToLesson(s));
+                        }}
+                        className="rounded-lg bg-gradient-nova px-3 py-2 text-xs font-bold text-nova-foreground"
+                      >
+                        Learn
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              {!(schoolData?.subjects ?? []).length && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  No school subjects yet.{" "}
+                  <Link to="/school/subjects" className="font-medium text-nova underline">Add subjects in School Subjects</Link>{" "}
+                  and they will appear here with their chapters.
+                </p>
+              )}
+            </section>
+
+            <section>
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+                <BookOpen className="h-5 w-5 text-nova" /> Courses
+              </h2>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {matchingCourses.slice(0, 12).map((c) => (
+                  <div key={c.id} className="glass flex items-center gap-3 rounded-2xl p-3.5">
+                    <span className="text-3xl">{c.emoji || "🎓"}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 font-semibold">{c.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" • ")}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openLesson(courseToLesson(c))}
+                      className="rounded-lg bg-gradient-nova px-3 py-2 text-xs font-bold text-nova-foreground"
+                    >
+                      Learn
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {!matchingCourses.length && <p className="mt-2 text-sm text-muted-foreground">No courses match your search.</p>}
+            </section>
+
+            <section>
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+                <Bookmark className="h-5 w-5 text-nova" /> My custom subjects &amp; topics
+              </h2>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {matchingCustom.map((item) => (
+                  <div key={item.id} className="glass flex items-center gap-3 rounded-2xl p-3.5">
+                    <span className="text-3xl">{item.emoji || CUSTOM_EMOJI[item.kind]}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 font-semibold">{item.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {CUSTOM_KIND_LABEL[item.kind]}
+                        {item.category ? ` • ${item.category}` : ""}
+                        {item.topics.length ? ` • ${item.topics.length} topics` : ""}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openLesson(customToLesson(item))}
+                      className="rounded-lg bg-gradient-nova px-3 py-2 text-xs font-bold text-nova-foreground"
+                    >
+                      Learn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCustom(item.id)}
+                      aria-label={`Delete ${item.name}`}
+                      title="Delete"
+                      className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {!customItems.length && (
+                <p className="mt-2 text-sm text-muted-foreground">Nothing custom yet — add your first subject, course or topic on the left.</p>
+              )}
+            </section>
           </div>
         </div>
-      </section>
+      )}
     </main>
   );
 }

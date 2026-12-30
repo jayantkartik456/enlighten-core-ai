@@ -20,6 +20,7 @@ const STORAGE_KEY = "edunova:lang";
 const en = {
   "nav.learn": "Learn",
   "nav.dashboard": "Dashboard",
+  "nav.customLessons": "Custom Lessons",
   "nav.courses": "Courses",
   "nav.ebooks": "E-Books & Syllabus",
   "nav.ebookReader": "E-Book Reader",

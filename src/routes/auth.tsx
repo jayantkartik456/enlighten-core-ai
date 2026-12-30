@@ -27,6 +27,11 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  // Set when Supabase says the address still needs confirmation, either after
+  // sign-up (no session returned) or when sign-in is blocked with
+  // "Email not confirmed". Shows the resend panel instead of a raw toast.
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     // Surface an error if Supabase OAuth redirected back with a failure.
@@ -72,11 +77,19 @@ function AuthPage() {
           navigate({ to: "/dashboard" });
         } else {
           // Email confirmation is on for this project: no session yet.
+          setConfirmEmail(email);
           toast.success("Check your email to confirm your account, then sign in.");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (/email not confirmed/i.test(error.message)) {
+            setConfirmEmail(email);
+            toast.error("This email isn’t confirmed yet — use the resend button below.");
+            return;
+          }
+          throw error;
+        }
         toast.success("Welcome back!");
         // Navigate explicitly instead of relying solely on the auth listener,
         // which can race the dashboard guard's initial session check.
@@ -86,6 +99,24 @@ function AuthPage() {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const resendConfirmation = async () => {
+    if (!confirmEmail) return;
+    setResending(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: confirmEmail,
+        options: { emailRedirectTo: window.location.origin + "/dashboard" },
+      });
+      if (error) throw error;
+      toast.success(`Confirmation email re-sent to ${confirmEmail}`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not resend the confirmation email");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -187,6 +218,27 @@ function AuthPage() {
                 )}
               </button>
             </form>
+
+            {confirmEmail && (
+              <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-left">
+                <p className="text-sm font-medium">Confirm your email to sign in</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  We sent a confirmation link to{" "}
+                  <span className="font-semibold text-foreground">{confirmEmail}</span>. Click it,
+                  then come back and sign in. No email in your inbox? Resend it below — or skip
+                  email entirely with “Continue with Google”, which needs no confirmation.
+                </p>
+                <button
+                  type="button"
+                  onClick={resendConfirmation}
+                  disabled={resending}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-500/50 px-3 py-2 text-xs font-semibold transition hover:bg-amber-500/15 disabled:opacity-50"
+                >
+                  {resending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
+                  Resend confirmation email
+                </button>
+              </div>
+            )}
           </div>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">

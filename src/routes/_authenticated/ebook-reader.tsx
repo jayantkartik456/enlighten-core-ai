@@ -22,6 +22,7 @@ import { apiFetch } from "@/lib/api-client";
 import { readAiTextStream } from "@/lib/ai-stream";
 import { NCERT_BY_GRADE, ncertChapterUrl, chapterPdfUrl } from "@/lib/ebooks";
 import { PdfViewer } from "@/components/PdfViewer";
+import { extractTextFromFile } from "@/lib/file-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -129,8 +130,10 @@ function EbookReaderPage() {
   const book = books.find((b) => b.code === bookCode) ?? books[0];
   const totalChapters = book?.chapters ?? 0;
   const chapterUrl = book ? ncertChapterUrl(book.code, chapter) : "";
+  // Same-origin proxy: NCERT blocks cross-origin fetches/embeds (CORS +
+  // X-Frame-Options), and the proxy verifies the payload is a real PDF.
   const pdfSrc = book
-    ? chapterPdfUrl(book.code, chapter)
+    ? `/api/ebook-pdf?url=${encodeURIComponent(chapterPdfUrl(book.code, chapter))}`
     : "";
 
   useEffect(() => {
@@ -238,6 +241,21 @@ function EbookReaderPage() {
           kind: isPdf ? "pdf" : "image",
           url,
         });
+        if (isPdf) {
+          // Read the PDF's text in the background so the tutor answers from
+          // the actual content, not just the file name.
+          extractTextFromFile(file)
+            .then((text) => {
+              if (text) {
+                setUploaded((prev) =>
+                  prev && prev.name === file.name ? { ...prev, text } : prev,
+                );
+              }
+            })
+            .catch(() => {
+              /* preview still works; tutor falls back to file-name context */
+            });
+        }
       } else if (isText) {
         const text = await file.text();
         setUploaded({
@@ -294,9 +312,15 @@ function EbookReaderPage() {
         ? `Uploaded file "${uploaded.name}"`
         : `Grade ${grade} ${book?.title ?? book?.subject ?? "textbook"} (NCERT), Chapter ${chapter}`;
 
+      const uploadedText = uploaded?.text?.trim();
       const apiMessages = nextMessages.map((m, i) =>
         i === nextMessages.length - 1
-          ? { role: m.role, content: `[Study context: ${contextLabel}]\n\n${m.content}` }
+          ? {
+              role: m.role,
+              content: uploadedText
+                ? `[Study context: ${contextLabel} — extracted text follows]\n${uploadedText.slice(0, 12000)}\n[End of extracted text]\n\n${m.content}`
+                : `[Study context: ${contextLabel}]\n\n${m.content}`,
+            }
           : { role: m.role, content: m.content },
       );
 

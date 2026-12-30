@@ -123,7 +123,7 @@ export const NCERT_BY_GRADE: Record<number, EbookEntry[]> = {
     { subject: "Sanskrit", emoji: "🕉️", code: "ihsh1", title: "Sharada", chapters: 16 },
   ],
   10: [
-    { subject: "Mathematics", emoji: "➗", code: "jemh1", title: "Mathematics", chapters: 15 },
+    { subject: "Mathematics", emoji: "➗", code: "jemh1", title: "Mathematics", chapters: 14 },
     { subject: "Science", emoji: "🔬", code: "jesc1", title: "Science", chapters: 16 },
     { subject: "English", emoji: "🔤", code: "jeff1", title: "First Flight", chapters: 11 },
     { subject: "History", emoji: "🏛️", code: "jess3", title: "India and the Contemporary World II", chapters: 5 },
