@@ -188,16 +188,26 @@ export function PdfViewer({ src, title, fallbackHref }: PdfViewerProps) {
 
         {error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/80 p-6 text-center text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">Couldn&apos;t display this PDF</p>
+            <p className="font-medium text-foreground">Couldn’t display this PDF</p>
             <p className="text-xs">{error}</p>
-            <a
-              href={fallback}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              <ExternalLink className="h-3 w-3" /> Open PDF in a new tab
-            </a>
+            <div className="flex gap-2 mt-3">
+              <a
+                href={fallback}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                <ExternalLink className="h-3 w-3" /> Open PDF in new tab
+              </a>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => window.open(fallback, "_blank")}
+                className="px-3 py-1.5 text-xs rounded border border-primary text-primary"
+              >
+                View on NCERT
+              </Button>
+            </div>
           </div>
         )}
       </div>

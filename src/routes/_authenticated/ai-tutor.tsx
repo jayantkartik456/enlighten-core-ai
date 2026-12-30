@@ -41,6 +41,75 @@ const SUGGESTIONS = [
   "Analyze this website: https://en.wikipedia.org/wiki/Photosynthesis",
 ];
 
+function useVoiceTutor() {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [utterance, setUtterance] = useState<SpeechSynthesisUtterance | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+
+  // Load voices on mount
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) {
+      toast.info("Text-to-speech not supported in this browser.");
+      return;
+    }
+    const loadVoices = () => {
+      const v = (window as any).speechSynthesis.getVoices();
+      setVoices(v);
+      // Try to find a good educational voice
+      const engVoice = v.find((v: any) => v.name.includes("Google") || v.name.includes("en-US"));
+      if (engVoice) setSelectedVoice(engVoice);
+    };
+    loadVoices();
+    (window as any).speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    return () => (window as any).speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+  }, []);
+
+  const speak = (text: string) => {
+    if (!("speechSynthesis" in window)) {
+      toast.info("Text-to-speech not supported in this browser.");
+      return;
+    }
+    (window as any).speechSynthesis.cancel();
+
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.rate = 1; // Normal speed
+    utt.pitch = 1; // Normal pitch
+    utt.volume = 1; // Full volume
+    utt.lang = "en-US";
+
+    if (selectedVoice) {
+      utt.voice = selectedVoice;
+    }
+
+    setIsSpeaking(true);
+    setUtterance(utt);
+
+    utt.onend = () => {
+      setIsSpeaking(false);
+      setUtterance(null);
+    };
+
+    utt.onerror = (event: any) => {
+      setIsSpeaking(false);
+      setUtterance(null);
+      toast.error("Speech synthesis error: " + (event.error || "unknown"));
+    };
+
+    (window as any).speechSynthesis.speak(utt);
+  };
+
+  const stop = () => {
+    if ("speechSynthesis" in window) {
+      (window as any).speechSynthesis.cancel();
+      setIsSpeaking(false);
+      setUtterance(null);
+    }
+  };
+
+  return { isSpeaking, speak, stop, voices, selectedVoice, setSelectedVoice };
+}
+
 function AiTutor() {
   const search = Route.useSearch();
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -49,6 +118,7 @@ function AiTutor() {
   const [web, setWeb] = useState(search.web ?? true);
   const endRef = useRef<HTMLDivElement>(null);
   const bootedRef = useRef(false);
+  const { isSpeaking, speak, stop } = useVoiceTutor();
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -57,7 +127,6 @@ function AiTutor() {
   const send = async (text: string, webOverride?: boolean) => {
     const t = text.trim();
     if (!t || loading) return;
-    const useWeb = webOverride ?? web;
     setInput("");
     const nextMsgs: Msg[] = [...messages, { role: "user", content: t }];
     setMessages(nextMsgs);
@@ -72,7 +141,7 @@ function AiTutor() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ messages: nextMsgs, web: useWeb }),
+        body: JSON.stringify({ messages: nextMsgs, web: webOverride ?? web }),
       });
       if (!res.ok || !res.body) {
         if (res.status === 429) throw new Error("Rate limit hit — try again in a moment.");
@@ -82,7 +151,9 @@ function AiTutor() {
         throw new Error(detail.slice(0, 300) || `AI request failed (${res.status})`);
       }
       setMessages((m) => [...m, { role: "assistant", content: "" }]);
-      await readAiTextStream(res.body, (text) => {
+      await readAiTextStream(res.body, (text: string) => {
+        // Speak the delivered text
+        speak(text);
         setMessages((m) => {
           const copy = [...m];
           copy[copy.length - 1] = { role: "assistant", content: text };
@@ -105,17 +176,14 @@ function AiTutor() {
     if (bootedRef.current || !search.q) return;
     bootedRef.current = true;
     void send(search.q, search.web ?? true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.q]);
-
-  const webOn = web;
 
   return (
     <main className="mx-auto flex h-[calc(100vh-4rem)] max-w-4xl flex-col px-4 sm:px-6">
       <div className="border-b border-border/50 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="bg-gradient-nova inline-flex h-10 w-10 items-center justify-center rounded-xl glow-nova">
+            <div className="bg-gradient-nova inline-flex h-10 w-10 items-center justify-center rounded-xl">
               <Bot className="h-5 w-5 text-nova-foreground" />
             </div>
             <div>
@@ -130,21 +198,20 @@ function AiTutor() {
           <button
             type="button"
             onClick={() => setWeb((v) => !v)}
-            aria-pressed={webOn}
+            aria-pressed={web}
             title="Let the tutor search the web and read links you paste"
-            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-              webOn
-                ? "border-primary/50 bg-primary/10 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${web}
+              ? "border-primary/50 bg-primary/10 text-primary"
+              : "border-border bg-card text-muted-foreground hover:text-foreground"`}
           >
             <Globe className="h-4 w-4" />
-            Web research {webOn ? "ON" : "OFF"}
+            Web research {web ? "ON" : "OFF"}
           </button>
         </div>
+
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Search className="h-3 w-3" />
-          {webOn
+          {web
             ? "Google Search grounding + live page reading are enabled. Paste any website link to have it analyzed."
             : "Web research is off — answers come from the model's own knowledge."}
         </p>
@@ -176,9 +243,9 @@ function AiTutor() {
           <div className="space-y-6">
             {messages.map((m, i) => (
               <div key={i} className={`flex gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
-                {m.role === "assistant" && (
-                  <div className="bg-gradient-nova mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                    <Bot className="h-4 w-4 text-nova-foreground" />
+                {m.role === "user" && (
+                  <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                    <User className="h-4 w-4" />
                   </div>
                 )}
                 <div
@@ -198,17 +265,12 @@ function AiTutor() {
                     </ReactMarkdown>
                   </div>
                 </div>
-                {m.role === "user" && (
-                  <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary">
-                    <User className="h-4 w-4" />
-                  </div>
-                )}
               </div>
             ))}
             {loading && messages[messages.length - 1]?.role === "user" && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />{" "}
-                {webOn ? "Researching and thinking…" : "Thinking…"}
+                {web ? "Researching and thinking…" : "Thinking…"}
               </div>
             )}
             <div ref={endRef} />
@@ -226,7 +288,7 @@ function AiTutor() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={webOn ? "Ask anything, or paste a website link…" : "Ask anything…"}
+          placeholder={web ? "Ask anything, or paste a website link…" : "Ask anything…"}
           disabled={loading}
           className="flex-1 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-muted-foreground"
         />

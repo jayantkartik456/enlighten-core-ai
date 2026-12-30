@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { languageLabel, useI18n } from "@/lib/i18n";
 import { apiFetch } from "@/lib/api-client";
 import { readAiTextStream } from "@/lib/ai-stream";
-import { NCERT_BY_GRADE, ncertChapterUrl } from "@/lib/ebooks";
+import { NCERT_BY_GRADE, ncertChapterUrl, chapterPdfUrl } from "@/lib/ebooks";
 import { PdfViewer } from "@/components/PdfViewer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -130,7 +130,7 @@ function EbookReaderPage() {
   const totalChapters = book?.chapters ?? 0;
   const chapterUrl = book ? ncertChapterUrl(book.code, chapter) : "";
   const pdfSrc = book
-    ? `/api/ebook-pdf?url=${encodeURIComponent(chapterUrl)}`
+    ? chapterPdfUrl(book.code, chapter)
     : "";
 
   useEffect(() => {

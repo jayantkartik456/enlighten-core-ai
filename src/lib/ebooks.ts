@@ -206,6 +206,11 @@ export function subjectBookUrl(grade: number, subject: string) {
   return b ? ncertBookUrl(b.code) : NCERT_LIBRARY;
 }
 
+/** Build a chapter PDF URL from an NCERT code and chapter number. */
+export function chapterPdfUrl(code: string, chapter: number): string {
+  return `${NCERT_BASE}/${code}${String(chapter).padStart(2, "0")}.pdf`;
+}
+
 /**
  * Official textbook / syllabus access per board.
  *
