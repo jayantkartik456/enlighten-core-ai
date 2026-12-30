@@ -97,12 +97,8 @@ function EbookReaderPage() {
 
   const initialGrade = search.grade ?? 10;
   const initialBooks = NCERT_BY_GRADE[initialGrade] ?? [];
-  const initialBook =
-    initialBooks.find((b) => b.code === search.code) ?? initialBooks[0];
-  const initialChapter = Math.min(
-    Math.max(1, search.chapter ?? 1),
-    initialBook?.chapters ?? 1,
-  );
+  const initialBook = initialBooks.find((b) => b.code === search.code) ?? initialBooks[0];
+  const initialChapter = Math.min(Math.max(1, search.chapter ?? 1), initialBook?.chapters ?? 1);
 
   const [grade, setGrade] = useState(initialGrade);
   const [bookCode, setBookCode] = useState(initialBook?.code ?? "");
@@ -226,10 +222,7 @@ function EbookReaderPage() {
     const lower = file.name.toLowerCase();
     const isPdf = file.type === "application/pdf" || lower.endsWith(".pdf");
     const isImage = file.type.startsWith("image/");
-    const isText =
-      file.type.startsWith("text/") ||
-      lower.endsWith(".txt") ||
-      lower.endsWith(".md");
+    const isText = file.type.startsWith("text/") || lower.endsWith(".txt") || lower.endsWith(".md");
 
     try {
       if (isPdf || isImage) {
@@ -247,9 +240,7 @@ function EbookReaderPage() {
           extractTextFromFile(file)
             .then((text) => {
               if (text) {
-                setUploaded((prev) =>
-                  prev && prev.name === file.name ? { ...prev, text } : prev,
-                );
+                setUploaded((prev) => (prev && prev.name === file.name ? { ...prev, text } : prev));
               }
             })
             .catch(() => {
@@ -431,9 +422,7 @@ function EbookReaderPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="truncate font-display text-base font-semibold sm:text-lg">
-                {uploaded
-                  ? uploaded.name
-                  : `${book?.title ?? "Textbook"} · Chapter ${chapter}`}
+                {uploaded ? uploaded.name : `${book?.title ?? "Textbook"} · Chapter ${chapter}`}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {uploaded
@@ -444,7 +433,12 @@ function EbookReaderPage() {
 
             <div className="flex items-center gap-1.5">
               {uploaded ? (
-                <Button variant="outline" size="sm" onClick={clearUpload} className="h-8 rounded-lg text-xs">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearUpload}
+                  className="h-8 rounded-lg text-xs"
+                >
                   <X className="mr-1 h-3.5 w-3.5" /> Back to textbook
                 </Button>
               ) : (
@@ -590,7 +584,9 @@ function EbookReaderPage() {
                   send();
                 }
               }}
-              placeholder={listening ? "Listening…" : web ? "Ask or paste a website link…" : "Ask anything…"}
+              placeholder={
+                listening ? "Listening…" : web ? "Ask or paste a website link…" : "Ask anything…"
+              }
               disabled={busy}
               className="h-9 min-w-0 flex-1 rounded-xl bg-background text-sm"
             />
@@ -644,7 +640,11 @@ function UploadedPreview({ uploaded }: { uploaded: UploadedFile }) {
   if (uploaded.kind === "image" && uploaded.url) {
     return (
       <div className="flex max-h-[62vh] min-h-[300px] items-center justify-center overflow-auto rounded-xl border border-border bg-card p-3">
-        <img src={uploaded.url} alt={uploaded.name} className="max-h-full max-w-full rounded-lg object-contain" />
+        <img
+          src={uploaded.url}
+          alt={uploaded.name}
+          className="max-h-full max-w-full rounded-lg object-contain"
+        />
       </div>
     );
   }
@@ -659,7 +659,10 @@ function UploadedPreview({ uploaded }: { uploaded: UploadedFile }) {
     <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
       <FileText className="h-8 w-8" />
       <p className="font-medium text-foreground">{uploaded.name}</p>
-      <p>Preview isn&apos;t available for this file type, but you can still ask the AI tutor questions about it.</p>
+      <p>
+        Preview isn&apos;t available for this file type, but you can still ask the AI tutor
+        questions about it.
+      </p>
     </div>
   );
 }

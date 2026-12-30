@@ -194,8 +194,8 @@ export function LessonPlayer({
   const currentCaption = captionsOn
     ? scene
       ? narrator.speaking || narrator.paused
-        ? sentences[narrator.sentenceIndex] ?? sentences[0] ?? ""
-        : sentences[0] ?? ""
+        ? (sentences[narrator.sentenceIndex] ?? sentences[0] ?? "")
+        : (sentences[0] ?? "")
       : ""
     : "";
 
@@ -204,11 +204,17 @@ export function LessonPlayer({
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="glass-strong rounded-3xl p-6 text-center shadow-elevated sm:p-8">
           <span className="text-5xl">{lesson.emoji}</span>
-          <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">Lesson complete{studentName ? `, ${studentName}` : ""}!</h2>
+          <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">
+            Lesson complete{studentName ? `, ${studentName}` : ""}!
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {lesson.title} • +{xp} XP from quick checks • {visited.length}/{lesson.scenes.length} sections visited
+            {lesson.title} • +{xp} XP from quick checks • {visited.length}/{lesson.scenes.length}{" "}
+            sections visited
           </p>
-          <div className="mt-4 flex items-center justify-center gap-1" aria-label="Rate this lesson">
+          <div
+            className="mt-4 flex items-center justify-center gap-1"
+            aria-label="Rate this lesson"
+          >
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
@@ -217,11 +223,17 @@ export function LessonPlayer({
                 aria-label={`${n} star${n > 1 ? "s" : ""}`}
                 className="rounded-md p-1 transition hover:scale-110"
               >
-                <Star className={`h-7 w-7 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`} />
+                <Star
+                  className={`h-7 w-7 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
+                />
               </button>
             ))}
           </div>
-          {rating > 0 && <p className="mt-1 text-xs text-muted-foreground">Thanks for rating this lesson {rating}/5!</p>}
+          {rating > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Thanks for rating this lesson {rating}/5!
+            </p>
+          )}
         </div>
 
         <div className="glass rounded-2xl p-5">
@@ -241,7 +253,8 @@ export function LessonPlayer({
             <>
               <h4 className="mt-4 text-sm font-bold">Worth revising</h4>
               <p className="mt-1 text-sm text-muted-foreground">
-                You missed a first attempt in: {revisionScenes.map((s) => s.heading).join(", ")}. Replay those sections below.
+                You missed a first attempt in: {revisionScenes.map((s) => s.heading).join(", ")}.
+                Replay those sections below.
               </p>
             </>
           )}
@@ -314,14 +327,19 @@ export function LessonPlayer({
             <Star className="h-3.5 w-3.5" /> {xp} XP
           </span>
           <span className="rounded-full border border-border px-2.5 py-1 text-xs font-semibold">
-            {mode === "guided" ? "Guided lesson" : mode === "explore" ? "My own pace" : "Chapter Challenge"}
+            {mode === "guided"
+              ? "Guided lesson"
+              : mode === "explore"
+                ? "My own pace"
+                : "Chapter Challenge"}
           </span>
         </span>
       </div>
 
       {mode === "challenge" && (
         <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-          🏆 <strong>Chapter Challenge:</strong> work through the sections and answer each quick check to earn XP.
+          🏆 <strong>Chapter Challenge:</strong> work through the sections and answer each quick
+          check to earn XP.
         </p>
       )}
 
@@ -346,8 +364,13 @@ export function LessonPlayer({
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{scene.heading}</h2>
               <div className="mt-4 space-y-2.5">
                 {scene.bullets.map((b, i) => {
-                  const active = isPlaying && Math.min(i, sentences.length - 1) === Math.min(activeSentence, sentences.length - 1) && i <= Math.max(activeSentence, 0);
-                  const current = isPlaying && i === Math.min(activeSentence, scene.bullets.length - 1);
+                  const active =
+                    isPlaying &&
+                    Math.min(i, sentences.length - 1) ===
+                      Math.min(activeSentence, sentences.length - 1) &&
+                    i <= Math.max(activeSentence, 0);
+                  const current =
+                    isPlaying && i === Math.min(activeSentence, scene.bullets.length - 1);
                   return (
                     <div
                       key={b}
@@ -359,7 +382,9 @@ export function LessonPlayer({
                             : "border-l-transparent bg-muted/40"
                       }`}
                     >
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${current ? "bg-emerald-500 text-white" : "bg-card text-muted-foreground"}`}>
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${current ? "bg-emerald-500 text-white" : "bg-card text-muted-foreground"}`}
+                      >
                         {i + 1}
                       </span>
                       <span>{b}</span>
@@ -374,7 +399,9 @@ export function LessonPlayer({
               )}
               {scene.keywords && scene.keywords.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Key words — tap to hear &amp; define</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Key words — tap to hear &amp; define
+                  </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {scene.keywords.map((k) => (
                       <button
@@ -385,7 +412,9 @@ export function LessonPlayer({
                           narrator.speakOnce(`${k.word}. ${k.definition}`, narrator.rate);
                         }}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                          selectedKeyword === k.word ? "border-nova bg-nova/20" : "border-border bg-card hover:border-nova"
+                          selectedKeyword === k.word
+                            ? "border-nova bg-nova/20"
+                            : "border-border bg-card hover:border-nova"
                         }`}
                       >
                         <Volume2 className="h-3.5 w-3.5 text-nova" /> {k.word}
@@ -399,8 +428,12 @@ export function LessonPlayer({
                         if (!k) return null;
                         return (
                           <>
-                            <p><strong>{k.word}:</strong> {k.definition}</p>
-                            <p className="mt-1 text-muted-foreground"><em>Example:</em> {k.example}</p>
+                            <p>
+                              <strong>{k.word}:</strong> {k.definition}
+                            </p>
+                            <p className="mt-1 text-muted-foreground">
+                              <em>Example:</em> {k.example}
+                            </p>
                           </>
                         );
                       })()}
@@ -439,12 +472,16 @@ export function LessonPlayer({
                     })}
                   </div>
                   {checkState && (
-                    <p className={`mt-3 text-sm ${checkState.correct ? "font-medium text-emerald-600" : "text-red-500"}`}>
+                    <p
+                      className={`mt-3 text-sm ${checkState.correct ? "font-medium text-emerald-600" : "text-red-500"}`}
+                    >
                       {checkState.correct ? "✓ Correct! " : "Not quite — try again. "}
                       {checkState.correct ? scene.check.explain : ""}
                     </p>
                   )}
-                  {checkState?.correct && <p className="mt-1 text-sm text-muted-foreground">{scene.check.explain}</p>}
+                  {checkState?.correct && (
+                    <p className="mt-1 text-sm text-muted-foreground">{scene.check.explain}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -452,7 +489,10 @@ export function LessonPlayer({
 
           {/* Narration bar */}
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-slate-900 px-3 py-3 text-white shadow-elevated">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-lg" title="Your EduNova tutor">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-lg"
+              title="Your EduNova tutor"
+            >
               🧑‍🏫
             </span>
             <div className="min-w-[220px] flex-1">
@@ -509,7 +549,9 @@ export function LessonPlayer({
                 aria-label="Narration speed"
               >
                 {[0.75, 1, 1.25, 1.5].map((r) => (
-                  <option key={r} value={r} className="text-slate-900">{r}×</option>
+                  <option key={r} value={r} className="text-slate-900">
+                    {r}×
+                  </option>
                 ))}
               </select>
             </label>
@@ -526,7 +568,9 @@ export function LessonPlayer({
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-gradient-nova transition-all duration-500"
-              style={{ width: `${((sceneIdx + (narrator.speaking ? (narrator.sentenceIndex + 1) / Math.max(1, sentences.length) : 0)) / lesson.scenes.length) * 100}%` }}
+              style={{
+                width: `${((sceneIdx + (narrator.speaking ? (narrator.sentenceIndex + 1) / Math.max(1, sentences.length) : 0)) / lesson.scenes.length) * 100}%`,
+              }}
             />
           </div>
         </div>
@@ -549,8 +593,14 @@ export function LessonPlayer({
                           : "text-muted-foreground hover:bg-muted/60"
                     }`}
                   >
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${visited.includes(i) && i !== sceneIdx ? "bg-emerald-500 text-white" : i === sceneIdx ? "bg-gradient-nova text-nova-foreground" : "bg-muted"}`}>
-                      {visited.includes(i) && i !== sceneIdx ? <Check className="h-3 w-3" /> : i + 1}
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${visited.includes(i) && i !== sceneIdx ? "bg-emerald-500 text-white" : i === sceneIdx ? "bg-gradient-nova text-nova-foreground" : "bg-muted"}`}
+                    >
+                      {visited.includes(i) && i !== sceneIdx ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        i + 1
+                      )}
                     </span>
                     <span className="truncate">{s.pathLabel}</span>
                   </button>
@@ -586,23 +636,29 @@ export function LessonPlayer({
                 </button>
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">Auto-built from sections you visit. Add your own below — it saves into the export.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Auto-built from sections you visit. Add your own below — it saves into the export.
+            </p>
             <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl bg-muted/40 p-3 text-[13px] leading-relaxed">
-              {[...visited].sort((a, b) => a - b).map((idx) => {
-                const s = lesson.scenes[idx];
-                if (!s) return null;
-                return (
-                  <div key={s.id}>
-                    <p className="font-bold">{idx + 1}. {s.heading}</p>
-                    <ul className="list-disc pl-4 text-muted-foreground">
-                      {s.bullets.map((b) => (
-                        <li key={b}>{b}</li>
-                      ))}
-                    </ul>
-                    {s.formula && <p className="mt-0.5 font-mono text-xs">{s.formula}</p>}
-                  </div>
-                );
-              })}
+              {[...visited]
+                .sort((a, b) => a - b)
+                .map((idx) => {
+                  const s = lesson.scenes[idx];
+                  if (!s) return null;
+                  return (
+                    <div key={s.id}>
+                      <p className="font-bold">
+                        {idx + 1}. {s.heading}
+                      </p>
+                      <ul className="list-disc pl-4 text-muted-foreground">
+                        {s.bullets.map((b) => (
+                          <li key={b}>{b}</li>
+                        ))}
+                      </ul>
+                      {s.formula && <p className="mt-0.5 font-mono text-xs">{s.formula}</p>}
+                    </div>
+                  );
+                })}
             </div>
             <textarea
               value={personalNotes}
@@ -617,11 +673,21 @@ export function LessonPlayer({
       </div>
 
       {enlarged && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Enlarged diagram"
+        >
           <div className="w-full max-w-4xl rounded-2xl bg-card p-4 shadow-elevated">
             <div className="mb-2 flex items-center justify-between">
               <p className="font-display font-bold">{scene.heading} — diagram</p>
-              <button type="button" onClick={() => setEnlarged(false)} aria-label="Close enlarged view" className="rounded-lg border border-border p-1.5 hover:border-nova">
+              <button
+                type="button"
+                onClick={() => setEnlarged(false)}
+                aria-label="Close enlarged view"
+                className="rounded-lg border border-border p-1.5 hover:border-nova"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>

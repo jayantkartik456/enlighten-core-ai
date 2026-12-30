@@ -94,7 +94,9 @@ export function AiClassroom({
 }) {
   const [phase, setPhase] = useState<Phase>("setup");
   const [persona, setPersona] = useState<TutorPersona>(() => {
-    const stored = initialPersonaId || (typeof window !== "undefined" ? localStorage.getItem(PERSONA_KEY) : null);
+    const stored =
+      initialPersonaId ||
+      (typeof window !== "undefined" ? localStorage.getItem(PERSONA_KEY) : null);
     return TUTOR_PERSONAS.find((p) => p.id === stored) ?? TUTOR_PERSONAS[0];
   });
   const [examLabel, setExamLabel] = useState("");
@@ -144,7 +146,10 @@ export function AiClassroom({
         setStatus("");
         setCaption(lines[lines.length - 1] ?? "");
         if (mode === "interactive" && s.check) {
-          setChat((c) => [...c, { role: "assistant", text: "Quick check — answer when you're ready!" }]);
+          setChat((c) => [
+            ...c,
+            { role: "assistant", text: "Quick check — answer when you're ready!" },
+          ]);
         }
       },
     });
@@ -157,7 +162,12 @@ export function AiClassroom({
       /* ignore */
     }
     setPhase("live");
-    setChat([{ role: "assistant", text: `Hi, I'm ${persona.name}! ${persona.style} teaching — we'll cover ${lesson.title} today. Ask me anything by voice or text.` }]);
+    setChat([
+      {
+        role: "assistant",
+        text: `Hi, I'm ${persona.name}! ${persona.style} teaching — we'll cover ${lesson.title} today. Ask me anything by voice or text.`,
+      },
+    ]);
     window.setTimeout(() => playScene(0), 400);
   };
 
@@ -192,7 +202,9 @@ export function AiClassroom({
       return s.simpler ?? `Simply put: ${s.bullets[0] ?? s.heading}`;
     }
     if (/(another example|example)/.test(t)) {
-      return s.example ?? `Here's another way to see it: ${s.bullets[1] ?? s.bullets[0] ?? s.heading}`;
+      return (
+        s.example ?? `Here's another way to see it: ${s.bullets[1] ?? s.bullets[0] ?? s.heading}`
+      );
     }
     if (/(why)/.test(t)) {
       return s.why ?? `Because of this key point: ${s.bullets[0] ?? ""}`;
@@ -289,7 +301,8 @@ export function AiClassroom({
         <div className="glass-strong rounded-3xl p-6 shadow-elevated sm:p-8">
           <h2 className="font-display text-2xl font-bold">Meet your tutor</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Lesson: <strong className="text-foreground">{lesson.title}</strong> • {lesson.subject} {lesson.classLabel ? `• ${lesson.classLabel}` : ""}
+            Lesson: <strong className="text-foreground">{lesson.title}</strong> • {lesson.subject}{" "}
+            {lesson.classLabel ? `• ${lesson.classLabel}` : ""}
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -298,16 +311,25 @@ export function AiClassroom({
                 key={p.id}
                 className={`rounded-2xl border p-4 transition ${persona.id === p.id ? "border-nova bg-nova/10" : "border-border bg-card/60 hover:border-nova/50"}`}
               >
-                <button type="button" onClick={() => setPersona(p)} className="w-full text-left" aria-pressed={persona.id === p.id}>
+                <button
+                  type="button"
+                  onClick={() => setPersona(p)}
+                  className="w-full text-left"
+                  aria-pressed={persona.id === p.id}
+                >
                   <span className="flex items-center gap-3">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-nova text-2xl">{p.emoji}</span>
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-nova text-2xl">
+                      {p.emoji}
+                    </span>
                     <span>
                       <span className="block font-display font-bold">{p.name}</span>
                       <span className="block text-xs font-medium text-nova">{p.style}</span>
                     </span>
                     {persona.id === p.id && <Check className="ml-auto h-5 w-5 text-nova" />}
                   </span>
-                  <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">{p.description}</span>
+                  <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
+                    {p.description}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -321,7 +343,8 @@ export function AiClassroom({
           </div>
 
           <label className="mt-5 block text-sm font-medium" htmlFor="classroom-exam">
-            Which exam or board is this for? <span className="font-normal text-muted-foreground">(optional)</span>
+            Which exam or board is this for?{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
           </label>
           <select
             id="classroom-exam"
@@ -338,7 +361,11 @@ export function AiClassroom({
           </select>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="inline-flex rounded-full border border-border bg-card p-1" role="group" aria-label="Teaching mode">
+            <div
+              className="inline-flex rounded-full border border-border bg-card p-1"
+              role="group"
+              aria-label="Teaching mode"
+            >
               {(["interactive", "lecture"] as const).map((m) => (
                 <button
                   key={m}
@@ -352,7 +379,9 @@ export function AiClassroom({
               ))}
             </div>
             <span className="text-xs text-muted-foreground">
-              {mode === "interactive" ? "Tutor asks questions and checks you as you go." : "Continuous narration, board fills in as I teach."}
+              {mode === "interactive"
+                ? "Tutor asks questions and checks you as you go."
+                : "Continuous narration, board fills in as I teach."}
             </span>
           </div>
 
@@ -376,12 +405,21 @@ export function AiClassroom({
           <span className="text-5xl">{persona.emoji}</span>
           <h2 className="mt-3 font-display text-2xl font-bold">How was this lesson?</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {lesson.title} with {persona.name}{examLabel ? ` • ${examLabel}` : ""} • +{lesson.xp} XP
+            {lesson.title} with {persona.name}
+            {examLabel ? ` • ${examLabel}` : ""} • +{lesson.xp} XP
           </p>
           <div className="mt-4 flex items-center justify-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} stars`} className="rounded-md p-1 transition hover:scale-110">
-                <Star className={`h-8 w-8 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`} />
+              <button
+                key={n}
+                type="button"
+                onClick={() => setRating(n)}
+                aria-label={`${n} stars`}
+                className="rounded-md p-1 transition hover:scale-110"
+              >
+                <Star
+                  className={`h-8 w-8 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
+                />
               </button>
             ))}
           </div>
@@ -422,7 +460,11 @@ export function AiClassroom({
             >
               Share recap
             </button>
-            <button type="button" onClick={onExit} className="rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+            <button
+              type="button"
+              onClick={onExit}
+              className="rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+            >
               Continue learning
             </button>
           </div>
@@ -432,7 +474,9 @@ export function AiClassroom({
   }
 
   /* ------------------------------------------------------------ live phase */
-  const handwritten = { fontFamily: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive" } as const;
+  const handwritten = {
+    fontFamily: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive",
+  } as const;
   const isPlaying = narrator.speaking && !narrator.paused;
 
   return (
@@ -451,16 +495,36 @@ export function AiClassroom({
             <ArrowLeft className="h-4 w-4" /> Exit
           </button>
           <span className="flex items-center gap-1 text-sm text-slate-600">
-            <button type="button" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))} className="rounded-md px-2 py-1 hover:bg-amber-100" aria-label="Zoom out">−</button>
-            <span className="w-12 text-center text-xs font-semibold">{Math.round(zoom * 100)}%</span>
-            <button type="button" onClick={() => setZoom((z) => Math.min(1.8, +(z + 0.1).toFixed(2)))} className="rounded-md px-2 py-1 hover:bg-amber-100" aria-label="Zoom in">+</button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))}
+              className="rounded-md px-2 py-1 hover:bg-amber-100"
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+            <span className="w-12 text-center text-xs font-semibold">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.8, +(z + 0.1).toFixed(2)))}
+              className="rounded-md px-2 py-1 hover:bg-amber-100"
+              aria-label="Zoom in"
+            >
+              +
+            </button>
           </span>
           <span className="hidden truncate text-sm font-semibold text-slate-800 md:inline">
             {lesson.title}
             {examLabel ? <span className="font-normal text-slate-500"> • {examLabel}</span> : null}
           </span>
           <span className="ml-auto flex items-center gap-2">
-            <span className="inline-flex rounded-full bg-amber-100 p-1" role="group" aria-label="Classroom mode">
+            <span
+              className="inline-flex rounded-full bg-amber-100 p-1"
+              role="group"
+              aria-label="Classroom mode"
+            >
               {(["interactive", "lecture"] as const).map((m) => (
                 <button
                   key={m}
@@ -480,10 +544,16 @@ export function AiClassroom({
               className="rounded-lg border border-amber-900/15 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none"
             >
               {[0.75, 1, 1.25, 1.5].map((r) => (
-                <option key={r} value={r}>{r}×</option>
+                <option key={r} value={r}>
+                  {r}×
+                </option>
               ))}
             </select>
-            <button type="button" onClick={endLesson} className="rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-700">
+            <button
+              type="button"
+              onClick={endLesson}
+              className="rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
+            >
               End Lesson
             </button>
           </span>
@@ -519,7 +589,9 @@ export function AiClassroom({
               )}
               {scene?.check && (
                 <div className="mt-4 max-w-md rounded-2xl border border-amber-900/15 bg-white/80 p-3.5 shadow-sm">
-                  <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Quick Check</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-amber-700">
+                    Quick Check
+                  </p>
                   <p className="mt-1 text-sm font-medium text-slate-800">{scene.check.question}</p>
                   <div className="mt-2 space-y-1.5">
                     {scene.check.options.map((opt, i) => {
@@ -543,7 +615,9 @@ export function AiClassroom({
                       );
                     })}
                   </div>
-                  {checkDone && <p className="mt-2 text-xs text-emerald-700">{scene.check.explain}</p>}
+                  {checkDone && (
+                    <p className="mt-2 text-xs text-emerald-700">{scene.check.explain}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -572,10 +646,16 @@ export function AiClassroom({
         {/* Caption + chat actions */}
         <div className="border-t border-amber-900/10 bg-white/60 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-xl" title={persona.name}>
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-xl"
+              title={persona.name}
+            >
               {persona.emoji}
             </span>
-            <p className="min-w-[200px] flex-1 text-sm leading-snug text-slate-800" aria-live="polite">
+            <p
+              className="min-w-[200px] flex-1 text-sm leading-snug text-slate-800"
+              aria-live="polite"
+            >
               {caption || chat[chat.length - 1]?.text || "Let's begin!"}
             </p>
             <span className="flex gap-1.5">
@@ -627,7 +707,13 @@ export function AiClassroom({
         <div className="flex items-center gap-2 border-t border-amber-900/10 bg-white px-3 py-2.5">
           <button
             type="button"
-            onClick={() => (isPlaying ? narrator.pause() : narrator.paused ? narrator.resume() : playScene(sceneIdx))}
+            onClick={() =>
+              isPlaying
+                ? narrator.pause()
+                : narrator.paused
+                  ? narrator.resume()
+                  : playScene(sceneIdx)
+            }
             aria-label={isPlaying ? "Pause tutor" : "Play tutor"}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white transition hover:bg-slate-700"
           >
@@ -644,7 +730,9 @@ export function AiClassroom({
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={speech.listening ? "Listening… speak now" : "Type a message, or tap the mic…"}
+                placeholder={
+                  speech.listening ? "Listening… speak now" : "Type a message, or tap the mic…"
+                }
                 disabled={busy}
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
                 aria-label="Ask the tutor"
@@ -653,9 +741,13 @@ export function AiClassroom({
                 type="button"
                 onClick={speech.toggle}
                 aria-label={speech.listening ? "Stop voice input" : "Ask by voice"}
-                title={speech.supported ? "Ask by voice" : "Voice input not supported in this browser"}
+                title={
+                  speech.supported ? "Ask by voice" : "Voice input not supported in this browser"
+                }
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
-                  speech.listening ? "bg-red-500 text-white" : "bg-red-500/90 text-white hover:bg-red-500"
+                  speech.listening
+                    ? "bg-red-500 text-white"
+                    : "bg-red-500/90 text-white hover:bg-red-500"
                 }`}
               >
                 {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}

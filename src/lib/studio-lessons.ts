@@ -118,11 +118,23 @@ const PERCENTAGES: StudioLesson = {
         "By the end of this lesson you will calculate this in seconds.",
       ],
       keywords: [
-        { word: "Percent", definition: "Per hundred — a fraction with denominator 100.", example: "30% means 30 out of every 100." },
-        { word: "Discount", definition: "An amount reduced from the marked price.", example: "On a ₹2,000 jacket, 30% off saves ₹600." },
+        {
+          word: "Percent",
+          definition: "Per hundred — a fraction with denominator 100.",
+          example: "30% means 30 out of every 100.",
+        },
+        {
+          word: "Discount",
+          definition: "An amount reduced from the marked price.",
+          example: "On a ₹2,000 jacket, 30% off saves ₹600.",
+        },
       ],
-      boardLines: ["Percentages — fractions in disguise", "Sale! 30% OFF on ₹2,000 — what do we pay?"],
-      example: "A book marked at ₹500 with 20% off: discount is 20% of 500, which is ₹100, so you pay ₹400.",
+      boardLines: [
+        "Percentages — fractions in disguise",
+        "Sale! 30% OFF on ₹2,000 — what do we pay?",
+      ],
+      example:
+        "A book marked at ₹500 with 20% off: discount is 20% of 500, which is ₹100, so you pay ₹400.",
       simpler: "Percent just means 'out of 100'. 30% means 30 out of every 100 rupees come off.",
     },
     {
@@ -137,12 +149,21 @@ const PERCENTAGES: StudioLesson = {
         "Kautilya's Arthashastra (4th century BCE) spoke of interest per cent.",
       ],
       keywords: [
-        { word: "Per cent", definition: "Latin per centum — 'for every hundred'.", example: "Interest per cent means interest charged on every ₹100 borrowed." },
-        { word: "Base-10", definition: "Our number system groups things in tens and hundreds.", example: "Because 100 = 10 × 10, converting to decimals is easy: 45% = 0.45." },
+        {
+          word: "Per cent",
+          definition: "Latin per centum — 'for every hundred'.",
+          example: "Interest per cent means interest charged on every ₹100 borrowed.",
+        },
+        {
+          word: "Base-10",
+          definition: "Our number system groups things in tens and hundreds.",
+          example: "Because 100 = 10 × 10, converting to decimals is easy: 45% = 0.45.",
+        },
       ],
       boardLines: ["Why 100?", "9/34 vs 13/45 — hard!", "26.47% vs 28.88% — easy!"],
       why: "Comparing fractions with different denominators is hard because the parts are different sizes. Percents fix the part size at 100, so the numbers compare directly.",
-      simpler: "Percentages put every fraction on the same scale — out of 100 — so comparing them is easy.",
+      simpler:
+        "Percentages put every fraction on the same scale — out of 100 — so comparing them is easy.",
     },
     {
       id: "p3",
@@ -157,7 +178,11 @@ const PERCENTAGES: StudioLesson = {
       ],
       formula: "x% of N = (x ÷ 100) × N  •  Sale price = Marked price − Discount",
       keywords: [
-        { word: "Marked price", definition: "The printed price before any discount.", example: "The tag says ₹2,000 — that is the marked price." },
+        {
+          word: "Marked price",
+          definition: "The printed price before any discount.",
+          example: "The tag says ₹2,000 — that is the marked price.",
+        },
       ],
       check: {
         question: "What is 25% of 200?",
@@ -165,10 +190,15 @@ const PERCENTAGES: StudioLesson = {
         answer: 1,
         explain: "25% of 200 = 25/100 × 200 = 50. One quarter of 200 is 50.",
       },
-      boardLines: ["Discount = 30/100 × 2000 = ₹600", "Sale price = 2000 − 600 = ₹1,400", "Quick check: 25% of 200?"],
+      boardLines: [
+        "Discount = 30/100 × 2000 = ₹600",
+        "Sale price = 2000 − 600 = ₹1,400",
+        "Quick check: 25% of 200?",
+      ],
       why: "Percent means hundredths, so '25% of 200' literally means 25 hundredths of 200 — that's (25 × 200) ÷ 100 = 50.",
       example: "10% of ₹800 is ₹80, so with 10% off you would pay ₹720.",
-      simpler: "To take 30% of 2000: find 1% first (that's 20), then multiply by 30 — 600. Then subtract.",
+      simpler:
+        "To take 30% of 2000: find 1% first (that's 20), then multiply by 30 — 600. Then subtract.",
     },
     {
       id: "p4",
@@ -199,7 +229,11 @@ const PERCENTAGES: StudioLesson = {
     "Percentages make comparisons easy because every part is the same size.",
     "Profit %, loss %, interest and growth are all built from the same idea.",
   ],
-  formulas: ["x% of N = (x ÷ 100) × N", "Sale price = Marked price − Discount", "New value = Old value × (1 + r/100)"],
+  formulas: [
+    "x% of N = (x ÷ 100) × N",
+    "Sale price = Marked price − Discount",
+    "New value = Old value × (1 + r/100)",
+  ],
 };
 
 const BLACKHOLE: StudioLesson = {
@@ -241,13 +275,28 @@ const BLACKHOLE: StudioLesson = {
         "More mass in a smaller space means a much higher escape velocity.",
       ],
       keywords: [
-        { word: "Escape velocity", definition: "The minimum speed needed to break free from a body's gravity.", example: "For Earth it is about 11.2 km/s — a cricket ball would need to be thrown incredibly fast." },
-        { word: "Gravity", definition: "The pull between masses; stronger when mass is packed closer together.", example: "Squash the same mass into a smaller space and gravity near it grows fiercely." },
+        {
+          word: "Escape velocity",
+          definition: "The minimum speed needed to break free from a body's gravity.",
+          example:
+            "For Earth it is about 11.2 km/s — a cricket ball would need to be thrown incredibly fast.",
+        },
+        {
+          word: "Gravity",
+          definition: "The pull between masses; stronger when mass is packed closer together.",
+          example: "Squash the same mass into a smaller space and gravity near it grows fiercely.",
+        },
       ],
-      boardLines: ["What is a black hole?", "Core idea: immense mass packed into a tiny space.", "Gravity so strong that nothing can escape."],
+      boardLines: [
+        "What is a black hole?",
+        "Core idea: immense mass packed into a tiny space.",
+        "Gravity so strong that nothing can escape.",
+      ],
       why: "Gravity pulls the ball back down while it is slow. If the ball's speed is high enough, gravity can bend its path into an orbit but never catch it.",
-      example: "The Moon orbits Earth because it is fast enough to keep falling around us, but too fast to land.",
-      simpler: "Throw a ball gently — it falls back. Throw it super fast — it flies away forever. That super-fast speed is escape velocity.",
+      example:
+        "The Moon orbits Earth because it is fast enough to keep falling around us, but too fast to land.",
+      simpler:
+        "Throw a ball gently — it falls back. Throw it super fast — it flies away forever. That super-fast speed is escape velocity.",
     },
     {
       id: "b2",
@@ -261,12 +310,25 @@ const BLACKHOLE: StudioLesson = {
         "Cross the horizon and every path leads inward — even for light.",
       ],
       keywords: [
-        { word: "Event horizon", definition: "The surface where escape velocity equals the speed of light.", example: "Past the horizon, all possible paths move toward the centre." },
-        { word: "Singularity", definition: "A point of crushingly dense mass where known physics breaks down.", example: "It is not a place so much as where our equations stop working." },
+        {
+          word: "Event horizon",
+          definition: "The surface where escape velocity equals the speed of light.",
+          example: "Past the horizon, all possible paths move toward the centre.",
+        },
+        {
+          word: "Singularity",
+          definition: "A point of crushingly dense mass where known physics breaks down.",
+          example: "It is not a place so much as where our equations stop working.",
+        },
       ],
-      boardLines: ["Escape velocity = speed of light?", "That boundary is the event horizon.", "Centre: the singularity."],
+      boardLines: [
+        "Escape velocity = speed of light?",
+        "That boundary is the event horizon.",
+        "Centre: the singularity.",
+      ],
       why: "Light is the fastest thing in the universe. If even light cannot climb out, nothing can — that is exactly what the horizon means.",
-      simpler: "The event horizon is like the edge of a waterfall in space: cross it and you are carried in, no matter how hard you swim.",
+      simpler:
+        "The event horizon is like the edge of a waterfall in space: cross it and you are carried in, no matter how hard you swim.",
     },
     {
       id: "b3",
@@ -280,7 +342,11 @@ const BLACKHOLE: StudioLesson = {
         "Black holes form when massive stars collapse under their own gravity.",
       ],
       keywords: [
-        { word: "Accretion disk", definition: "A ring of hot gas spiralling into a black hole, glowing as it heats.", example: "The orange ring in photos of black holes is an accretion disk." },
+        {
+          word: "Accretion disk",
+          definition: "A ring of hot gas spiralling into a black hole, glowing as it heats.",
+          example: "The orange ring in photos of black holes is an accretion disk.",
+        },
       ],
       check: {
         question: "Can light from inside a black hole ever reach our eyes directly?",
@@ -290,11 +356,17 @@ const BLACKHOLE: StudioLesson = {
           "No, nothing from inside can ever reach our eyes",
         ],
         answer: 2,
-        explain: "Light itself is trapped inside. We only see the glowing disk outside the horizon — never the black hole itself.",
+        explain:
+          "Light itself is trapped inside. We only see the glowing disk outside the horizon — never the black hole itself.",
       },
-      boardLines: ["Falling gas glows: the accretion disk", "That glow is how we 'see' a black hole."],
-      example: "Water swirling down a drain glows with speed — imagine that at near light-speed, hot enough to shine.",
-      simpler: "The bright ring is gas getting squeezed and heated as it falls in — like rubbing your hands fast until they warm up.",
+      boardLines: [
+        "Falling gas glows: the accretion disk",
+        "That glow is how we 'see' a black hole.",
+      ],
+      example:
+        "Water swirling down a drain glows with speed — imagine that at near light-speed, hot enough to shine.",
+      simpler:
+        "The bright ring is gas getting squeezed and heated as it falls in — like rubbing your hands fast until they warm up.",
     },
   ],
   recap: [
@@ -303,7 +375,10 @@ const BLACKHOLE: StudioLesson = {
     "The event horizon is the boundary of no return; the singularity is the crushed centre.",
     "We see black holes by the glow of their accretion disks, never the hole itself.",
   ],
-  formulas: ["Escape velocity (Earth) ≈ 11.2 km/s", "At the event horizon: v_escape = speed of light"],
+  formulas: [
+    "Escape velocity (Earth) ≈ 11.2 km/s",
+    "At the event horizon: v_escape = speed of light",
+  ],
 };
 
 const CELL: StudioLesson = {
@@ -344,13 +419,26 @@ const CELL: StudioLesson = {
         "Every part has a job — and they all depend on each other.",
       ],
       keywords: [
-        { word: "Cell membrane", definition: "The thin boundary that lets useful things in and keeps harmful things out.", example: "Like a factory gate with a guard." },
-        { word: "Cytoplasm", definition: "The jelly in which all the cell's parts float and work.", example: "Think of fruit jelly holding pieces of fruit." },
+        {
+          word: "Cell membrane",
+          definition: "The thin boundary that lets useful things in and keeps harmful things out.",
+          example: "Like a factory gate with a guard.",
+        },
+        {
+          word: "Cytoplasm",
+          definition: "The jelly in which all the cell's parts float and work.",
+          example: "Think of fruit jelly holding pieces of fruit.",
+        },
       ],
-      boardLines: ["Inside a living cell", "Membrane = walls + gate", "Cytoplasm = the working space"],
+      boardLines: [
+        "Inside a living cell",
+        "Membrane = walls + gate",
+        "Cytoplasm = the working space",
+      ],
       why: "A cell must be organised so its chemistry happens in the right places, at the right time — that is what the parts are for.",
       example: "A skin cell and a leaf cell are different factories tuned for different jobs.",
-      simpler: "A cell is a tiny room. The walls keep things in, and jelly fills the room where the work happens.",
+      simpler:
+        "A cell is a tiny room. The walls keep things in, and jelly fills the room where the work happens.",
     },
     {
       id: "c2",
@@ -364,19 +452,29 @@ const CELL: StudioLesson = {
         "Ribosomes are tiny workers that build proteins from those instructions.",
       ],
       keywords: [
-        { word: "Mitochondria", definition: "Bean-shaped parts that release energy from food.", example: "Muscle cells have extra mitochondria because they need lots of energy." },
-        { word: "Nucleus", definition: "The centre that stores DNA and controls the cell.", example: "Like a manager's office with all the instruction files." },
+        {
+          word: "Mitochondria",
+          definition: "Bean-shaped parts that release energy from food.",
+          example: "Muscle cells have extra mitochondria because they need lots of energy.",
+        },
+        {
+          word: "Nucleus",
+          definition: "The centre that stores DNA and controls the cell.",
+          example: "Like a manager's office with all the instruction files.",
+        },
       ],
       check: {
         question: "Which part of the cell is called its powerhouse?",
         options: ["Nucleus", "Mitochondria", "Cell membrane", "Cytoplasm"],
         answer: 1,
-        explain: "Mitochondria release energy from food — that is why they earn the nickname 'powerhouse of the cell'.",
+        explain:
+          "Mitochondria release energy from food — that is why they earn the nickname 'powerhouse of the cell'.",
       },
       boardLines: ["Mitochondria = powerhouse (energy)", "Nucleus = control room (DNA)"],
       why: "Breaking food down in one place lets the cell release energy in a controlled way, instead of all at once like a tiny explosion.",
       example: "When you run, your muscles burn more food — their mitochondria work harder.",
-      simpler: "Mitochondria are the cell's batteries being charged from food. The nucleus is the boss giving orders.",
+      simpler:
+        "Mitochondria are the cell's batteries being charged from food. The nucleus is the boss giving orders.",
     },
   ],
   recap: [
@@ -420,13 +518,17 @@ export function buildGenericLesson(input: {
       id: "g1",
       heading: `Getting started with ${input.title}`,
       pathLabel: "Introduction",
-      narration: `Welcome to your lesson on ${input.title}. In the next few minutes we will build the idea step by step, look at clear examples, and check your understanding as we go. ${summary ? "" : "By the end, you will be able to explain the main ideas in your own words."}`.trim(),
+      narration:
+        `Welcome to your lesson on ${input.title}. In the next few minutes we will build the idea step by step, look at clear examples, and check your understanding as we go. ${summary ? "" : "By the end, you will be able to explain the main ideas in your own words."}`.trim(),
       bullets: [
         summary ? summary.slice(0, 160) : `This lesson covers ${mainIdeas.slice(0, 3).join(", ")}.`,
         "We will move from the big idea to small, clear steps.",
         "Keep your notebook ready — important points will appear in your notes.",
       ],
-      boardLines: [input.title, ...(summary ? [summary.slice(0, 90)] : ["Big idea first, then steps."])],
+      boardLines: [
+        input.title,
+        ...(summary ? [summary.slice(0, 90)] : ["Big idea first, then steps."]),
+      ],
       why: `We start with the big picture of ${input.title} so each new step has a place to fit.`,
       example: `A down-to-earth way to think of ${input.title}: first name the parts, then see how they connect.`,
       simpler: `Think of ${input.title} as a small map: we learn what the places are, then how to travel between them.`,
@@ -459,23 +561,33 @@ export function buildGenericLesson(input: {
       ],
       boardLines: ["Given → Asked → Idea → Steps → Check"],
       example: `Apply the three steps to any ${input.subject} question — the pattern stays the same.`,
-      simpler: "First understand, then pick your tool, then go step by step. Like cooking: read the recipe before you switch on the stove.",
+      simpler:
+        "First understand, then pick your tool, then go step by step. Like cooking: read the recipe before you switch on the stove.",
     },
     {
       id: "g4",
       heading: "Check yourself",
       pathLabel: "Quick check",
       narration: `Time for a quick check. Which of these is a core idea of ${input.title}? Choose carefully — this one question tells us if the lesson has landed.`,
-      bullets: ["Answer the quick check to lock in today's learning.", "Review the key ideas if you get stuck — that is allowed and smart."],
+      bullets: [
+        "Answer the quick check to lock in today's learning.",
+        "Review the key ideas if you get stuck — that is allowed and smart.",
+      ],
       check: {
         question: `Which is a core idea of ${input.title}?`,
-        options: [mainIdeas[0] ?? input.title, "Something completely unrelated", "Only memorising dates", "Guessing randomly"],
+        options: [
+          mainIdeas[0] ?? input.title,
+          "Something completely unrelated",
+          "Only memorising dates",
+          "Guessing randomly",
+        ],
         answer: 0,
         explain: `"${mainIdeas[0] ?? input.title}" is one of the key ideas from this lesson. The others describe shortcuts, not understanding.`,
       },
       boardLines: ["Quick check", `Core idea: ${mainIdeas[0] ?? input.title}`],
       why: "Answering from memory (without looking) is what makes the idea stick — psychologists call it retrieval practice.",
-      example: "Try the same trick after any lesson: close the book and recall the three main ideas.",
+      example:
+        "Try the same trick after any lesson: close the book and recall the three main ideas.",
       simpler: "This is just a friendly test of what you remember. Use it to see what to revise.",
     },
   ];

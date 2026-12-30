@@ -21,14 +21,94 @@ export interface ActivityDef {
 }
 
 export const ACTIVITIES: ActivityDef[] = [
-  { id: "1", title: "Fraction Visualizer", subject: "Mathematics", emoji: "➗", description: "Shade fraction bars and circles to build the fraction shown.", type: "puzzle", durationMins: 5, difficulty: "Easy", xp: 30 },
-  { id: "2", title: "Label the Cell", subject: "Science", emoji: "🔬", description: "Place each label on the right part of the cell.", type: "labeling", durationMins: 5, difficulty: "Easy", xp: 40 },
-  { id: "3", title: "Match the Following", subject: "Science", emoji: "🔗", description: "Match each element with its chemical symbol.", type: "matching", durationMins: 4, difficulty: "Easy", xp: 30 },
-  { id: "4", title: "Algebra Balance", subject: "Mathematics", emoji: "⚖️", description: "Solve x + a = b by keeping the balance equal.", type: "puzzle", durationMins: 6, difficulty: "Medium", xp: 50 },
-  { id: "5", title: "Solar System Explorer", subject: "Science", emoji: "🪐", description: "Tap the planets in order from the Sun.", type: "ordering", durationMins: 4, difficulty: "Easy", xp: 30 },
-  { id: "6", title: "Chemical Equation Balancer", subject: "Science", emoji: "⚗️", description: "Choose coefficients so both sides balance.", type: "puzzle", durationMins: 6, difficulty: "Medium", xp: 50 },
-  { id: "7", title: "Timeline Builder", subject: "Social Studies", emoji: "📜", description: "Put historical events in chronological order.", type: "ordering", durationMins: 5, difficulty: "Medium", xp: 40 },
-  { id: "8", title: "Sentence Constructor", subject: "Languages", emoji: "📝", description: "Build the correct sentence from word tiles.", type: "fill-blank", durationMins: 4, difficulty: "Easy", xp: 30 },
+  {
+    id: "1",
+    title: "Fraction Visualizer",
+    subject: "Mathematics",
+    emoji: "➗",
+    description: "Shade fraction bars and circles to build the fraction shown.",
+    type: "puzzle",
+    durationMins: 5,
+    difficulty: "Easy",
+    xp: 30,
+  },
+  {
+    id: "2",
+    title: "Label the Cell",
+    subject: "Science",
+    emoji: "🔬",
+    description: "Place each label on the right part of the cell.",
+    type: "labeling",
+    durationMins: 5,
+    difficulty: "Easy",
+    xp: 40,
+  },
+  {
+    id: "3",
+    title: "Match the Following",
+    subject: "Science",
+    emoji: "🔗",
+    description: "Match each element with its chemical symbol.",
+    type: "matching",
+    durationMins: 4,
+    difficulty: "Easy",
+    xp: 30,
+  },
+  {
+    id: "4",
+    title: "Algebra Balance",
+    subject: "Mathematics",
+    emoji: "⚖️",
+    description: "Solve x + a = b by keeping the balance equal.",
+    type: "puzzle",
+    durationMins: 6,
+    difficulty: "Medium",
+    xp: 50,
+  },
+  {
+    id: "5",
+    title: "Solar System Explorer",
+    subject: "Science",
+    emoji: "🪐",
+    description: "Tap the planets in order from the Sun.",
+    type: "ordering",
+    durationMins: 4,
+    difficulty: "Easy",
+    xp: 30,
+  },
+  {
+    id: "6",
+    title: "Chemical Equation Balancer",
+    subject: "Science",
+    emoji: "⚗️",
+    description: "Choose coefficients so both sides balance.",
+    type: "puzzle",
+    durationMins: 6,
+    difficulty: "Medium",
+    xp: 50,
+  },
+  {
+    id: "7",
+    title: "Timeline Builder",
+    subject: "Social Studies",
+    emoji: "📜",
+    description: "Put historical events in chronological order.",
+    type: "ordering",
+    durationMins: 5,
+    difficulty: "Medium",
+    xp: 40,
+  },
+  {
+    id: "8",
+    title: "Sentence Constructor",
+    subject: "Languages",
+    emoji: "📝",
+    description: "Build the correct sentence from word tiles.",
+    type: "fill-blank",
+    durationMins: 4,
+    difficulty: "Easy",
+    xp: 30,
+  },
 ];
 
 function shuffle<T>(arr: T[]): T[] {
@@ -129,7 +209,11 @@ function FractionWidget({ done }: { done: () => void }) {
   return (
     <div>
       <p className="text-sm">
-        Shade <strong className="text-base">{target.num}/{target.denom}</strong> of the bar — tap parts to shade them.
+        Shade{" "}
+        <strong className="text-base">
+          {target.num}/{target.denom}
+        </strong>{" "}
+        of the bar — tap parts to shade them.
       </p>
       <div className="mt-4 flex flex-wrap gap-1.5">
         {shaded.map((on, i) => (
@@ -142,7 +226,9 @@ function FractionWidget({ done }: { done: () => void }) {
               setShaded((prev) => prev.map((v, j) => (j === i ? !v : v)));
             }}
             className={`h-14 flex-1 min-w-10 rounded-lg border-2 transition ${
-              on ? "border-orange-500 bg-orange-500" : "border-slate-300 bg-white hover:border-orange-400"
+              on
+                ? "border-orange-500 bg-orange-500"
+                : "border-slate-300 bg-white hover:border-orange-400"
             }`}
           />
         ))}
@@ -155,7 +241,7 @@ function FractionWidget({ done }: { done: () => void }) {
           const y0 = 100 + 85 * Math.sin(a0);
           const x1 = 100 + 85 * Math.cos(a1);
           const y1 = 100 + 85 * Math.sin(a1);
-          const large = 2 * Math.PI / target.denom > Math.PI ? 1 : 0;
+          const large = (2 * Math.PI) / target.denom > Math.PI ? 1 : 0;
           return (
             <path
               key={i}
@@ -173,10 +259,21 @@ function FractionWidget({ done }: { done: () => void }) {
         })}
       </svg>
       <p className="text-sm text-muted-foreground">
-        You shaded <strong>{count}/{target.denom}</strong>
-        {wrong && <span className="ml-2 inline-flex items-center gap-1 text-red-500"><XCircle className="h-4 w-4" /> Keep trying</span>}
+        You shaded{" "}
+        <strong>
+          {count}/{target.denom}
+        </strong>
+        {wrong && (
+          <span className="ml-2 inline-flex items-center gap-1 text-red-500">
+            <XCircle className="h-4 w-4" /> Keep trying
+          </span>
+        )}
       </p>
-      <button type="button" onClick={check} className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+      <button
+        type="button"
+        onClick={check}
+        className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+      >
         Check
       </button>
     </div>
@@ -184,9 +281,27 @@ function FractionWidget({ done }: { done: () => void }) {
 }
 
 const CELL_LABELS = [
-  { id: "nucleus", label: "Nucleus", x: 320, y: 165, fact: "Control room — stores DNA instructions." },
-  { id: "mito", label: "Mitochondria", x: 185, y: 250, fact: "Powerhouse — releases energy from food." },
-  { id: "membrane", label: "Cell membrane", x: 140, y: 85, fact: "Gate — controls what enters and leaves." },
+  {
+    id: "nucleus",
+    label: "Nucleus",
+    x: 320,
+    y: 165,
+    fact: "Control room — stores DNA instructions.",
+  },
+  {
+    id: "mito",
+    label: "Mitochondria",
+    x: 185,
+    y: 250,
+    fact: "Powerhouse — releases energy from food.",
+  },
+  {
+    id: "membrane",
+    label: "Cell membrane",
+    x: 140,
+    y: 85,
+    fact: "Gate — controls what enters and leaves.",
+  },
   { id: "cyto", label: "Cytoplasm", x: 470, y: 270, fact: "Working space where jobs happen." },
 ];
 
@@ -203,7 +318,9 @@ function LabelCellWidget({ done }: { done: () => void }) {
   };
   return (
     <div>
-      <p className="text-sm">Pick a label, then tap the numbered dot on the cell where it belongs.</p>
+      <p className="text-sm">
+        Pick a label, then tap the numbered dot on the cell where it belongs.
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {bank.map((label) => (
           <button
@@ -216,8 +333,19 @@ function LabelCellWidget({ done }: { done: () => void }) {
           </button>
         ))}
       </div>
-      <svg viewBox="0 0 640 360" className="mt-4 w-full max-w-xl rounded-xl border border-border bg-[#ECFDF5]">
-        <ellipse cx="320" cy="180" rx="250" ry="145" fill="#FEF9C3" stroke="#059669" strokeWidth="8" />
+      <svg
+        viewBox="0 0 640 360"
+        className="mt-4 w-full max-w-xl rounded-xl border border-border bg-[#ECFDF5]"
+      >
+        <ellipse
+          cx="320"
+          cy="180"
+          rx="250"
+          ry="145"
+          fill="#FEF9C3"
+          stroke="#059669"
+          strokeWidth="8"
+        />
         <circle cx="320" cy="165" r="54" fill="#7C3AED" />
         <ellipse cx="185" cy="250" rx="50" ry="24" fill="#F97316" transform="rotate(-18 185 250)" />
         <ellipse cx="455" cy="120" rx="44" ry="22" fill="#F97316" transform="rotate(22 455 120)" />
@@ -232,19 +360,44 @@ function LabelCellWidget({ done }: { done: () => void }) {
               setWrongIds((w) => w.filter((x) => x !== l.id));
             }}
           >
-            <circle cx={l.x} cy={l.y} r="17" fill={wrongIds.includes(l.id) ? "#DC2626" : placed[l.id] ? "#059669" : "#0F172A"} stroke="#fff" strokeWidth="3" />
-            <text x={l.x} y={l.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff">
+            <circle
+              cx={l.x}
+              cy={l.y}
+              r="17"
+              fill={wrongIds.includes(l.id) ? "#DC2626" : placed[l.id] ? "#059669" : "#0F172A"}
+              stroke="#fff"
+              strokeWidth="3"
+            />
+            <text
+              x={l.x}
+              y={l.y + 5}
+              textAnchor="middle"
+              fontSize="15"
+              fontWeight="700"
+              fill="#fff"
+            >
               {placed[l.id] ? "✓" : i + 1}
             </text>
             {placed[l.id] && (
-              <text x={l.x} y={l.y - 24} textAnchor="middle" fontSize="15" fontWeight="700" fill="#064E3B">
+              <text
+                x={l.x}
+                y={l.y - 24}
+                textAnchor="middle"
+                fontSize="15"
+                fontWeight="700"
+                fill="#064E3B"
+              >
                 {placed[l.id]}
               </text>
             )}
           </g>
         ))}
       </svg>
-      <button type="button" onClick={check} className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+      <button
+        type="button"
+        onClick={check}
+        className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+      >
         Check labels
       </button>
     </div>
@@ -290,7 +443,10 @@ function MatchWidget({ done }: { done: () => void }) {
               type="button"
               disabled={!!matched[name]}
               onClick={() => setSelLeft(name)}
-              className={chip(selLeft === name || !!matched[name], wrongPair?.startsWith(`${name}-`) ?? false)}
+              className={chip(
+                selLeft === name || !!matched[name],
+                wrongPair?.startsWith(`${name}-`) ?? false,
+              )}
             >
               {name} {matched[name] ? `→ ${matched[name]}` : ""}
             </button>
@@ -338,14 +494,25 @@ function AlgebraWidget({ done }: { done: () => void }) {
   return (
     <div>
       <p className="text-sm">
-        Solve <strong className="font-mono text-base">x + {p.a} = {p.b}</strong>. Keep the balance: whatever you remove from one side, remove from the other.
+        Solve{" "}
+        <strong className="font-mono text-base">
+          x + {p.a} = {p.b}
+        </strong>
+        . Keep the balance: whatever you remove from one side, remove from the other.
       </p>
       <div className="mt-5 flex items-end gap-8">
         <div className="text-center">
           <div className="flex gap-1">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-violet-600 font-bold text-white">x</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-violet-600 font-bold text-white">
+              x
+            </span>
             {Array.from({ length: Math.min(p.a, 5) }, (_, i) => (
-              <span key={i} className="flex h-12 w-8 items-center justify-center rounded-lg bg-orange-500 text-sm font-bold text-white">1</span>
+              <span
+                key={i}
+                className="flex h-12 w-8 items-center justify-center rounded-lg bg-orange-500 text-sm font-bold text-white"
+              >
+                1
+              </span>
             ))}
             {p.a > 5 && <span className="self-center text-sm font-semibold">+{p.a - 5} more</span>}
           </div>
@@ -356,7 +523,12 @@ function AlgebraWidget({ done }: { done: () => void }) {
         <div className="text-center">
           <div className="flex gap-1">
             {Array.from({ length: Math.min(p.b, 9) }, (_, i) => (
-              <span key={i} className="flex h-12 w-8 items-center justify-center rounded-lg bg-sky-600 text-sm font-bold text-white">1</span>
+              <span
+                key={i}
+                className="flex h-12 w-8 items-center justify-center rounded-lg bg-sky-600 text-sm font-bold text-white"
+              >
+                1
+              </span>
             ))}
             {p.b > 9 && <span className="self-center text-sm font-semibold">…</span>}
           </div>
@@ -365,7 +537,9 @@ function AlgebraWidget({ done }: { done: () => void }) {
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        <label className="text-sm font-medium" htmlFor="algebra-answer">x =</label>
+        <label className="text-sm font-medium" htmlFor="algebra-answer">
+          x =
+        </label>
         <input
           id="algebra-answer"
           value={answer}
@@ -378,10 +552,16 @@ function AlgebraWidget({ done }: { done: () => void }) {
           className="w-24 rounded-xl border border-border bg-background px-3 py-2 text-center text-sm outline-none focus:border-nova"
           placeholder="?"
         />
-        <button type="button" onClick={check} className="rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+        <button
+          type="button"
+          onClick={check}
+          className="rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+        >
           Check balance
         </button>
-        {wrong && <span className="text-sm text-red-500">Hint: subtract {p.a} from both sides.</span>}
+        {wrong && (
+          <span className="text-sm text-red-500">Hint: subtract {p.a} from both sides.</span>
+        )}
       </div>
     </div>
   );
@@ -389,8 +569,14 @@ function AlgebraWidget({ done }: { done: () => void }) {
 
 const PLANETS = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
 const PLANET_STYLE: Record<string, string> = {
-  Mercury: "bg-slate-400", Venus: "bg-amber-300", Earth: "bg-sky-500", Mars: "bg-red-500",
-  Jupiter: "bg-orange-300", Saturn: "bg-yellow-200", Uranus: "bg-teal-300", Neptune: "bg-blue-600",
+  Mercury: "bg-slate-400",
+  Venus: "bg-amber-300",
+  Earth: "bg-sky-500",
+  Mars: "bg-red-500",
+  Jupiter: "bg-orange-300",
+  Saturn: "bg-yellow-200",
+  Uranus: "bg-teal-300",
+  Neptune: "bg-blue-600",
 };
 
 function OrderWidget({
@@ -423,11 +609,18 @@ function OrderWidget({
     <div>
       <p className="text-sm">{prompt}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {bank.filter((b) => !placed.includes(b)).map((b) => (
-          <button key={b} type="button" onClick={() => pick(b)} className={chip(false, wrong === b)}>
-            {b}
-          </button>
-        ))}
+        {bank
+          .filter((b) => !placed.includes(b))
+          .map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => pick(b)}
+              className={chip(false, wrong === b)}
+            >
+              {b}
+            </button>
+          ))}
       </div>
       <div className="mt-4">{renderPlaced(placed)}</div>
     </div>
@@ -450,7 +643,9 @@ function EquationWidget({ done }: { done: () => void }) {
         className="rounded-lg border border-border bg-background px-2 py-1.5 text-base font-bold text-foreground outline-none focus:border-nova"
       >
         {[1, 2, 3].map((n) => (
-          <option key={n} value={n}>{n || ""}</option>
+          <option key={n} value={n}>
+            {n || ""}
+          </option>
         ))}
       </select>
     </label>
@@ -467,7 +662,9 @@ function EquationWidget({ done }: { done: () => void }) {
   };
   return (
     <div>
-      <p className="text-sm">Choose coefficients so the atoms balance on both sides: __H₂ + __O₂ → __H₂O</p>
+      <p className="text-sm">
+        Choose coefficients so the atoms balance on both sides: __H₂ + __O₂ → __H₂O
+      </p>
       <div className="mt-5 flex flex-wrap items-end gap-3 text-2xl font-bold">
         {select("H₂", h2, setH2)}
         <span>H₂ +</span>
@@ -477,10 +674,15 @@ function EquationWidget({ done }: { done: () => void }) {
         <span>H₂O</span>
       </div>
       <p className="mt-4 text-sm text-muted-foreground">
-        Atoms now — Left: H ×{counts.H}, O ×{counts.O} &nbsp;•&nbsp; Right: H ×{counts.Ow * 2}, O ×{counts.Ow}
+        Atoms now — Left: H ×{counts.H}, O ×{counts.O} &nbsp;•&nbsp; Right: H ×{counts.Ow * 2}, O ×
+        {counts.Ow}
       </p>
       {feedback && <p className="mt-2 text-sm font-medium text-red-500">{feedback}</p>}
-      <button type="button" onClick={check} className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+      <button
+        type="button"
+        onClick={check}
+        className="mt-3 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+      >
         Check balance
       </button>
     </div>
@@ -510,7 +712,9 @@ function SentenceWidget({ done }: { done: () => void }) {
   };
   return (
     <div>
-      <p className="text-sm">Tap words in order to build the correct sentence. Tap a built word to remove it.</p>
+      <p className="text-sm">
+        Tap words in order to build the correct sentence. Tap a built word to remove it.
+      </p>
       <div className="mt-4 min-h-14 rounded-xl border-2 border-dashed border-border bg-background p-3">
         {built.length ? (
           <div className="flex flex-wrap gap-2">
@@ -550,7 +754,11 @@ function SentenceWidget({ done }: { done: () => void }) {
           );
         })}
       </div>
-      <button type="button" onClick={check} className="mt-4 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground">
+      <button
+        type="button"
+        onClick={check}
+        className="mt-4 rounded-xl bg-gradient-nova px-4 py-2.5 text-sm font-semibold text-nova-foreground"
+      >
         Check sentence
       </button>
     </div>
@@ -618,7 +826,12 @@ export function ActivityPlayer({
           prompt="Tap the planets in order, nearest to farthest from the Sun."
           renderPlaced={(placed) => (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 text-lg" title="Sun">☀️</span>
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 text-lg"
+                title="Sun"
+              >
+                ☀️
+              </span>
               {placed.map((p) => (
                 <span key={p} className="flex items-center gap-1.5">
                   <span className={`h-3 w-3 rounded-full ${PLANET_STYLE[p]}`} />
@@ -626,7 +839,11 @@ export function ActivityPlayer({
                   <span className="text-muted-foreground">→</span>
                 </span>
               ))}
-              {!placed.length && <span className="text-sm text-muted-foreground">Your orbit trail will grow here…</span>}
+              {!placed.length && (
+                <span className="text-sm text-muted-foreground">
+                  Your orbit trail will grow here…
+                </span>
+              )}
             </div>
           )}
         />
@@ -645,12 +862,19 @@ export function ActivityPlayer({
           renderPlaced={(placed) => (
             <ol className="space-y-1.5">
               {placed.map((label, i) => (
-                <li key={label} className="flex items-center gap-3 rounded-xl border border-nova/30 bg-nova/10 px-3 py-2 text-sm">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-xs font-bold text-nova-foreground">{i + 1}</span>
+                <li
+                  key={label}
+                  className="flex items-center gap-3 rounded-xl border border-nova/30 bg-nova/10 px-3 py-2 text-sm"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-nova text-xs font-bold text-nova-foreground">
+                    {i + 1}
+                  </span>
                   {label}
                 </li>
               ))}
-              {!placed.length && <li className="text-sm text-muted-foreground">Your timeline will build here…</li>}
+              {!placed.length && (
+                <li className="text-sm text-muted-foreground">Your timeline will build here…</li>
+              )}
             </ol>
           )}
         />
@@ -672,7 +896,13 @@ export function ActivityPlayer({
       >
         <ArrowLeft className="h-4 w-4" /> All activities
       </button>
-      <Shell activity={activity} hint={HINTS[activity.id] ?? "Take it one step at a time."} solved={solved} onReset={reset} resetKey={resetKey}>
+      <Shell
+        activity={activity}
+        hint={HINTS[activity.id] ?? "Take it one step at a time."}
+        solved={solved}
+        onReset={reset}
+        resetKey={resetKey}
+      >
         {widget}
       </Shell>
     </div>

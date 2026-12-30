@@ -11,5 +11,11 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    serverFns: {
+      // Server functions authenticate with Authorization headers (custom
+      // headers trigger CORS preflight), which is CSRF-resistant without
+      // cookie-based tokens — silence Start's CSRF middleware warning.
+      disableCsrfMiddlewareWarning: true,
+    },
   },
 });

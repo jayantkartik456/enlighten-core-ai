@@ -36,11 +36,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { NCERT_BY_GRADE } from "@/lib/ebooks";
-import {
-  CURATED_LESSONS,
-  buildGenericLesson,
-  type StudioLesson,
-} from "@/lib/studio-lessons";
+import { CURATED_LESSONS, buildGenericLesson, type StudioLesson } from "@/lib/studio-lessons";
 import { LessonPlayer, type PlayerMode } from "@/components/studio/LessonPlayer";
 import { AiClassroom } from "@/components/studio/AiClassroom";
 import { ACTIVITIES, ActivityPlayer, type ActivityDef } from "@/components/studio/Activities";
@@ -52,12 +48,14 @@ export const Route = createFileRoute("/_authenticated/interactive-studio")({
       { title: "Custom Lessons — Interactive Learning Studio · EduNova AI" },
       {
         name: "description",
-        content: "Guided narrated lessons, an AI classroom tutor, interactive activities, virtual labs and a digital whiteboard for school subjects, courses and your own topics.",
+        content:
+          "Guided narrated lessons, an AI classroom tutor, interactive activities, virtual labs and a digital whiteboard for school subjects, courses and your own topics.",
       },
       { property: "og:title", content: "Custom Lessons — EduNova AI Interactive Studio" },
       {
         property: "og:description",
-        content: "Learn with guided lessons, a live AI tutor on the board, hands-on activities and virtual labs.",
+        content:
+          "Learn with guided lessons, a live AI tutor on the board, hands-on activities and virtual labs.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -71,11 +69,38 @@ type Tool = "pen" | "eraser" | "rect" | "ellipse" | "line" | "text";
 type Pt = { x: number; y: number };
 type Shape =
   | { id: string; type: "path"; color: string; width: number; erase?: boolean; points: Pt[] }
-  | { id: string; type: "rect" | "ellipse"; color: string; width: number; x: number; y: number; w: number; h: number }
-  | { id: string; type: "line"; color: string; width: number; x1: number; y1: number; x2: number; y2: number }
+  | {
+      id: string;
+      type: "rect" | "ellipse";
+      color: string;
+      width: number;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    }
+  | {
+      id: string;
+      type: "line";
+      color: string;
+      width: number;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+    }
   | { id: string; type: "text"; color: string; x: number; y: number; text: string; size: number };
 
-const COLORS = ["#0F172A", "#1E3A8A", "#2563EB", "#DC2626", "#059669", "#D97706", "#7C3AED", "#DB2777"];
+const COLORS = [
+  "#0F172A",
+  "#1E3A8A",
+  "#2563EB",
+  "#DC2626",
+  "#059669",
+  "#D97706",
+  "#7C3AED",
+  "#DB2777",
+];
 const uid = () => Math.random().toString(36).slice(2, 12);
 
 interface SchoolSubjectRow {
@@ -123,7 +148,11 @@ interface CustomItem {
   emoji: string;
 }
 const CUSTOM_EMOJI: Record<CustomKind, string> = { subject: "📚", course: "🎓", topic: "💡" };
-const CUSTOM_KIND_LABEL: Record<CustomKind, string> = { subject: "Subject", course: "Course", topic: "Topic" };
+const CUSTOM_KIND_LABEL: Record<CustomKind, string> = {
+  subject: "Subject",
+  course: "Course",
+  topic: "Topic",
+};
 
 const TOOLS: { id: Tool; label: string; Icon: LucideIcon }[] = [
   { id: "pen", label: "Pen", Icon: Pencil },
@@ -157,7 +186,15 @@ function drawShape(ctx: CanvasRenderingContext2D, s: Shape) {
     ctx.strokeRect(s.x, s.y, s.w, s.h);
   } else if (s.type === "ellipse") {
     ctx.beginPath();
-    ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.abs(s.w / 2), Math.abs(s.h / 2), 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      s.x + s.w / 2,
+      s.y + s.h / 2,
+      Math.abs(s.w / 2),
+      Math.abs(s.h / 2),
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.stroke();
   } else if (s.type === "line") {
     ctx.beginPath();
@@ -218,7 +255,8 @@ function readXp(): number {
   }
 }
 
-type StudioView = "home" | "intro" | "player" | "classroom" | "activities" | "whiteboard" | "mylessons";
+type StudioView =
+  "home" | "intro" | "player" | "classroom" | "activities" | "whiteboard" | "mylessons";
 
 const CURATED_BY_CODE: Record<string, string> = {
   hegp1: "curated-percentages",
@@ -268,7 +306,7 @@ function PendulumLab() {
           ctx.stroke();
           const t = R ? (now - start) / 1000 : 0;
           const omega = Math.sqrt(9.81 / L);
-          const theta = (A * Math.PI) / 180 * Math.sin(t * omega);
+          const theta = ((A * Math.PI) / 180) * Math.sin(t * omega);
           const rod = 150 * L;
           const pivotX = W / 2;
           const pivotY = 34;
@@ -307,7 +345,8 @@ function PendulumLab() {
         <div className="flex-1">
           <h3 className="font-display text-lg font-bold">Virtual Lab — Pendulum</h3>
           <p className="text-xs text-muted-foreground">
-            Change length and amplitude. Notice: period depends on <strong>length</strong>, not amplitude or mass.
+            Change length and amplitude. Notice: period depends on <strong>length</strong>, not
+            amplitude or mass.
           </p>
         </div>
         <button
@@ -318,28 +357,53 @@ function PendulumLab() {
           {running ? "Pause swing" : "Resume swing"}
         </button>
       </div>
-      <canvas ref={canvasRef} width={560} height={300} className="mt-4 w-full rounded-xl border border-border" aria-label="Pendulum simulation" />
+      <canvas
+        ref={canvasRef}
+        width={560}
+        height={300}
+        className="mt-4 w-full rounded-xl border border-border"
+        aria-label="Pendulum simulation"
+      />
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm">
           <span className="flex justify-between font-medium">
             <span>Length</span>
             <span>{length.toFixed(1)} m</span>
           </span>
-          <input type="range" min={0.4} max={2} step={0.1} value={length} onChange={(e) => setLength(Number(e.target.value))} className="w-full" aria-label="Pendulum length" />
+          <input
+            type="range"
+            min={0.4}
+            max={2}
+            step={0.1}
+            value={length}
+            onChange={(e) => setLength(Number(e.target.value))}
+            className="w-full"
+            aria-label="Pendulum length"
+          />
         </label>
         <label className="text-sm">
           <span className="flex justify-between font-medium">
             <span>Starting angle</span>
             <span>{amplitude}°</span>
           </span>
-          <input type="range" min={5} max={60} step={1} value={amplitude} onChange={(e) => setAmplitude(Number(e.target.value))} className="w-full" aria-label="Starting angle" />
+          <input
+            type="range"
+            min={5}
+            max={60}
+            step={1}
+            value={amplitude}
+            onChange={(e) => setAmplitude(Number(e.target.value))}
+            className="w-full"
+            aria-label="Starting angle"
+          />
         </label>
       </div>
       <p className="mt-3 rounded-xl bg-slate-900 px-4 py-3 font-mono text-sm font-semibold text-emerald-300">
         T = 2π√(L/g) = {period.toFixed(2)} s per swing
       </p>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Try it: double the length and watch swings slow down. Change the angle — the period stays (almost) the same. That is why pendulum clocks keep time!
+        Try it: double the length and watch swings slow down. Change the angle — the period stays
+        (almost) the same. That is why pendulum clocks keep time!
       </p>
     </div>
   );
@@ -401,7 +465,11 @@ function InteractiveStudioPage() {
       const userId = userData.user?.id;
       if (!userId) return [] as CustomItem[];
       try {
-        const { data: pdata } = await supabase.from("profiles").select("custom_items").eq("id", userId).maybeSingle();
+        const { data: pdata } = await supabase
+          .from("profiles")
+          .select("custom_items")
+          .eq("id", userId)
+          .maybeSingle();
         const raw = (pdata as any)?.custom_items;
         if (!Array.isArray(raw)) return [] as CustomItem[];
         return raw.map((c: any) => ({
@@ -430,14 +498,31 @@ function InteractiveStudioPage() {
     queryFn: async () => {
       const { data: userData } = await supabase.auth.getUser();
       const userId = userData.user?.id;
-      if (!userId) return { schools: [] as SchoolRow[], grades: [] as GradeRow[], subjects: [] as SchoolSubjectRow[] };
-      const { data: mem } = await supabase.from("school_members").select("school_id").eq("user_id", userId);
+      if (!userId)
+        return {
+          schools: [] as SchoolRow[],
+          grades: [] as GradeRow[],
+          subjects: [] as SchoolSubjectRow[],
+        };
+      const { data: mem } = await supabase
+        .from("school_members")
+        .select("school_id")
+        .eq("user_id", userId);
       const schoolIds = (mem ?? []).map((m) => m.school_id as string);
-      if (!schoolIds.length) return { schools: [] as SchoolRow[], grades: [] as GradeRow[], subjects: [] as SchoolSubjectRow[] };
+      if (!schoolIds.length)
+        return {
+          schools: [] as SchoolRow[],
+          grades: [] as GradeRow[],
+          subjects: [] as SchoolSubjectRow[],
+        };
       const [schoolsRes, gradesRes, subjectsRes] = await Promise.all([
         supabase.from("schools").select("id, name, board").in("id", schoolIds),
         supabase.from("school_grades").select("id, grade_level, stream").in("school_id", schoolIds),
-        supabase.from("subjects").select("id, school_id, grade_id, name, emoji, book_url, is_custom").in("school_id", schoolIds).order("sort_order"),
+        supabase
+          .from("subjects")
+          .select("id, school_id, grade_id, name, emoji, book_url, is_custom")
+          .in("school_id", schoolIds)
+          .order("sort_order"),
       ]);
       return {
         schools: (schoolsRes.data ?? []) as SchoolRow[],
@@ -451,7 +536,11 @@ function InteractiveStudioPage() {
     queryKey: ["studio-chapters", schoolSubjectId],
     enabled: !!schoolSubjectId,
     queryFn: async () => {
-      const { data } = await supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", schoolSubjectId!).order("chapter_number");
+      const { data } = await supabase
+        .from("chapters")
+        .select("id, chapter_number, title, summary")
+        .eq("subject_id", schoolSubjectId!)
+        .order("chapter_number");
       return (data ?? []) as ChapterRow[];
     },
   });
@@ -465,7 +554,12 @@ function InteractiveStudioPage() {
   const { data: courses } = useQuery({
     queryKey: ["studio-courses"],
     queryFn: async () => {
-      const { data } = await supabase.from("courses").select("*").is("deleted_at", null).order("sort_order").limit(60);
+      const { data } = await supabase
+        .from("courses")
+        .select("*")
+        .is("deleted_at", null)
+        .order("sort_order")
+        .limit(60);
       return (data ?? []) as CourseRow[];
     },
   });
@@ -546,7 +640,12 @@ function InteractiveStudioPage() {
       bookLabel: `${finderBook.title} (${finderBook.code})`,
       emoji: finderBook.emoji,
       kindLabel: "NCERT Lesson",
-      topics: [finderBook.subject, finderBook.title, `Chapter ${finderChapter} concepts`, "Examples and practice"],
+      topics: [
+        finderBook.subject,
+        finderBook.title,
+        `Chapter ${finderChapter} concepts`,
+        "Examples and practice",
+      ],
       ncertCode: finderBook.code,
       ncertChapter: finderChapter,
     });
@@ -583,9 +682,7 @@ function InteractiveStudioPage() {
     const { data: userData } = await supabase.auth.getUser();
     const userId = userData.user?.id;
     if (!userId) return;
-    await (supabase.from("profiles") as any)
-      .update({ custom_items: nextItems })
-      .eq("id", userId);
+    await (supabase.from("profiles") as any).update({ custom_items: nextItems }).eq("id", userId);
   }
 
   function addCustom(openAfter = false) {
@@ -594,7 +691,10 @@ function InteractiveStudioPage() {
       toast.error("Give your subject, course or topic a name first.");
       return;
     }
-    const topics = cTopics.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
+    const topics = cTopics
+      .split(/[\n,]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
     const item: CustomItem = {
       id: uid(),
       kind: cKind,
@@ -651,7 +751,13 @@ function InteractiveStudioPage() {
     return buildGenericLesson({
       id: `school-${s.id}`,
       title: s.name,
-      subtitle: [grade?.grade_level ? `Class ${grade.grade_level}` : null, school?.name, school?.board].filter(Boolean).join(" • "),
+      subtitle: [
+        grade?.grade_level ? `Class ${grade.grade_level}` : null,
+        school?.name,
+        school?.board,
+      ]
+        .filter(Boolean)
+        .join(" • "),
       subject: s.name,
       classLabel: grade?.grade_level ? `Class ${grade.grade_level}` : "",
       bookLabel: school?.name ?? "School subject",
@@ -668,7 +774,9 @@ function InteractiveStudioPage() {
     return buildGenericLesson({
       id: `course-${c.id}`,
       title: c.title,
-      subtitle: [c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" • "),
+      subtitle: [c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null]
+        .filter(Boolean)
+        .join(" • "),
       subject: c.category || "Course",
       bookLabel: "Course lesson",
       emoji: c.emoji || "🎓",
@@ -767,11 +875,36 @@ function InteractiveStudioPage() {
     drawingRef.current = true;
     (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId);
     if (tool === "pen" || tool === "eraser") {
-      currentRef.current = { id: uid(), type: "path", color, width: tool === "eraser" ? strokeWidth * 4 : strokeWidth, erase: tool === "eraser", points: [p] };
+      currentRef.current = {
+        id: uid(),
+        type: "path",
+        color,
+        width: tool === "eraser" ? strokeWidth * 4 : strokeWidth,
+        erase: tool === "eraser",
+        points: [p],
+      };
     } else if (tool === "rect" || tool === "ellipse") {
-      currentRef.current = { id: uid(), type: tool, color, width: strokeWidth, x: p.x, y: p.y, w: 0, h: 0 };
+      currentRef.current = {
+        id: uid(),
+        type: tool,
+        color,
+        width: strokeWidth,
+        x: p.x,
+        y: p.y,
+        w: 0,
+        h: 0,
+      };
     } else {
-      currentRef.current = { id: uid(), type: "line", color, width: strokeWidth, x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+      currentRef.current = {
+        id: uid(),
+        type: "line",
+        color,
+        width: strokeWidth,
+        x1: p.x,
+        y1: p.y,
+        x2: p.x,
+        y2: p.y,
+      };
     }
     redraw();
   }
@@ -816,14 +949,20 @@ function InteractiveStudioPage() {
     setShapes((prev) => [...prev, ...next]);
   }
 
-  function boardWrite(titleText: string, subtitle: string, detail?: string | null, topicLabel?: string | null) {
+  function boardWrite(
+    titleText: string,
+    subtitle: string,
+    detail?: string | null,
+    topicLabel?: string | null,
+  ) {
     setBoardTitle(titleText);
     const lines: { text: string; size: number; color: string }[] = [
       { text: titleText, size: 26, color: "#0F172A" },
       { text: subtitle, size: 14, color: "#475569" },
     ];
     if (topicLabel) lines.push({ text: `Topic: ${topicLabel}`, size: 18, color: "#1E3A8A" });
-    if (detail) for (const w of wrapText(detail)) lines.push({ text: w, size: 13, color: "#64748B" });
+    if (detail)
+      for (const w of wrapText(detail)) lines.push({ text: w, size: 13, color: "#64748B" });
     writeBoardLines(lines);
   }
 
@@ -840,10 +979,16 @@ function InteractiveStudioPage() {
 
   const q = search.trim().toLowerCase();
   const matches = (s: string) => !q || s.toLowerCase().includes(q);
-  const matchingActivities = ACTIVITIES.filter((a) => matches(`${a.title} ${a.subject} ${a.description}`));
+  const matchingActivities = ACTIVITIES.filter((a) =>
+    matches(`${a.title} ${a.subject} ${a.description}`),
+  );
   const matchingSubjects = (schoolData?.subjects ?? []).filter((s) => matches(s.name));
-  const matchingCourses = (courses ?? []).filter((c) => matches(`${c.title} ${c.category ?? ""} ${c.description ?? ""}`));
-  const matchingCustom = customItems.filter((c) => matches(`${c.name} ${c.category} ${c.topics.join(" ")}`));
+  const matchingCourses = (courses ?? []).filter((c) =>
+    matches(`${c.title} ${c.category ?? ""} ${c.description ?? ""}`),
+  );
+  const matchingCustom = customItems.filter((c) =>
+    matches(`${c.name} ${c.category} ${c.topics.join(" ")}`),
+  );
   const boardTopics = schoolSubjectId ? (chaptersBySubject[schoolSubjectId] ?? chapters ?? []) : [];
 
   const subjectsForFinder = useMemo(() => {
@@ -916,9 +1061,7 @@ function InteractiveStudioPage() {
       {/* Tabs */}
       <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Studio sections">
         {TABS.map(({ id, label, Icon }) => {
-          const active =
-            view === id ||
-            (id === "home" && (view === "intro" || view === "player"));
+          const active = view === id || (id === "home" && (view === "intro" || view === "player"));
           return (
             <button
               key={id}
@@ -950,7 +1093,10 @@ function InteractiveStudioPage() {
           <section className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)]">
             <div className="glass-strong rounded-3xl p-5 shadow-elevated sm:p-6">
               <h2 className="font-display text-xl font-bold">Find an interactive lesson</h2>
-              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-grade">
+              <label
+                className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                htmlFor="finder-grade"
+              >
                 Class
               </label>
               <select
@@ -960,10 +1106,15 @@ function InteractiveStudioPage() {
                 className={`${inputCls} mt-1.5`}
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((g) => (
-                  <option key={g} value={g}>Class {g}</option>
+                  <option key={g} value={g}>
+                    Class {g}
+                  </option>
                 ))}
               </select>
-              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-book">
+              <label
+                className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                htmlFor="finder-book"
+              >
                 Subject / book part
               </label>
               <select
@@ -982,7 +1133,10 @@ function InteractiveStudioPage() {
                   </option>
                 ))}
               </select>
-              <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground" htmlFor="finder-chapter">
+              <label
+                className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                htmlFor="finder-chapter"
+              >
                 Chapter
               </label>
               <select
@@ -994,7 +1148,9 @@ function InteractiveStudioPage() {
               >
                 {finderBook &&
                   Array.from({ length: finderBook.chapters }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>Chapter {n}</option>
+                    <option key={n} value={n}>
+                      Chapter {n}
+                    </option>
                   ))}
               </select>
               <button
@@ -1007,16 +1163,25 @@ function InteractiveStudioPage() {
               </button>
               {finderBook && (
                 <p className="mt-2 text-center text-xs text-muted-foreground">
-                  {finderBook.emoji} {finderBook.subject} • {finderBook.title} • {finderBook.chapters} chapters
+                  {finderBook.emoji} {finderBook.subject} • {finderBook.title} •{" "}
+                  {finderBook.chapters} chapters
                 </p>
               )}
             </div>
 
             <ol className="space-y-3 self-center">
               {[
-                { n: 1, title: "Choose your subject", text: "Each book part is listed separately — pick Class, then the exact book." },
+                {
+                  n: 1,
+                  title: "Choose your subject",
+                  text: "Each book part is listed separately — pick Class, then the exact book.",
+                },
                 { n: 2, title: "Pick a chapter", text: "Every chapter in your book, in order." },
-                { n: 3, title: "Explore and try it yourself", text: "Tap, drag and discover how each idea works — guided, at your pace, or as a challenge." },
+                {
+                  n: 3,
+                  title: "Explore and try it yourself",
+                  text: "Tap, drag and discover how each idea works — guided, at your pace, or as a challenge.",
+                },
               ].map((s) => (
                 <li key={s.n} className="glass flex items-start gap-4 rounded-2xl p-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-nova font-display text-sm font-bold text-nova-foreground">
@@ -1047,9 +1212,12 @@ function InteractiveStudioPage() {
               >
                 <span className="text-4xl">{history[0].lesson.emoji}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display font-bold">{history[0].lesson.title}</span>
+                  <span className="block truncate font-display font-bold">
+                    {history[0].lesson.title}
+                  </span>
                   <span className="block text-sm text-muted-foreground">
-                    {history[0].lesson.subject} • Section {history[0].sceneIdx + 1} of {history[0].lesson.scenes.length} •{" "}
+                    {history[0].lesson.subject} • Section {history[0].sceneIdx + 1} of{" "}
+                    {history[0].lesson.scenes.length} •{" "}
                     {new Date(history[0].ts).toLocaleDateString()}
                   </span>
                 </span>
@@ -1079,7 +1247,9 @@ function InteractiveStudioPage() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600">
                       <Star className="h-3 w-3" /> {l.xp} XP
                     </span>
-                    <span className="rounded-full bg-nova/15 px-2 py-1 text-nova">{l.kindLabel}</span>
+                    <span className="rounded-full bg-nova/15 px-2 py-1 text-nova">
+                      {l.kindLabel}
+                    </span>
                   </div>
                   <div className="mt-4 flex gap-2 pt-1 mt-auto">
                     <button
@@ -1133,7 +1303,8 @@ function InteractiveStudioPage() {
                 <Wand2 className="h-5 w-5 text-nova" /> AI Lesson Generator
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Type any topic — homework, a chapter you missed, a new skill — and get a guided lesson instantly.
+                Type any topic — homework, a chapter you missed, a new skill — and get a guided
+                lesson instantly.
               </p>
               <input
                 value={aiTopic}
@@ -1164,19 +1335,44 @@ function InteractiveStudioPage() {
             <div className="glass rounded-3xl p-5 sm:p-6">
               <h2 className="font-display text-xl font-bold">Create your own lesson</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Add a subject, course or topic with its chapters. It saves to your profile and opens as a full lesson.
+                Add a subject, course or topic with its chapters. It saves to your profile and opens
+                as a full lesson.
               </p>
               <div className="mt-3 space-y-2">
                 <div className="flex gap-2">
-                  <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
+                  <select
+                    value={cKind}
+                    onChange={(e) => setCKind(e.target.value as CustomKind)}
+                    className={`${inputCls} w-28 shrink-0`}
+                    aria-label="Type"
+                  >
                     <option value="subject">Subject</option>
                     <option value="course">Course</option>
                     <option value="topic">Topic</option>
                   </select>
-                  <input value={cEmoji} onChange={(e) => setCEemoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
+                  <input
+                    value={cEmoji}
+                    onChange={(e) => setCEemoji(e.target.value)}
+                    placeholder="🎨"
+                    maxLength={4}
+                    className={inputCls}
+                    aria-label="Emoji (optional)"
+                  />
                 </div>
-                <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name — e.g. Class 10 Physics" className={inputCls} aria-label="Lesson name" />
-                <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Category (optional) — e.g. Science" className={inputCls} aria-label="Category (optional)" />
+                <input
+                  value={cName}
+                  onChange={(e) => setCName(e.target.value)}
+                  placeholder="Name — e.g. Class 10 Physics"
+                  className={inputCls}
+                  aria-label="Lesson name"
+                />
+                <input
+                  value={cCategory}
+                  onChange={(e) => setCCategory(e.target.value)}
+                  placeholder="Category (optional) — e.g. Science"
+                  className={inputCls}
+                  aria-label="Category (optional)"
+                />
                 <textarea
                   value={cTopics}
                   onChange={(e) => setCTopics(e.target.value)}
@@ -1220,7 +1416,9 @@ function InteractiveStudioPage() {
                   className="glass rounded-2xl p-4 text-left transition hover:border-nova"
                 >
                   <span className="text-3xl">{a.emoji}</span>
-                  <span className="mt-1.5 block font-display font-bold leading-snug">{a.title}</span>
+                  <span className="mt-1.5 block font-display font-bold leading-snug">
+                    {a.title}
+                  </span>
                   <span className="block text-xs text-muted-foreground">
                     {a.subject} • {a.durationMins} min • {a.difficulty}
                   </span>
@@ -1278,17 +1476,38 @@ function InteractiveStudioPage() {
             <h2 className="font-display text-xl font-bold">Explore the learning library</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {[
-                { to: "/ebooks" as const, icon: BookOpen, title: "E-Books & Syllabus", text: "NCERT textbooks, chapter by chapter, Classes 1–12." },
-                { to: "/courses" as const, icon: GraduationCap, title: "Courses", text: "Full courses — launch any lesson above into the player." },
-                { to: "/school/subjects" as const, icon: Library, title: "School Subjects", text: "Your curriculum by grade, subject and chapter." },
+                {
+                  to: "/ebooks" as const,
+                  icon: BookOpen,
+                  title: "E-Books & Syllabus",
+                  text: "NCERT textbooks, chapter by chapter, Classes 1–12.",
+                },
+                {
+                  to: "/courses" as const,
+                  icon: GraduationCap,
+                  title: "Courses",
+                  text: "Full courses — launch any lesson above into the player.",
+                },
+                {
+                  to: "/school/subjects" as const,
+                  icon: Library,
+                  title: "School Subjects",
+                  text: "Your curriculum by grade, subject and chapter.",
+                },
               ].map(({ to, icon: Icon, title, text }) => (
-                <Link key={to} to={to} className="glass flex items-start gap-3 rounded-2xl p-4 transition hover:border-nova">
+                <Link
+                  key={to}
+                  to={to}
+                  className="glass flex items-start gap-3 rounded-2xl p-4 transition hover:border-nova"
+                >
                   <span className="rounded-xl bg-gradient-nova p-2.5 text-nova-foreground">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span>
                     <span className="block font-display font-bold">{title}</span>
-                    <span className="block text-xs leading-relaxed text-muted-foreground">{text}</span>
+                    <span className="block text-xs leading-relaxed text-muted-foreground">
+                      {text}
+                    </span>
                   </span>
                 </Link>
               ))}
@@ -1312,15 +1531,28 @@ function InteractiveStudioPage() {
               <span className="text-5xl">{selectedLesson.emoji}</span>
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-widest text-nova">
-                  {selectedLesson.kindLabel} • {selectedLesson.classLabel} {selectedLesson.subject ? `• ${selectedLesson.subject}` : ""}
+                  {selectedLesson.kindLabel} • {selectedLesson.classLabel}{" "}
+                  {selectedLesson.subject ? `• ${selectedLesson.subject}` : ""}
                 </p>
-                <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{selectedLesson.title}</h2>
-                {selectedLesson.subtitle && <p className="text-sm text-muted-foreground">{selectedLesson.subtitle}</p>}
+                <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+                  {selectedLesson.title}
+                </h2>
+                {selectedLesson.subtitle && (
+                  <p className="text-sm text-muted-foreground">{selectedLesson.subtitle}</p>
+                )}
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1"><Clock className="h-3 w-3" /> ~{selectedLesson.durationMins} min</span>
-                  <span className="rounded-full bg-muted px-2 py-1">{selectedLesson.difficulty}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600"><Star className="h-3 w-3" /> {selectedLesson.xp} XP</span>
-                  <span className="rounded-full bg-muted px-2 py-1">{selectedLesson.scenes.length} sections</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1">
+                    <Clock className="h-3 w-3" /> ~{selectedLesson.durationMins} min
+                  </span>
+                  <span className="rounded-full bg-muted px-2 py-1">
+                    {selectedLesson.difficulty}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-amber-600">
+                    <Star className="h-3 w-3" /> {selectedLesson.xp} XP
+                  </span>
+                  <span className="rounded-full bg-muted px-2 py-1">
+                    {selectedLesson.scenes.length} sections
+                  </span>
                 </div>
               </div>
             </div>
@@ -1415,14 +1647,16 @@ function InteractiveStudioPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold hover:border-nova"
                   >
-                    {selectedLesson.hrefLabel || "Open textbook"} <ExternalLink className="h-3.5 w-3.5" />
+                    {selectedLesson.hrefLabel || "Open textbook"}{" "}
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
                 {selectedLesson.ncertCode && (
                   <Link
                     to="/ebook-reader"
                     search={{
-                      grade: Number((selectedLesson.classLabel.match(/\d+/) ?? ["0"])[0]) || finderGrade,
+                      grade:
+                        Number((selectedLesson.classLabel.match(/\d+/) ?? ["0"])[0]) || finderGrade,
                       code: selectedLesson.ncertCode,
                       chapter: selectedLesson.ncertChapter ?? 1,
                     }}
@@ -1498,8 +1732,12 @@ function InteractiveStudioPage() {
                     className="glass rounded-2xl p-4 text-left transition hover:border-nova"
                   >
                     <span className="text-3xl">{a.emoji}</span>
-                    <span className="mt-1.5 block font-display font-bold leading-snug">{a.title}</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{a.description}</span>
+                    <span className="mt-1.5 block font-display font-bold leading-snug">
+                      {a.title}
+                    </span>
+                    <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                      {a.description}
+                    </span>
                     <span className="mt-2 flex gap-1.5 text-[11px] font-semibold">
                       <span className="rounded-full bg-muted px-2 py-1">{a.subject}</span>
                       <span className="rounded-full bg-muted px-2 py-1">{a.durationMins} min</span>
@@ -1510,7 +1748,11 @@ function InteractiveStudioPage() {
                   </button>
                 ))}
               </div>
-              {!matchingActivities.length && <p className="mt-4 text-sm text-muted-foreground">No activities match your search.</p>}
+              {!matchingActivities.length && (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  No activities match your search.
+                </p>
+              )}
               <div className="mt-8">
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold">
                   <FlaskConical className="h-5 w-5 text-nova" /> Virtual lab
@@ -1529,7 +1771,10 @@ function InteractiveStudioPage() {
         <div className="mt-5 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg font-bold">Digital whiteboard</h2>
-            <span className="text-xs text-muted-foreground">Pick a source to write it on the board, choose the Text tool and tap the board to write — no popups.</span>
+            <span className="text-xs text-muted-foreground">
+              Pick a source to write it on the board, choose the Text tool and tap the board to
+              write — no popups.
+            </span>
             <span className="ml-auto flex flex-wrap gap-2">
               <select
                 aria-label="Write an activity on the board"
@@ -1537,13 +1782,21 @@ function InteractiveStudioPage() {
                 defaultValue=""
                 onChange={(e) => {
                   const a = ACTIVITIES.find((x) => x.id === e.target.value);
-                  if (a) boardWrite(`${a.emoji} ${a.title}`, `${a.subject} • ${a.type} — ${a.description}`);
+                  if (a)
+                    boardWrite(
+                      `${a.emoji} ${a.title}`,
+                      `${a.subject} • ${a.type} — ${a.description}`,
+                    );
                   e.target.value = "";
                 }}
               >
-                <option value="" disabled>Write activity…</option>
+                <option value="" disabled>
+                  Write activity…
+                </option>
                 {ACTIVITIES.map((a) => (
-                  <option key={a.id} value={a.id}>{a.emoji} {a.title}</option>
+                  <option key={a.id} value={a.id}>
+                    {a.emoji} {a.title}
+                  </option>
                 ))}
               </select>
               <select
@@ -1554,14 +1807,21 @@ function InteractiveStudioPage() {
                   const s = (schoolData?.subjects ?? []).find((x) => x.id === e.target.value);
                   if (s) {
                     setSchoolSubjectId(s.id);
-                    boardWrite(`${s.emoji || "📚"} ${s.name}`, schoolById.get(s.school_id)?.name ?? "School subject");
+                    boardWrite(
+                      `${s.emoji || "📚"} ${s.name}`,
+                      schoolById.get(s.school_id)?.name ?? "School subject",
+                    );
                   }
                   e.target.value = "";
                 }}
               >
-                <option value="" disabled>School subject…</option>
+                <option value="" disabled>
+                  School subject…
+                </option>
                 {(schoolData?.subjects ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>{s.emoji || "📚"} {s.name}</option>
+                  <option key={s.id} value={s.id}>
+                    {s.emoji || "📚"} {s.name}
+                  </option>
                 ))}
               </select>
               <select
@@ -1570,13 +1830,22 @@ function InteractiveStudioPage() {
                 defaultValue=""
                 onChange={(e) => {
                   const c = (courses ?? []).find((x) => x.id === e.target.value);
-                  if (c) boardWrite(`${c.emoji || "🎓"} ${c.title}`, c.category ?? "Course", c.description);
+                  if (c)
+                    boardWrite(
+                      `${c.emoji || "🎓"} ${c.title}`,
+                      c.category ?? "Course",
+                      c.description,
+                    );
                   e.target.value = "";
                 }}
               >
-                <option value="" disabled>Course…</option>
+                <option value="" disabled>
+                  Course…
+                </option>
                 {(courses ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.emoji || "🎓"} {c.title}</option>
+                  <option key={c.id} value={c.id}>
+                    {c.emoji || "🎓"} {c.title}
+                  </option>
                 ))}
               </select>
             </span>
@@ -1593,10 +1862,13 @@ function InteractiveStudioPage() {
                     boardWrite(boardTitle, "Chapter", ch.summary, ch.title);
                   }}
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                    boardTopic === ch.title ? "border-nova bg-nova/20" : "border-border bg-card hover:border-nova"
+                    boardTopic === ch.title
+                      ? "border-nova bg-nova/20"
+                      : "border-border bg-card hover:border-nova"
                   }`}
                 >
-                  {ch.chapter_number ? `${ch.chapter_number}. ` : ""}{ch.title}
+                  {ch.chapter_number ? `${ch.chapter_number}. ` : ""}
+                  {ch.title}
                 </button>
               ))}
             </div>
@@ -1612,7 +1884,13 @@ function InteractiveStudioPage() {
                 aria-label="Board title"
               />
               {TOOLS.map(({ id, label, Icon }) => (
-                <button key={id} onClick={() => setTool(id)} title={label} aria-label={label} className={toolBtn(tool === id)}>
+                <button
+                  key={id}
+                  onClick={() => setTool(id)}
+                  title={label}
+                  aria-label={label}
+                  className={toolBtn(tool === id)}
+                >
                   <Icon className="h-4 w-4" />
                 </button>
               ))}
@@ -1627,7 +1905,9 @@ function InteractiveStudioPage() {
                 onPointerCancel={onPointerUp}
                 onWheel={onWheel}
                 className="h-full w-full touch-none"
-                style={{ cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair" }}
+                style={{
+                  cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair",
+                }}
               />
               {textDraft && (
                 <input
@@ -1652,7 +1932,8 @@ function InteractiveStudioPage() {
               {!shapes.length && !textDraft && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <p className="px-6 text-center text-sm text-slate-400">
-                    Blank board — write a lesson above, open the guided player, or start drawing with the pen.
+                    Blank board — write a lesson above, open the guided player, or start drawing
+                    with the pen.
                   </p>
                 </div>
               )}
@@ -1672,22 +1953,50 @@ function InteractiveStudioPage() {
               </div>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 Stroke {Math.round(strokeWidth)}
-                <input type="range" min={1} max={16} value={strokeWidth} onChange={(e) => setStrokeWidth(+e.target.value)} className="w-28" aria-label="Stroke width" />
+                <input
+                  type="range"
+                  min={1}
+                  max={16}
+                  value={strokeWidth}
+                  onChange={(e) => setStrokeWidth(+e.target.value)}
+                  className="w-28"
+                  aria-label="Stroke width"
+                />
               </label>
               <div className="ml-auto flex items-center gap-1">
-                <button onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} title="Zoom out" aria-label="Zoom out" className={toolBtn(false)}>
+                <button
+                  onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))}
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                  className={toolBtn(false)}
+                >
                   <ZoomOut className="h-4 w-4" />
                 </button>
-                <span className="w-12 text-center text-xs text-muted-foreground">{Math.round(zoom * 100)}%</span>
-                <button onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} title="Zoom in" aria-label="Zoom in" className={toolBtn(false)}>
+                <span className="w-12 text-center text-xs text-muted-foreground">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                  className={toolBtn(false)}
+                >
                   <ZoomIn className="h-4 w-4" />
                 </button>
-                <button onClick={() => setShapes((prev) => prev.slice(0, -1))} title="Undo last" aria-label="Undo last" className={toolBtn(false)}>
+                <button
+                  onClick={() => setShapes((prev) => prev.slice(0, -1))}
+                  title="Undo last"
+                  aria-label="Undo last"
+                  className={toolBtn(false)}
+                >
                   <Undo2 className="h-4 w-4" />
                 </button>
                 <button
                   onClick={async () => {
-                    const text = shapes.filter((s) => s.type === "text").map((s) => (s as { text: string }).text).join("\n");
+                    const text = shapes
+                      .filter((s) => s.type === "text")
+                      .map((s) => (s as { text: string }).text)
+                      .join("\n");
                     if (!text) {
                       toast.info("No text on the board yet — add some with the Text tool.");
                       return;
@@ -1705,10 +2014,20 @@ function InteractiveStudioPage() {
                 >
                   <Type className="h-4 w-4" />
                 </button>
-                <button onClick={() => setShapes([])} title="Clear board" aria-label="Clear board" className={toolBtn(false)}>
+                <button
+                  onClick={() => setShapes([])}
+                  title="Clear board"
+                  aria-label="Clear board"
+                  className={toolBtn(false)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <button onClick={downloadBoard} title="Download PNG" aria-label="Download PNG" className={toolBtn(false)}>
+                <button
+                  onClick={downloadBoard}
+                  title="Download PNG"
+                  aria-label="Download PNG"
+                  className={toolBtn(false)}
+                >
                   <Download className="h-4 w-4" />
                 </button>
               </div>
@@ -1738,15 +2057,39 @@ function InteractiveStudioPage() {
               </h2>
               <div className="mt-3 space-y-2">
                 <div className="flex gap-2">
-                  <select value={cKind} onChange={(e) => setCKind(e.target.value as CustomKind)} className={`${inputCls} w-28 shrink-0`} aria-label="Type">
+                  <select
+                    value={cKind}
+                    onChange={(e) => setCKind(e.target.value as CustomKind)}
+                    className={`${inputCls} w-28 shrink-0`}
+                    aria-label="Type"
+                  >
                     <option value="subject">Subject</option>
                     <option value="course">Course</option>
                     <option value="topic">Topic</option>
                   </select>
-                  <input value={cEmoji} onChange={(e) => setCEemoji(e.target.value)} placeholder="🎨" maxLength={4} className={inputCls} aria-label="Emoji (optional)" />
+                  <input
+                    value={cEmoji}
+                    onChange={(e) => setCEemoji(e.target.value)}
+                    placeholder="🎨"
+                    maxLength={4}
+                    className={inputCls}
+                    aria-label="Emoji (optional)"
+                  />
                 </div>
-                <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="Name — e.g. Photosynthesis" className={inputCls} aria-label="Name" />
-                <input value={cCategory} onChange={(e) => setCCategory(e.target.value)} placeholder="Category (optional) — e.g. Biology" className={inputCls} aria-label="Category (optional)" />
+                <input
+                  value={cName}
+                  onChange={(e) => setCName(e.target.value)}
+                  placeholder="Name — e.g. Photosynthesis"
+                  className={inputCls}
+                  aria-label="Name"
+                />
+                <input
+                  value={cCategory}
+                  onChange={(e) => setCCategory(e.target.value)}
+                  placeholder="Category (optional) — e.g. Biology"
+                  className={inputCls}
+                  aria-label="Category (optional)"
+                />
                 <textarea
                   value={cTopics}
                   onChange={(e) => setCTopics(e.target.value)}
@@ -1762,7 +2105,9 @@ function InteractiveStudioPage() {
                 >
                   <Plus className="h-4 w-4" /> Add to My Lessons
                 </button>
-                <p className="text-[11px] text-muted-foreground">Saved to your profile — available on any device signed in as you.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Saved to your profile — available on any device signed in as you.
+                </p>
               </div>
             </div>
 
@@ -1781,7 +2126,8 @@ function InteractiveStudioPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{h.lesson.title}</span>
                           <span className="block text-xs text-muted-foreground">
-                            {new Date(h.ts).toLocaleDateString()} • section {h.sceneIdx + 1}/{h.lesson.scenes.length}
+                            {new Date(h.ts).toLocaleDateString()} • section {h.sceneIdx + 1}/
+                            {h.lesson.scenes.length}
                           </span>
                         </span>
                       </button>
@@ -1789,7 +2135,9 @@ function InteractiveStudioPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">Lessons you open will appear here.</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Lessons you open will appear here.
+                </p>
               )}
             </div>
           </div>
@@ -1809,10 +2157,18 @@ function InteractiveStudioPage() {
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 font-semibold">
                           {s.name}
-                          {s.is_custom && <span className="ml-2 rounded bg-nova/15 px-1.5 py-0.5 text-[10px] font-bold text-nova">CUSTOM</span>}
+                          {s.is_custom && (
+                            <span className="ml-2 rounded bg-nova/15 px-1.5 py-0.5 text-[10px] font-bold text-nova">
+                              CUSTOM
+                            </span>
+                          )}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          {[grade?.grade_level ? `Class ${grade.grade_level}` : null, schoolById.get(s.school_id)?.name, chCount ? `${chCount} chapters` : null]
+                          {[
+                            grade?.grade_level ? `Class ${grade.grade_level}` : null,
+                            schoolById.get(s.school_id)?.name,
+                            chCount ? `${chCount} chapters` : null,
+                          ]
                             .filter(Boolean)
                             .join(" • ") || "School subject"}
                         </span>
@@ -1834,7 +2190,9 @@ function InteractiveStudioPage() {
               {!(schoolData?.subjects ?? []).length && (
                 <p className="mt-2 text-sm text-muted-foreground">
                   No school subjects yet.{" "}
-                  <Link to="/school/subjects" className="font-medium text-nova underline">Add subjects in School Subjects</Link>{" "}
+                  <Link to="/school/subjects" className="font-medium text-nova underline">
+                    Add subjects in School Subjects
+                  </Link>{" "}
                   and they will appear here with their chapters.
                 </p>
               )}
@@ -1851,7 +2209,9 @@ function InteractiveStudioPage() {
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 font-semibold">{c.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {[c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null].filter(Boolean).join(" • ")}
+                        {[c.category, c.level, c.duration_hours ? `${c.duration_hours}h` : null]
+                          .filter(Boolean)
+                          .join(" • ")}
                       </span>
                     </span>
                     <button
@@ -1864,7 +2224,9 @@ function InteractiveStudioPage() {
                   </div>
                 ))}
               </div>
-              {!matchingCourses.length && <p className="mt-2 text-sm text-muted-foreground">No courses match your search.</p>}
+              {!matchingCourses.length && (
+                <p className="mt-2 text-sm text-muted-foreground">No courses match your search.</p>
+              )}
             </section>
 
             <section>
@@ -1903,7 +2265,9 @@ function InteractiveStudioPage() {
                 ))}
               </div>
               {!customItems.length && (
-                <p className="mt-2 text-sm text-muted-foreground">Nothing custom yet — add your first subject, course or topic on the left.</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Nothing custom yet — add your first subject, course or topic on the left.
+                </p>
               )}
             </section>
           </div>

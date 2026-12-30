@@ -135,7 +135,7 @@ export function useNarrator(opts?: { pitch?: number }) {
             endedCount += 1;
             if (endedCount >= total) finishRun(runId);
           };
-          utt.onerror = (event: any) => {
+          utt.onerror = (event) => {
             const err = String(event?.error || "");
             if (err === "canceled" || err === "interrupted") return;
             if (!failed) {
@@ -187,34 +187,31 @@ export function useNarrator(opts?: { pitch?: number }) {
   }, []);
 
   /** One-off speech (key words, persona voice preview). Never throws. */
-  const speakOnce = useCallback(
-    (text: string, rateValue = 1) => {
-      const clean = text.trim();
-      if (!clean) return;
-      if (!("speechSynthesis" in window)) {
-        toast.info("Speech isn’t available in this browser.");
-        return;
-      }
-      try {
-        window.speechSynthesis.cancel();
-        const utt = new SpeechSynthesisUtterance(clean);
-        utt.rate = rateValue;
-        utt.pitch = pitchRef.current;
-        utt.lang = voiceRef.current?.lang || "en-IN";
-        if (voiceRef.current) utt.voice = voiceRef.current;
-        utt.onerror = (event: any) => {
-          const err = String(event?.error || "");
-          if (err && err !== "canceled" && err !== "interrupted") {
-            toast.error("Couldn’t play audio in this browser.");
-          }
-        };
-        window.speechSynthesis.speak(utt);
-      } catch {
-        toast.error("Couldn’t play audio in this browser.");
-      }
-    },
-    [],
-  );
+  const speakOnce = useCallback((text: string, rateValue = 1) => {
+    const clean = text.trim();
+    if (!clean) return;
+    if (!("speechSynthesis" in window)) {
+      toast.info("Speech isn’t available in this browser.");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(clean);
+      utt.rate = rateValue;
+      utt.pitch = pitchRef.current;
+      utt.lang = voiceRef.current?.lang || "en-IN";
+      if (voiceRef.current) utt.voice = voiceRef.current;
+      utt.onerror = (event) => {
+        const err = String(event?.error || "");
+        if (err && err !== "canceled" && err !== "interrupted") {
+          toast.error("Couldn’t play audio in this browser.");
+        }
+      };
+      window.speechSynthesis.speak(utt);
+    } catch {
+      toast.error("Couldn’t play audio in this browser.");
+    }
+  }, []);
 
   const replay = useCallback(() => {
     if (sentencesRef.current.length) play(sentencesRef.current, rate, 0, callbacksRef.current);
@@ -237,24 +234,44 @@ export function useNarrator(opts?: { pitch?: number }) {
   };
 }
 
+/** Minimal SpeechRecognition shape (not in Microsoft's lib.dom). */
+interface SpeechRecognitionLikeEvent {
+  resultIndex?: number;
+  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+}
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionLikeEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
 /** Speech-to-text hook: toggles the microphone, appends transcripts via callback. */
 export function useSpeechInput(onText: (text: string) => void) {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
-  const recRef = useRef<any>(null);
+  const recRef = useRef<SpeechRecognitionLike | null>(null);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
   useEffect(() => {
-    const w = window as any;
+    const w = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) return;
     setSupported(true);
-    const rec: any = new Ctor();
+    const rec: SpeechRecognitionLike = new Ctor();
     rec.continuous = false;
     rec.interimResults = false;
     rec.lang = "en-IN";
-    rec.onresult = (event: any) => {
+    rec.onresult = (event) => {
       let transcript = "";
       for (let i = event.resultIndex ?? 0; i < event.results.length; i++) {
         transcript += event.results[i][0]?.transcript ?? "";

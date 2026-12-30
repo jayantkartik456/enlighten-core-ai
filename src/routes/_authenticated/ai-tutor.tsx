@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles, Bot, User, Loader2, Globe, Search, Paperclip, X, Volume2, VolumeX, Square, Mic, MicOff } from "lucide-react";
+import {
+  Send,
+  Sparkles,
+  Bot,
+  User,
+  Loader2,
+  Globe,
+  Search,
+  Paperclip,
+  X,
+  Volume2,
+  VolumeX,
+  Square,
+  Mic,
+  MicOff,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { readAiTextStream } from "@/lib/ai-stream";
@@ -15,9 +30,15 @@ type TutorSearch = { q?: string; web?: boolean };
 export const Route = createFileRoute("/_authenticated/ai-tutor")({
   head: () => ({
     meta: [
-      { name: "description", content: "Discuss your learning questions with your EduNova AI tutor." },
+      {
+        name: "description",
+        content: "Discuss your learning questions with your EduNova AI tutor.",
+      },
       { property: "og:title", content: "AI Tutor — EduNova AI" },
-      { property: "og:description", content: "Discuss your learning questions with your EduNova AI tutor." },
+      {
+        property: "og:description",
+        content: "Discuss your learning questions with your EduNova AI tutor.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { title: "AI Tutor — EduNova AI" },
@@ -136,7 +157,11 @@ function AiTutor() {
   const bootedRef = useRef(false);
   const { isSpeaking, speak, stop } = useVoiceTutor();
   const [voiceOn, setVoiceOn] = useState(true);
-  const [attachment, setAttachment] = useState<{ name: string; text: string; readable: boolean } | null>(null);
+  const [attachment, setAttachment] = useState<{
+    name: string;
+    text: string;
+    readable: boolean;
+  } | null>(null);
   const [extracting, setExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -163,7 +188,11 @@ function AiTutor() {
     rec.onend = () => setListening(false);
     recognitionRef.current = rec;
     return () => {
-      try { rec.stop(); } catch { /* not started */ }
+      try {
+        rec.stop();
+      } catch {
+        /* not started */
+      }
       recognitionRef.current = null;
     };
   }, []);
@@ -174,7 +203,11 @@ function AiTutor() {
       return;
     }
     if (listening) {
-      try { rec.stop(); } catch { /* ignore */ }
+      try {
+        rec.stop();
+      } catch {
+        /* ignore */
+      }
       setListening(false);
     } else {
       stop();
@@ -323,7 +356,11 @@ function AiTutor() {
               setVoiceOn((v) => !v);
             }}
             aria-pressed={voiceOn}
-            title={voiceOn ? "Replies are read aloud — click to mute (also stops current speech)" : "Replies are silent — click to hear them read aloud"}
+            title={
+              voiceOn
+                ? "Replies are read aloud — click to mute (also stops current speech)"
+                : "Replies are silent — click to hear them read aloud"
+            }
             className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
               voiceOn
                 ? "border-primary/50 bg-primary/10 text-primary"
@@ -418,7 +455,9 @@ function AiTutor() {
           <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="min-w-0 flex-1 truncate font-medium">{attachment.name}</span>
           <span className="shrink-0 text-muted-foreground">
-            {attachment.text ? `${attachment.text.length.toLocaleString()} chars read` : "reference only"}
+            {attachment.text
+              ? `${attachment.text.length.toLocaleString()} chars read`
+              : "reference only"}
           </span>
           <button
             type="button"
@@ -453,7 +492,11 @@ function AiTutor() {
           aria-label="Attach file"
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition hover:text-foreground disabled:opacity-50"
         >
-          {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+          {extracting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Paperclip className="h-4 w-4" />
+          )}
         </button>
         <button
           type="button"
@@ -472,7 +515,13 @@ function AiTutor() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={listening ? "Listening… speak now" : web ? "Ask anything, attach a file, or paste a website link…" : "Ask anything, or attach a file…"}
+          placeholder={
+            listening
+              ? "Listening… speak now"
+              : web
+                ? "Ask anything, attach a file, or paste a website link…"
+                : "Ask anything, or attach a file…"
+          }
           disabled={loading}
           className="flex-1 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-muted-foreground"
         />

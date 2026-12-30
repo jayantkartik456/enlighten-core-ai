@@ -97,7 +97,8 @@ const en = {
   "shorts.sourceHint": "Paste notes for fact-specific cards. Leave blank to get a study scaffold.",
   "shorts.deleteSet": "Delete saved set",
   "settings.title": "Settings",
-  "settings.subtitle": "Manage your learner profile, look, notifications and deleted custom courses.",
+  "settings.subtitle":
+    "Manage your learner profile, look, notifications and deleted custom courses.",
   "settings.profile": "Profile",
   "settings.studentId": "Student ID",
   "settings.copyId": "Copy ID",
@@ -113,7 +114,8 @@ const en = {
   "settings.deleting": "Deleting…",
   "settings.deleteMismatch": "Type DELETE exactly to confirm.",
   "settings.deleteTitle": "Delete your account?",
-  "settings.deleteSchoolNote": "If you own a school, that school and its classes will be removed too.",
+  "settings.deleteSchoolNote":
+    "If you own a school, that school and its classes will be removed too.",
   "settings.deleteSuccess": "Your account has been deleted.",
 } as const;
 
@@ -328,7 +330,8 @@ const ta: Dict = {
   "dash.surpriseMe": "புதிதாகக் காட்டு",
   "shorts.badge": "ஷார்ட்ஸ் உருவாக்கி",
   "shorts.title": "எந்தத் தலைப்பையும் விரைவு திருப்புத்தல் ஷார்ட்ஸாக மாற்றுங்கள்",
-  "shorts.subtitle": "தலைப்பு அல்லது உங்கள் குறிப்புகளை இடுங்கள் — சிறு குறிப்புகள், மந்திரங்கள், சூத்திரங்கள், நினைவுத் தந்திரங்கள் நொடிகளில்.",
+  "shorts.subtitle":
+    "தலைப்பு அல்லது உங்கள் குறிப்புகளை இடுங்கள் — சிறு குறிப்புகள், மந்திரங்கள், சூத்திரங்கள், நினைவுத் தந்திரங்கள் நொடிகளில்.",
   "shorts.topic": "தலைப்பு",
   "shorts.topicPlaceholder": "எ.கா. ஒளிச்சேர்க்கை, நியூட்டனின் விதிகள், React hooks…",
   "shorts.source": "குறிப்புகள் அல்லது பாட உரை (விருப்பம்)",
@@ -343,7 +346,8 @@ const ta: Dict = {
   "shorts.savedSets": "சேமித்த தொகுப்புகள்",
   "shorts.emptySaved": "இன்னும் எதுவும் சேமிக்கப்படவில்லை. ஒரு தொகுப்பை உருவாக்கிச் சேமிக்கவும்.",
   "shorts.offlineBadge": "ஆஃப்லைன் பயன்முறை",
-  "shorts.offlineHint": "AI விசை இணைக்கப்படவில்லை — இவை உங்கள் உரையிலிருந்து எடுக்கப்பட்டவை. முழு AI சுருக்கங்களுக்கு GEMINI_API_KEY சேர்க்கவும்.",
+  "shorts.offlineHint":
+    "AI விசை இணைக்கப்படவில்லை — இவை உங்கள் உரையிலிருந்து எடுக்கப்பட்டவை. முழு AI சுருக்கங்களுக்கு GEMINI_API_KEY சேர்க்கவும்.",
   "shorts.aiBadge": "AI உருவாக்கியது",
   "shorts.version": "பதிப்பு",
   "shorts.noNotes": "இன்னும் குறிப்புகள் எதுவும் இல்லை.",
@@ -356,7 +360,8 @@ const ta: Dict = {
   "settings.studentId": "மாணவர் ஐடி",
   "settings.copyId": "ஐடியை நகலெடு",
   "settings.language": "மொழி",
-  "settings.languageDesc": "இடைமுக மொழி, மற்றும் AI ஆசிரியர், ஷார்ட்ஸ் மற்றும் பிற AI கருவிகள் பதிலளிக்கும் மொழி.",
+  "settings.languageDesc":
+    "இடைமுக மொழி, மற்றும் AI ஆசிரியர், ஷார்ட்ஸ் மற்றும் பிற AI கருவிகள் பதிலளிக்கும் மொழி.",
   "settings.dangerZone": "ஆபத்து மண்டலம்",
   "settings.deleteAccount": "கணக்கை நீக்கு",
   "settings.deleteAccountDesc":
@@ -424,7 +429,8 @@ const te: Dict = {
   "shorts.savedSets": "సేవ్ చేసిన సెట్‌లు",
   "shorts.emptySaved": "ఇంకా ఏదీ సేవ్ కాలేదు. ఒక సెట్ సృష్టించి సేవ్ చేయండి.",
   "shorts.offlineBadge": "ఆఫ్‌లైన్ మోడ్",
-  "shorts.offlineHint": "AI కీ కనెక్ట్ కాలేదు — ఇవి మీ టెక్స్ట్ నుంచి తీసినవి. పూర్తి AI సారాంశాలకు GEMINI_API_KEY జోడించండి.",
+  "shorts.offlineHint":
+    "AI కీ కనెక్ట్ కాలేదు — ఇవి మీ టెక్స్ట్ నుంచి తీసినవి. పూర్తి AI సారాంశాలకు GEMINI_API_KEY జోడించండి.",
   "shorts.aiBadge": "AI సృష్టించింది",
   "shorts.version": "వెర్షన్",
   "shorts.noNotes": "ఇంకా నోట్స్ ఏమీ లేవు.",
@@ -490,7 +496,8 @@ const mr: Dict = {
   "dash.surpriseMe": "नवीन दाखवा",
   "shorts.badge": "शॉर्ट्स जनरेटर",
   "shorts.title": "कोणताही विषय झटपट उजळणी शॉर्ट्समध्ये बदला",
-  "shorts.subtitle": "विषय किंवा तुमच्या नोट्स टाका — काही क्षणांत छोट्या नोट्स, मंत्र, सूत्रे आणि लक्षात ठेवण्याच्या युक्त्या मिळवा.",
+  "shorts.subtitle":
+    "विषय किंवा तुमच्या नोट्स टाका — काही क्षणांत छोट्या नोट्स, मंत्र, सूत्रे आणि लक्षात ठेवण्याच्या युक्त्या मिळवा.",
   "shorts.topic": "विषय",
   "shorts.topicPlaceholder": "उदा. प्रकाशसंश्लेषण, न्यूटनचे नियम, React hooks…",
   "shorts.source": "नोट्स किंवा धड्याचा मजकूर (ऐच्छिक)",
@@ -505,7 +512,8 @@ const mr: Dict = {
   "shorts.savedSets": "जतन केलेले संच",
   "shorts.emptySaved": "अजून काहीही जतन केलेले नाही. एक संच तयार करून जतन करा.",
   "shorts.offlineBadge": "ऑफलाइन मोड",
-  "shorts.offlineHint": "AI की जोडलेली नाही — हे तुमच्या मजकुरातून काढले आहेत. पूर्ण AI सारांशासाठी GEMINI_API_KEY जोडा.",
+  "shorts.offlineHint":
+    "AI की जोडलेली नाही — हे तुमच्या मजकुरातून काढले आहेत. पूर्ण AI सारांशासाठी GEMINI_API_KEY जोडा.",
   "shorts.aiBadge": "AI ने तयार केले",
   "shorts.version": "आवृत्ती",
   "shorts.noNotes": "अजून नोट्स सापडल्या नाहीत.",
@@ -571,7 +579,8 @@ const ur: Dict = {
   "dash.surpriseMe": "کچھ نیا دکھائیں",
   "shorts.badge": "شارٹس جنریٹر",
   "shorts.title": "کسی بھی موضوع کو فوری ریویژن شارٹس میں بدلیں",
-  "shorts.subtitle": "موضوع یا اپنے نوٹس پیسٹ کریں — لمحوں میں مختصر نوٹس، منتر، فارمولے اور یاد رکھنے کی ترکیبیں حاصل کریں۔",
+  "shorts.subtitle":
+    "موضوع یا اپنے نوٹس پیسٹ کریں — لمحوں میں مختصر نوٹس، منتر، فارمولے اور یاد رکھنے کی ترکیبیں حاصل کریں۔",
   "shorts.topic": "موضوع",
   "shorts.topicPlaceholder": "مثلاً ضیائی تالیف، نیوٹن کے قوانین، React hooks…",
   "shorts.source": "نوٹس یا سبق کا متن (اختیاری)",
@@ -586,7 +595,8 @@ const ur: Dict = {
   "shorts.savedSets": "محفوظ سیٹس",
   "shorts.emptySaved": "ابھی کچھ محفوظ نہیں ہوا۔ ایک سیٹ بنا کر محفوظ کریں۔",
   "shorts.offlineBadge": "آف لائن موڈ",
-  "shorts.offlineHint": "AI کلید منسلک نہیں — یہ آپ کے متن سے نکالے گئے ہیں۔ مکمل AI خلاصوں کے لیے GEMINI_API_KEY شامل کریں۔",
+  "shorts.offlineHint":
+    "AI کلید منسلک نہیں — یہ آپ کے متن سے نکالے گئے ہیں۔ مکمل AI خلاصوں کے لیے GEMINI_API_KEY شامل کریں۔",
   "shorts.aiBadge": "AI سے تیار شدہ",
   "shorts.version": "ورژن",
   "shorts.noNotes": "ابھی کوئی نوٹس نہیں ملے۔",
@@ -652,11 +662,13 @@ const es: Dict = {
   "dash.surpriseMe": "Sorpréndeme",
   "shorts.badge": "Generador de shorts",
   "shorts.title": "Convierte cualquier tema en apuntes exprés",
-  "shorts.subtitle": "Pega un tema o tus apuntes y obtén notas breves, mantras, fórmulas y trucos de memoria en segundos.",
+  "shorts.subtitle":
+    "Pega un tema o tus apuntes y obtén notas breves, mantras, fórmulas y trucos de memoria en segundos.",
   "shorts.topic": "Tema",
   "shorts.topicPlaceholder": "p. ej. Fotosíntesis, leyes de Newton, hooks de React…",
   "shorts.source": "Apuntes o texto de la lección (opcional)",
-  "shorts.sourcePlaceholder": "Pega tus apuntes, un párrafo del libro o el contenido de la lección…",
+  "shorts.sourcePlaceholder":
+    "Pega tus apuntes, un párrafo del libro o el contenido de la lección…",
   "shorts.generate": "Generar shorts",
   "shorts.notes": "Notas breves",
   "shorts.mantras": "Mantras",
@@ -667,7 +679,8 @@ const es: Dict = {
   "shorts.savedSets": "Conjuntos guardados",
   "shorts.emptySaved": "Aún no hay nada guardado. Genera un conjunto y pulsa Guardar.",
   "shorts.offlineBadge": "Modo sin conexión",
-  "shorts.offlineHint": "No hay clave de IA conectada: esto se extrajo de tu texto. Añade GEMINI_API_KEY para resúmenes completos con IA.",
+  "shorts.offlineHint":
+    "No hay clave de IA conectada: esto se extrajo de tu texto. Añade GEMINI_API_KEY para resúmenes completos con IA.",
   "shorts.aiBadge": "Generado por IA",
   "shorts.version": "Versión",
   "shorts.noNotes": "Aún no se han extraído notas.",
@@ -680,7 +693,8 @@ const es: Dict = {
   "settings.studentId": "ID de estudiante",
   "settings.copyId": "Copiar ID",
   "settings.language": "Idioma",
-  "settings.languageDesc": "Idioma de la interfaz y de las respuestas del tutor IA, Shorts y otras herramientas de IA.",
+  "settings.languageDesc":
+    "Idioma de la interfaz y de las respuestas del tutor IA, Shorts y otras herramientas de IA.",
   "settings.dangerZone": "Zona de peligro",
   "settings.deleteAccount": "Eliminar cuenta",
   "settings.deleteAccountDesc":
@@ -733,11 +747,13 @@ const fr: Dict = {
   "dash.surpriseMe": "Surprenez-moi",
   "shorts.badge": "Générateur de shorts",
   "shorts.title": "Transformez n'importe quel sujet en fiches express",
-  "shorts.subtitle": "Collez un sujet ou vos notes — obtenez en quelques secondes des notes courtes, mantras, formules et astuces mémoire.",
+  "shorts.subtitle":
+    "Collez un sujet ou vos notes — obtenez en quelques secondes des notes courtes, mantras, formules et astuces mémoire.",
   "shorts.topic": "Sujet",
   "shorts.topicPlaceholder": "ex. Photosynthèse, lois de Newton, hooks React…",
   "shorts.source": "Notes ou texte de leçon (facultatif)",
-  "shorts.sourcePlaceholder": "Collez vos notes, un paragraphe du manuel ou le contenu de la leçon…",
+  "shorts.sourcePlaceholder":
+    "Collez vos notes, un paragraphe du manuel ou le contenu de la leçon…",
   "shorts.generate": "Générer les shorts",
   "shorts.notes": "Notes courtes",
   "shorts.mantras": "Mantras",
@@ -746,9 +762,11 @@ const fr: Dict = {
   "shorts.copyAll": "Tout copier",
   "shorts.saveSet": "Enregistrer le lot",
   "shorts.savedSets": "Lots enregistrés",
-  "shorts.emptySaved": "Rien d'enregistré pour l'instant. Générez un lot puis cliquez sur Enregistrer.",
+  "shorts.emptySaved":
+    "Rien d'enregistré pour l'instant. Générez un lot puis cliquez sur Enregistrer.",
   "shorts.offlineBadge": "Mode hors ligne",
-  "shorts.offlineHint": "Aucune clé IA connectée — ces éléments proviennent de votre texte. Ajoutez GEMINI_API_KEY pour des résumés IA complets.",
+  "shorts.offlineHint":
+    "Aucune clé IA connectée — ces éléments proviennent de votre texte. Ajoutez GEMINI_API_KEY pour des résumés IA complets.",
   "shorts.aiBadge": "Généré par IA",
   "shorts.version": "Version",
   "shorts.noNotes": "Aucune note extraite pour l'instant.",
@@ -761,7 +779,8 @@ const fr: Dict = {
   "settings.studentId": "ID élève",
   "settings.copyId": "Copier l'ID",
   "settings.language": "Langue",
-  "settings.languageDesc": "Langue de l'interface et des réponses du tuteur IA, des Shorts et des autres outils IA.",
+  "settings.languageDesc":
+    "Langue de l'interface et des réponses du tuteur IA, des Shorts et des autres outils IA.",
   "settings.dangerZone": "Zone sensible",
   "settings.deleteAccount": "Supprimer le compte",
   "settings.deleteAccountDesc":
@@ -814,7 +833,8 @@ const ar: Dict = {
   "dash.surpriseMe": "فاجئني",
   "shorts.badge": "مولّد الملخصات",
   "shorts.title": "حوّل أي موضوع إلى ملخصات سريعة للمراجعة",
-  "shorts.subtitle": "الصق موضوعًا أو ملاحظاتك — واحصل في ثوانٍ على ملاحظات قصيرة، وعبارات محفّزة، وقوانين، وحيل للحفظ.",
+  "shorts.subtitle":
+    "الصق موضوعًا أو ملاحظاتك — واحصل في ثوانٍ على ملاحظات قصيرة، وعبارات محفّزة، وقوانين، وحيل للحفظ.",
   "shorts.topic": "الموضوع",
   "shorts.topicPlaceholder": "مثال: البناء الضوئي، قوانين نيوتن، React hooks…",
   "shorts.source": "الملاحظات أو نص الدرس (اختياري)",
@@ -829,7 +849,8 @@ const ar: Dict = {
   "shorts.savedSets": "المجموعات المحفوظة",
   "shorts.emptySaved": "لا شيء محفوظ بعد. أنشئ مجموعة ثم اضغط حفظ.",
   "shorts.offlineBadge": "الوضع دون اتصال",
-  "shorts.offlineHint": "لم يتم ربط مفتاح الذكاء الاصطناعي — استُخرجت هذه من نصّك. أضف GEMINI_API_KEY للحصول على ملخصات ذكية كاملة.",
+  "shorts.offlineHint":
+    "لم يتم ربط مفتاح الذكاء الاصطناعي — استُخرجت هذه من نصّك. أضف GEMINI_API_KEY للحصول على ملخصات ذكية كاملة.",
   "shorts.aiBadge": "أُنشئ بالذكاء الاصطناعي",
   "shorts.version": "الإصدار",
   "shorts.noNotes": "لم تُستخرج ملاحظات بعد.",
@@ -842,7 +863,8 @@ const ar: Dict = {
   "settings.studentId": "معرّف الطالب",
   "settings.copyId": "نسخ المعرّف",
   "settings.language": "اللغة",
-  "settings.languageDesc": "لغة الواجهة، واللغة التي يجيب بها المعلّم الذكي والملخصات وغيرها من أدوات الذكاء الاصطناعي.",
+  "settings.languageDesc":
+    "لغة الواجهة، واللغة التي يجيب بها المعلّم الذكي والملخصات وغيرها من أدوات الذكاء الاصطناعي.",
   "settings.dangerZone": "منطقة الخطر",
   "settings.deleteAccount": "حذف الحساب",
   "settings.deleteAccountDesc":
@@ -872,14 +894,18 @@ export function normalizeLang(code?: string | null): LanguageCode {
   const byCode = LANGUAGES.find((l) => l.code === base);
   if (byCode) return byCode.code;
   const lower = raw.toLowerCase();
-  const byName = LANGUAGES.find((l) => l.label.toLowerCase() === lower || l.native.toLowerCase() === lower);
+  const byName = LANGUAGES.find(
+    (l) => l.label.toLowerCase() === lower || l.native.toLowerCase() === lower,
+  );
   return byName?.code ?? "en";
 }
 
 export function getStoredLanguage(): LanguageCode {
   if (typeof window === "undefined") return "en";
   try {
-    return normalizeLang(localStorage.getItem(STORAGE_KEY) || document.documentElement.lang || "en");
+    return normalizeLang(
+      localStorage.getItem(STORAGE_KEY) || document.documentElement.lang || "en",
+    );
   } catch {
     return "en";
   }

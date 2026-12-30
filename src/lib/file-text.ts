@@ -27,15 +27,17 @@ export async function extractTextFromFile(file: File, maxChars = 14000): Promise
     const pagesToRead = Math.min(pdf.numPages, 20);
     for (let p = 1; p <= pagesToRead; p++) {
       const page = await pdf.getPage(p);
-      const content: any = await page.getTextContent();
+      const content = (await page.getTextContent()) as unknown as {
+        items?: Array<{ str?: unknown }>;
+      };
       const line = (content.items ?? [])
-        .map((it: any) => (typeof it?.str === "string" ? it.str : ""))
+        .map((it) => (typeof it?.str === "string" ? (it.str as string) : ""))
         .join(" ");
       if (line.trim()) parts.push(line);
       if (parts.join("\n").length >= maxChars) break;
     }
     try {
-      await (pdf as any).destroy?.();
+      await (pdf as unknown as { destroy?: () => Promise<void> }).destroy?.();
     } catch {
       /* ignore */
     }

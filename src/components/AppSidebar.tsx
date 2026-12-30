@@ -75,9 +75,6 @@ const nav = [
   { to: "/settings", key: "nav.settings", icon: SettingsIcon },
 ] as const;
 
-
-
-
 export function AppSidebar() {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
